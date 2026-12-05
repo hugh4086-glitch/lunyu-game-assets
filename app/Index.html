@@ -211,7 +211,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v10</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v11</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -324,7 +324,7 @@ async function enterGame(btn,errEl,label){
   const slow=setTimeout(()=>{errEl.textContent='連線較慢，請稍候……';},6000);
   try{
     const d=await call('login',S.seat,S.code);
-    S.d=d; S.state=d.state;
+    S.d=d; S.state=d.state; saveAuth();
     $('hud').style.display='block'; $('hName').textContent=d.student.name;
     if(d.resume){Object.assign(S,d.resume); toast('接續上一場修行'); startTimer(); afterStart();}
     else showGoal();
@@ -482,7 +482,7 @@ function showFb(r){
   $('fbAct').textContent=r.actionText; $('fbActFb').textContent=r.actionFb;
   $('fbCard').textContent=r.card?(r.card.text+'（'+r.card.src+'）'):'';
   $('fbCardFb').textContent=r.cardFb;
-  if(r.news){$('fbClip').style.display='block';$('fbClip').innerHTML=`<span class="muted">這一題改編自真實新聞</span><b>${esc(r.news.title)}</b><span class="muted">${esc(r.news.media)} ${esc(r.news.date)}</span>　${r.news.url?`<a href="${esc(r.news.url)}" target="_blank" rel="noopener">閱讀原始報導</a>`:''}`;}else $('fbClip').style.display='none';
+  if(r.news){$('fbClip').style.display='block';$('fbClip').innerHTML=`<span class="muted">這一題改編自真實新聞</span><b>${esc(r.news.title)}</b><span class="muted">${esc(r.news.media)} ${esc(r.news.date)}</span>　${r.news.url?`<a href="${esc(r.news.url)}" target="_blank" rel="noopener" onclick="return openNews(this.href)">閱讀原始報導（另開分頁）</a>`:''}`;}else $('fbClip').style.display='none';
   $('disBtn').textContent='💬 '+S.d.settings.dissentLabel; $('disBtn').disabled=false;
   $('disBox').style.display='none'; $('disText').value=''; $('disText').maxLength=S.d.settings.dissentMax;
   $('nextBtn').textContent=S.timeUp?'時間到，查看修行紀錄':'繼續修行';
@@ -1060,7 +1060,16 @@ function startZ3(){
   if(!Z3.running){Z3.running=true;Z3.clock.getDelta();loopZ3();}
 }
 
+/* 登入狀態：存在本分頁（關掉分頁就清除），3 小時內重新整理或從新聞頁回來會自動接續 */
+function saveAuth(){try{sessionStorage.setItem('lunyuAuth',JSON.stringify({seat:S.seat,code:S.code,t:Date.now()}));}catch(e){}}
+function loadAuth(){try{const a=JSON.parse(sessionStorage.getItem('lunyuAuth')||'null');if(a&&a.seat&&a.code&&Date.now()-a.t<3*3600000)return a;}catch(e){}return null;}
+function clearAuth(){try{sessionStorage.removeItem('lunyuAuth');}catch(e){}}
+function openNews(url){saveAuth();let w=null;try{w=window.open(url,'_blank');if(w)w.opener=null;}catch(e){}if(!w)return true;toast('新聞已在新分頁開啟，看完切回這個分頁即可');return false;}
+async function autoResume(){const a=loadAuth();if(!a)return;S.seat=a.seat;S.code=a.code;
+  const isG=String(a.seat).charAt(0)==='G';loginTab(isG?'gst':'stu');const btn=isG?$('guestBtn'):$('loginBtn'),err=isG?$('guestErr'):$('loginErr');
+  err.textContent='接續上次的登入……';await enterGame(btn,err,isG?'進入觀課':'入　門');if(!S.d){clearAuth();err.textContent='請重新登入';}else err.textContent='';}
 document.addEventListener('DOMContentLoaded',()=>{$('iCode').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  autoResume();
   try{google.script.run.withSuccessHandler(m=>{$('gmail').textContent=m?('目前登入的 Google 帳號：'+m):'未偵測到學校 Google 帳號（請先登入 Google）';}).whoami();}catch(e){}
 });
 </script>
