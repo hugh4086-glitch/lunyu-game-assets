@@ -151,6 +151,12 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 #joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(31,27,24,.75);box-shadow:0 3px 8px rgba(0,0,0,.35)}
 #talkBtn{position:absolute;right:14px;bottom:22px;z-index:5;display:none;background:var(--red);color:#fff;border-radius:999px;padding:12px 18px;font-weight:900;letter-spacing:1px;box-shadow:0 4px 0 var(--red2),0 8px 18px -6px rgba(0,0,0,.5)}
 #talkBtn.done{background:var(--grey);box-shadow:0 4px 0 #5c554e}
+#handBtn{position:absolute;left:10px;top:10px;z-index:5;display:none;background:rgba(247,241,227,.9);border:1.5px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:13px}
+.map.hand-r #joy{left:auto;right:14px}
+.map.hand-r #talkBtn{bottom:146px}
+.map.hand-l #talkBtn{right:auto;left:14px;bottom:146px}
+#talkBtn.call{animation:callp .8s ease-in-out infinite}
+@keyframes callp{50%{transform:scale(1.08)}}
 #skinBtn{position:absolute;right:10px;top:10px;z-index:5;display:none;background:rgba(247,241,227,.9);border:1.5px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:13px}
 
 #evBack svg{width:100%;height:100%}
@@ -205,7 +211,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v9</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v10</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -226,7 +232,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
   <div class="map" id="map"><canvas id="map3d" style="position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:pan-y"></canvas><svg class="bg" id="mapBg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
     <div id="avatar"><div class="me">🧑‍🎓</div><div class="sh"></div></div>
     <div id="w3load"><div>水墨暈染中……</div><div class="bar"><i id="w3bar"></i></div></div>
-    <div id="joy"><i id="joyK"></i></div><button id="talkBtn"></button><button id="skinBtn" onclick="nextSkin()">👤 換角色</button></div>
+    <div id="joy"><i id="joyK"></i></div><button id="talkBtn"></button><button id="skinBtn" onclick="nextSkin()">👤 換角色</button><button id="handBtn" onclick="nextHand()"></button></div>
   <p class="muted" style="text-align:center" id="mapTip">點選地點，走過去看看會發生什麼事</p>
   <button class="btn ghost" onclick="showRecord()">修行紀錄／結束</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
@@ -388,13 +394,13 @@ function drawBg(locs){
 }
 function showMap(){
   if(S.timeUp){showRecord();return;}
-  const m=$('map'); m.className='map z-'+S.zone;
+  const m=$('map'); m.className='map z-'+S.zone+' hand-'+handMode(); $('handBtn').textContent=HANDS[handMode()];
   m.querySelectorAll('.loc').forEach(x=>x.remove());
   $('mapTitle').textContent=S.zone+'區'; $('mapSeal').textContent=ZINFO[S.zone][0];
   const locs=S.d.locs.filter(l=>l.zone===S.zone);
   show('s-map'); hideW3UI();
   if(S.d.settings.map3d && !S.d.settings.noAsset && canW3()){
-    $('mapTip').textContent=matchMedia('(pointer:fine)').matches?'WASD／方向鍵移動，Shift 奔跑；拖曳旋轉視角；走近人物按「交談」，或直接點建築物前往':'左下搖桿移動（推到底會跑）；拖曳畫面旋轉視角；走近人物按「交談」，或直接點建築物前往';
+    $('mapTip').textContent=matchMedia('(pointer:fine)').matches?'WASD／方向鍵移動，Shift 奔跑；拖曳旋轉視角；走近人物按「交談」或 E 鍵，也可直接點建築物前往。一分鐘沒找人，會有人主動來找你':'用搖桿移動（推到底會跑），左上角可切換左手／右手操作；拖曳畫面旋轉視角；走近人物按「交談」。一分鐘沒找人，會有人主動來找你';
     startW3(locs).catch(()=>{ W.use=false; hideW3UI(); fallback3D(locs); });
     return;
   }
@@ -430,6 +436,7 @@ async function goLoc(l,b,n){
 }
 
 function openEvent(ev,l){
+  S.lastEvT=Date.now();
   S.ev=ev; S.opt=null; S.card=null; S.hint=false; S.emo='';
   const npc=String(ev.npc||'').replace(/[（）()]/g,'');
   $('npc').textContent=npc?npc.charAt(0):l.icon;
@@ -713,7 +720,7 @@ const NATURE={
 };
 const W={cache:{},pos:{},keys:{},joy:{x:0,y:0},yaw:0,dist:1,use:false,running:false,mixers:[]};
 function canW3(){if(!(window.THREE&&THREE.GLTFLoader&&THREE.SkeletonUtils))return false;if(W.ok)return true;try{const t=document.createElement('canvas');return !!(t.getContext('webgl2')||t.getContext('webgl'));}catch(e){return false;}}
-function hideW3UI(){['w3load','joy','talkBtn','skinBtn'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});}
+function hideW3UI(){['w3load','joy','talkBtn','skinBtn','handBtn'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});}
 function glb(path){
   if(!W.loader){W.loader=new THREE.GLTFLoader();}
   if(!W.cache[path]) W.cache[path]=new Promise((ok,no)=>W.loader.load(assetBase()+path+'.glb',g=>{W.done++;setLoadBar();ok(g);},undefined,e=>{delete W.cache[path];no(e);}));
@@ -766,6 +773,28 @@ function paperTex(){if(W.paper)return W.paper;const cv=document.createElement('c
 function seedRnd(s){return()=>{s=(s*9301+49297)%233280;return s/233280;};}
 function skinName(){let s='';try{s=localStorage.getItem('lunyuSkin')||'';}catch(e){}return SKINS.includes(s)?s:SKINS[0];}
 function nextSkin(){const i=(SKINS.indexOf(skinName())+1)%SKINS.length;try{localStorage.setItem('lunyuSkin',SKINS[i]);}catch(e){}W.skinOverride=SKINS[i];if(W.use)swapPlayer(SKINS[i]);}
+const HANDS={both:'✋ 雙手',r:'👉 右手',l:'👈 左手'};
+function handMode(){let h='both';try{h=localStorage.getItem('lunyuHand')||'both';}catch(e){}return HANDS[h]?h:'both';}
+function nextHand(){const k=Object.keys(HANDS),h=k[(k.indexOf(handMode())+1)%k.length];try{localStorage.setItem('lunyuHand',h);}catch(e){}
+  const m=$('map');m.classList.remove('hand-both','hand-r','hand-l');m.classList.add('hand-'+h);$('handBtn').textContent=HANDS[h];toast({both:'雙手模式：左手搖桿、右手交談',r:'右手模式：搖桿與交談都在右邊',l:'左手模式：搖桿與交談都在左邊'}[h]);}
+/* NPC 主動找人：60 秒內沒有觸發任何事件，最近一位還有事件的 NPC 會走過來 */
+const CHASE_IDLE=60000, CHASE_GIVEUP=25000, CHASE_COOL=45000;
+function chaseW3(dt,p){
+  const now=Date.now();
+  if(!W.chase){
+    if(S.busy||S.timeUp||now<(W.chaseCool||0))return;
+    if(now-Math.max(S.lastEvT||0,W.enterT||now)<CHASE_IDLE)return;
+    let best=null,bd=1e9;for(const q of W.locs){if(!q.npc||!q.n)continue;const o=q.npc.obj.position,d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=q;}}
+    if(!best){W.chaseCool=now+CHASE_COOL;return;}
+    W.chase={q:best,t0:now,arr:0};toast('👀 '+best.l.name+'那邊有人朝你走過來了');return;
+  }
+  const c=W.chase,q=c.q,o=q.npc.obj,dx=p.x-o.position.x,dz=p.z-o.position.z,L=Math.hypot(dx,dz);
+  if(!c.arr){
+    if(now-c.t0>CHASE_GIVEUP){play(q.npc,'Idle');W.chase=null;W.chaseCool=now+CHASE_COOL;return;}
+    if(L>1.7){if(!c.sp)c.sp=Math.max(3.4,L/6);o.position.x+=dx/L*c.sp*dt;o.position.z+=dz/L*c.sp*dt;o.rotation.y=Math.atan2(dx,dz);play(q.npc,c.sp>5?'Run':'Walk');q.mk.position.x=o.position.x;q.mk.position.z=o.position.z;}
+    else{c.arr=now;play(q.npc,'Idle');o.rotation.y=Math.atan2(dx,dz);const b=$('talkBtn');b.style.display='block';b.className='call';b.textContent='💬 有人找你：'+q.l.name;W.near=q;}
+  }else if(now-c.arr>1400){W.chase=null;$('talkBtn').className='';if(!S.busy)arriveW3(q);}
+}
 async function makeChar(name){const g=await glb('characters/'+name);const o=THREE.SkeletonUtils.clone(g.scene);const box=new THREE.Group();box.add(o);fitObj(o,1.9,true);shadowize(o,true);
   const mx=new THREE.AnimationMixer(o);const acts={};g.animations.forEach(a=>acts[a.name]=mx.clipAction(a));return {obj:box,mx,acts,cur:null};}
 function play(ch,name,fade){if(!ch||ch.cur===name||!ch.acts[name])return;const n=ch.acts[name];n.reset().fadeIn(fade||.2).play();if(ch.cur&&ch.acts[ch.cur])ch.acts[ch.cur].fadeOut(fade||.2);ch.cur=name;}
@@ -849,7 +878,8 @@ async function startW3(locs){
   W.target=null; W.pending=null; W.zone=zone; W.near=null;
   W.cam.position.set(W.pl.obj.position.x,14,W.pl.obj.position.z+16); W.cam.lookAt(W.pl.obj.position);
   const touch=!matchMedia('(pointer:fine)').matches;
-  $('joy').style.display=touch?'block':'none'; $('skinBtn').style.display='block';
+  $('joy').style.display=touch?'block':'none'; $('skinBtn').style.display='block'; $('handBtn').style.display=touch?'block':'none';
+  W.enterT=Date.now(); W.chase=null;
   W.use=true;
   if(!W.running){W.running=true;W.clock.getDelta();loopW3();}
 }
@@ -897,10 +927,13 @@ function loopW3(){
   for(const c of W.cols){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);if(d<c.r&&d>0){p.x=c.x+dx/d*c.r;p.z=c.z+dz/d*c.r;}}
   const R=Math.hypot(p.x,p.z); if(R>80){p.x*=80/R;p.z*=80/R;}
   // 靠近 NPC
+  if(!(W.chase&&W.chase.arr)){
   let best=null,bd=4.2; for(const q of W.locs){const d=Math.hypot(q.npcPos.x-p.x,q.npcPos.z-p.z);if(d<bd){bd=d;best=q;}}
   if(best!==W.near){W.near=best;const b=$('talkBtn');if(best){b.style.display='block';b.className=best.n?'':'done';b.textContent=best.n?('💬 交談：'+best.l.name):('✓ '+best.l.name+' 已完成');}else b.style.display='none';}
+  }
   // 動畫
   W.mixers.forEach(m=>m.update(dt));
+  chaseW3(dt,p);
   W.locs.forEach((q,i)=>{q.mk.position.y=(q.npc?3.5:2.2)+Math.sin(t*2.6+i)*.15;});
   if(W.ringM.material.opacity>0)W.ringM.scale.setScalar(1+Math.sin(t*6)*.15);
   // 鏡頭
