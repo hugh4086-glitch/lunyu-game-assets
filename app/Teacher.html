@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--ink:#2b2622;--paper:#f6f1e7;--card:#fffdf8;--red:#a23b2a;--gold:#b8892d;--green:#3f7d4e;--grey:#8a837a;--line:#e2d9c8}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--paper);color:var(--ink);font-size:17px}
+header{background:var(--ink);color:#fff;padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:22px;margin:0;flex:1;white-space:nowrap}
+select,input,button{font-family:inherit;font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+button{background:var(--gold);color:#fff;border:none;cursor:pointer}
+button.dark{background:var(--ink)}button.grey{background:var(--grey)}button.red{background:var(--red)}button.green{background:var(--green)}
+.stat{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:8px;font-size:15px}
+.stat b{font-size:19px;color:#f3d27a}
+.grid{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:16px;padding:16px}
+@media(max-width:1200px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;position:relative}
+.box h2{font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.box h2 .sub{font-size:13px;color:var(--grey);font-weight:400}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
+.rk1{color:#c9a227;font-weight:bold}.rk2{color:#8f8f8f;font-weight:bold}.rk3{color:#a86b3c;font-weight:bold}
+.bar{height:20px;border-radius:5px;background:#d9cdb6;display:inline-block;vertical-align:middle}
+.bar.top{background:var(--green)}
+.ev{border-bottom:1px solid var(--line);padding:10px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#ece4d4;margin-left:6px}
+.hot{background:var(--red);color:#fff}
+.muted{color:var(--grey);font-size:14px}
+.dis{border-left:4px solid var(--red);padding:6px 10px;margin:8px 0;background:#fbf3ef}
+#login{max-width:360px;margin:80px auto}
+.focus{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:20}
+.focus.on{display:flex}
+.focus>.box{width:min(960px,94vw);max-height:92vh;overflow:auto;font-size:22px}
+.focus .bar{height:30px}
+.feed{max-height:420px;overflow:auto}
+.fi{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px;align-items:flex-start;animation:pop .5s}
+@keyframes pop{from{background:#fff3c8}to{background:transparent}}
+.fi .t{color:var(--grey);width:44px;flex:none}
+.st{display:inline-block;width:22px;height:22px;border-radius:5px;color:#fff;text-align:center;font-weight:900;font-size:14px;line-height:22px;flex:none}
+.st-最佳{background:#2f6b57}.st-部分{background:#b8892d}.st-誤用{background:#b3261e}.st-無關{background:#8a8178}
+.news{background:var(--red);color:#fff;font-size:11px;padding:0 4px;border-radius:3px;margin-left:4px}
+#qr{display:flex;justify-content:center;margin:6px 0}
+#qr img,#qr canvas{width:180px;height:180px}
+#qrBig img,#qrBig canvas{width:min(60vh,520px)!important;height:min(60vh,520px)!important}
+.url{font-size:12px;word-break:break-all;color:var(--grey)}
+.code{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.code .c{font-size:22px;font-weight:900;letter-spacing:3px;color:var(--red);font-family:monospace}
+.code.off .c{color:var(--grey);text-decoration:line-through}
+.pill{font-size:12px;padding:1px 8px;border-radius:10px;color:#fff}
+.tourOn{outline:4px solid #f3d27a;outline-offset:3px;z-index:30;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+#tourTip{position:fixed;z-index:40;background:#fffdf8;border:2px solid var(--ink);border-radius:12px;padding:14px 16px;max-width:360px;display:none;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#tourTip b{display:block;font-size:18px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div id="login" class="box">
+  <h2>教師看板</h2>
+  <input id="pw" type="password" placeholder="教師密碼" style="width:100%">
+  <button style="width:100%;margin-top:10px" onclick="start()">進入</button>
+  <div id="err" class="muted"></div>
+</div>
+<div id="main" style="display:none">
+<header>
+  <h1>論語模擬器・教師看板</h1>
+  <label>區域 <select id="zone" onchange="load()"><option>修己</option><option selected>安人</option><option>安百姓</option></select></label>
+  <span class="stat" id="tStat">線上 <b id="online">0</b>・參與 <b id="active">0</b>・作答 <b id="answers">0</b></span>
+  <span class="muted" id="time" style="color:#cfc6b6"></span>
+  <button class="dark" style="border:1px solid #6d655c" onclick="tour()">功能導覽</button>
+  <button onclick="load()">更新</button>
+</header>
+<div class="grid">
+  <div>
+    <div class="box" id="bQR"><h2>📱 學生入口 <span class="sub">掃描進入學生版</span></h2>
+      <div id="qr"></div><div class="url" id="url"></div>
+      <div style="text-align:center;margin-top:8px"><button class="red" onclick="bigQR()">放大投影</button></div></div>
+    <div class="box" id="bCode"><h2>🔑 觀課來賓驗證碼</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="cLabel" placeholder="說明（例：公開觀課）" style="flex:1;min-width:120px">
+        <select id="cMin"><option value="60">1 小時</option><option value="120" selected>2 小時</option><option value="1440">1 天</option><option value="0">不限時</option></select>
+        <button class="green" onclick="genCode()">產生</button>
+      </div>
+      <div id="codes" style="margin-top:6px"></div>
+      <div class="muted" id="guestInfo" style="margin-top:6px"></div></div>
+    <div class="box" id="bBoard"><h2>🏆 排行榜</h2><table id="board"></table></div>
+  </div>
+  <div>
+    <div class="box" id="bFeed"><h2>⚡ 即時動態 <span class="sub">每 10 秒更新</span></h2><div class="feed" id="feed"></div></div>
+    <div class="box" id="bEv"><h2>🔀 答案最分歧的事件 <span class="sub">點選放大投影</span></h2>
+      <label class="muted"><input type="checkbox" id="onlyAns" checked onchange="renderEv()"> 只顯示有人作答的事件</label>
+      <div id="events"></div></div>
+  </div>
+  <div>
+    <div class="box" id="bDis"><h2>💬 不同的看法 <span class="sub">討論素材</span></h2>
+      <div style="text-align:right"><button class="grey" style="font-size:13px;padding:3px 8px" onclick="bigDis()">投影討論牆</button></div>
+      <div id="dissent"></div></div>
+    <div class="box" id="bMis"><h2>⚠️ 最常被誤用的論語卡</h2><div id="misuse"></div></div>
+  </div>
+</div>
+</div>
+<div class="focus" id="focus" onclick="this.classList.remove('on')"><div class="box" id="focusBox"></div></div>
+<div class="focus" id="qrFocus" onclick="this.classList.remove('on')"><div class="box" style="text-align:center">
+  <div style="font-size:30px;font-weight:900;letter-spacing:4px">掃描進入　論語模擬器</div>
+  <div id="qrBig" style="display:flex;justify-content:center;margin:16px 0"></div>
+  <div class="muted">本班同學：座號＋身分證末四碼｜觀課來賓：驗證碼＋姓名</div>
+  <div id="qrCode" style="font-size:44px;font-weight:900;color:#a23b2a;letter-spacing:10px;margin-top:8px"></div>
+</div></div>
+<div id="tourTip"><b id="ttT"></b><div id="ttD"></div><div style="text-align:right;margin-top:10px"><span class="muted" id="ttN"></span> <button class="grey" onclick="endTour()">結束</button> <button onclick="nextTour()">下一步</button></div></div>
+<script>
+let PW='',D=null,timer=null,QR=null,lastFeed='';
+function call(fn,...a){return new Promise((ok,no)=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;no(new Error('連線逾時（18 秒沒有回應）。如果瀏覽器同時登入多個 Google 帳號，請改用無痕視窗、只登入學校帳號再試一次。'));}},18000);
+  google.script.run.withSuccessHandler(r=>{if(done)return;done=true;clearTimeout(t);ok(r);}).withFailureHandler(e=>{if(done)return;done=true;clearTimeout(t);no(e);})[fn](...a);});}
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const STAMP={'最佳':'善','部分':'可','誤用':'誤','無關':'疑'};
+async function start(){PW=$('pw').value;try{await load();$('login').style.display='none';$('main').style.display='block';timer=setInterval(()=>load().catch(()=>{}),10000);}catch(e){$('err').textContent=e.message||e;}}
+async function load(){
+  D=await call('teacherData',PW,$('zone').value);
+  $('online').textContent=D.online;$('active').textContent=D.active;$('answers').textContent=D.answers;$('time').textContent='更新於 '+D.time;
+  $('board').innerHTML='<tr><th>#</th><th>姓名</th><th>組</th><th>等級</th><th>題數</th><th>最佳</th><th>分數</th></tr>'+
+    (D.board.filter(b=>b.n>0).map((b,i)=>`<tr><td class="rk${i+1}">${i+1}</td><td>${esc(b.name)}</td><td>${esc(b.group)}</td><td>${b.level}</td><td>${b.n}</td><td>${b.best}</td><td><b>${b.score}</b></td></tr>`).join('')||'<tr><td colspan="7" class="muted">本區尚無作答</td></tr>');
+  $('misuse').innerHTML=D.misuse.slice(0,8).map(m=>`<div>${m.id}　${esc(m.concept)}　<b>${m.n}</b> 次</div>`).join('')||'<span class="muted">目前沒有</span>';
+  $('dissent').innerHTML=disHtml(15);
+  const fk=JSON.stringify(D.feed.slice(0,3));
+  if(fk!==lastFeed){lastFeed=fk;$('feed').innerHTML=D.feed.map(f=>`<div class="fi"><span class="t">${f.time}</span><span class="st st-${f.type}">${STAMP[f.type]||'?'}</span>
+    <div><b>${esc(f.name)}</b> <span class="muted">${f.guest?'來賓':'第'+esc(f.group)+'組'}・${esc(f.zone)}・${esc(f.loc)}</span><br>${esc(f.title)}${f.news?'<span class="news">時事</span>':''}　<b>+${f.got}</b>
+    ${f.dissent?`<div class="dis" style="margin:4px 0 0">💬 ${esc(f.dissent)}</div>`:''}</div></div>`).join('')||'<span class="muted">等待學生開始作答……</span>';}
+  if(D.url&&(!QR||QR.u!==D.url)){$('qr').innerHTML='';try{new QRCode($('qr'),{text:D.url,width:360,height:360,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent='（QR 產生失敗）';}QR={u:D.url};$('url').textContent=D.url;}
+  if(!D.url){$('url').textContent='部署成網頁應用程式後，這裡會出現網址與 QR code';}
+  renderCodes(D.codes);
+  $('guestInfo').textContent='已登入來賓 '+D.guestN+' 人'+(D.incGuest?'（已納入排行與統計）':'（未納入排行與統計）');
+  renderEv();
+}
+function disHtml(n){return D.dissents.slice(0,n).map(d=>`<div class="dis"><b>${esc(d.title)}</b> <span class="muted">${esc(d.name)}（${esc(d.group)}）選 ${d.option}</span><br>${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有</span>';}
+function bigDis(){$('focusBox').innerHTML='<h2>💬 不同的看法</h2>'+disHtml(30)+'<p class="muted">點任意處關閉</p>';$('focus').classList.add('on');}
+function bigQR(){if(!D||!D.url){alert('尚未取得網址，請確認已部署為網頁應用程式');return;}$('qrBig').innerHTML='';new QRCode($('qrBig'),{text:D.url,width:520,height:520,correctLevel:QRCode.CorrectLevel.M});
+  const c=(D.codes||[]).find(x=>x.valid);$('qrCode').textContent=c?('來賓驗證碼 '+c.code):'';$('qrFocus').classList.add('on');}
+function renderCodes(list){
+  $('codes').innerHTML=(list||[]).slice(0,8).map(c=>`<div class="code ${c.valid?'':'off'}"><span class="c">${c.code}</span>
+    <span class="pill" style="background:${c.valid?'#3f7d4e':c.expired?'#b8892d':'#8a837a'}">${c.valid?'啟用中':c.expired?'已過期':'已停用'}</span>
+    <span class="muted">${esc(c.label)}・到 ${c.expire}・${c.n} 人</span>
+    <span style="flex:1"></span>
+    ${c.valid?`<button class="grey" style="font-size:13px;padding:3px 8px" onclick="setCode('${c.code}',false)">停用</button>`:`<button class="green" style="font-size:13px;padding:3px 8px" onclick="setCode('${c.code}',true)">${c.expired?'延長 2 小時':'重新啟用'}</button>`}
+    ${c.valid?`<button class="red" style="font-size:13px;padding:3px 8px" onclick="showCode('${c.code}')">投影</button>`:''}</div>`).join('')||'<span class="muted">尚未產生驗證碼</span>';
+}
+async function genCode(){try{const l=await call('genGuestCode',PW,$('cMin').value,$('cLabel').value);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
+async function setCode(code,on){try{const l=await call('setGuestCode',PW,code,on,on?120:0);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
+function showCode(code){$('focusBox').innerHTML=`<div style="text-align:center"><div class="muted" style="font-size:22px">觀課來賓驗證碼</div><div style="font-size:110px;font-weight:900;letter-spacing:18px;color:#a23b2a">${code}</div><p>掃描 QR code 或開啟遊戲網址 →「觀課來賓」→ 輸入驗證碼與姓名</p></div>`;$('focus').classList.add('on');}
+function evHtml(e,big){
+  const w=big?520:220;
+  return `<div><b>${esc(e.title)}</b>${e.news?'<span class="news">時事</span>':''}<span class="tag">${e.n} 人</span>${e.controversy==='高'?'<span class="tag hot">高爭議</span>':''}
+    <span class="tag">分歧 ${e.split}%</span><span class="tag">最佳 ${e.bestType}</span><span class="tag">誤用 ${e.misuse}</span>${e.dissent?`<span class="tag hot">💬 ${e.dissent}</span>`:''}
+    ${e.dist.map(d=>`<div style="margin:4px 0"><span class="bar ${d.top?'top':''}" style="width:${e.n?Math.max(4,d.n/e.n*w):4}px"></span> <b>${d.n}</b>　<span class="${big?'':'muted'}">${esc(d.text)}</span></div>`).join('')}
+    ${Object.keys(e.emo).length?`<div class="muted">感受：${Object.entries(e.emo).map(([k,v])=>k+' '+v).join('、')}</div>`:''}</div>`;
+}
+function renderEv(){
+  if(!D)return;
+  let ev=D.evStats.slice(); if($('onlyAns').checked) ev=ev.filter(e=>e.n>0);
+  ev.sort((a,b)=>(b.split+b.dissent*10)-(a.split+a.dissent*10)||b.n-a.n);
+  $('events').innerHTML=ev.map(e=>`<div class="ev" style="cursor:pointer" onclick="focusEv('${e.id}')">${evHtml(e,false)}</div>`).join('')||'<span class="muted">目前沒有作答</span>';
+}
+function focusEv(id){const e=D.evStats.find(x=>x.id===id);$('focusBox').innerHTML=evHtml(e,true)+'<p class="muted">綠色是行動分最高的選項・點任意處關閉</p>';$('focus').classList.add('on');}
+const TOUR=[
+ ['bQR','學生入口','學生用手機掃描這個 QR code，就能進入遊戲。本班同學用座號登入，觀課來賓用驗證碼登入。'],
+ ['bCode','觀課來賓驗證碼','教師可隨時產生驗證碼，設定有效時間，也能一鍵停用或延長。來賓的作答預設不列入班級統計。'],
+ ['tStat','全班即時狀態','「線上」是近五分鐘內有作答的人數；也可切換修己、安人、安百姓三區查看。'],
+ ['bFeed','即時動態','每位學生作答時，這裡會即時出現：他走到哪裡、遇到什麼事件、拿到哪一種印章。「時事」標記的題目改編自真實新聞。'],
+ ['bEv','答案最分歧的事件','系統自動找出全班選擇最分散、或最多人提出不同看法的事件。點開即可投影，作為課後討論的起點。'],
+ ['bDis','不同的看法','學生覺得論語的答案不一定適用時，可以寫下自己的看法。這些就是下一節「論語價值是否適用於當代」的討論素材。'],
+ ['bMis','最常被誤用的論語卡','顯示學生最常「用錯」的章句，教師可據此回到文本，澄清概念。'],
+ ['bBoard','排行榜','依本區得分排序，計時二十分鐘，看誰的修養最高。']];
+let TI=-1;
+function tour(){TI=-1;nextTour();}
+function nextTour(){document.querySelectorAll('.tourOn').forEach(x=>x.classList.remove('tourOn'));TI++;if(TI>=TOUR.length){endTour();return;}
+  const [id,t,d]=TOUR[TI],el=$(id);el.scrollIntoView({block:'center'});el.classList.add('tourOn');
+  $('ttT').textContent=t;$('ttD').textContent=d;$('ttN').textContent=(TI+1)+'／'+TOUR.length;
+  setTimeout(()=>{const r=el.getBoundingClientRect(),tip=$('tourTip');tip.style.display='block';
+    let top=r.bottom+12;if(top+180>innerHeight)top=Math.max(10,r.top-190);let left=Math.min(innerWidth-380,Math.max(10,r.left));
+    tip.style.top=top+'px';tip.style.left=left+'px';},250);}
+function endTour(){document.querySelectorAll('.tourOn').forEach(x=>x.classList.remove('tourOn'));$('tourTip').style.display='none';}
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')start();});
+</script>
+</body>
+</html>
