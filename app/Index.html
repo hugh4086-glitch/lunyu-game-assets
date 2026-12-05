@@ -205,7 +205,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v8</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v9</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -686,7 +686,7 @@ function start3D(locs){
 }
 
 /* ===== W3：素材版 3D 世界（Kenney + Quaternius，CC0） ===== */
-const ASSET_DEFAULT='https://cdn.jsdelivr.net/gh/hugh4086-glitch/lunyu-game-assets@main/';
+const ASSET_DEFAULT=['https:','','cdn.jsdelivr.net','gh','hugh4086-glitch','lunyu-game-assets@main',''].join('/');
 function assetBase(){let a=(S.d&&S.d.settings&&S.d.settings.asset)||ASSET_DEFAULT;return a.endsWith('/')?a:a+'/';}
 const LOCM={
   L01:{b:'models/suburban/building-type-b',npc:'OldClassy_Female'},
@@ -941,7 +941,7 @@ function sceneSvg(id){
     L15:`<rect x="250" y="30" width="90" height="70" fill="#2b3550" fill-opacity=".7"/><circle cx="310" cy="54" r="12" fill="#f3d27a" fill-opacity=".85"/><rect x="40" y="104" width="150" height="26" rx="6" ${ink(.3)}/><rect x="40" y="94" width="40" height="14" rx="5" fill="${P}" stroke="${K}" stroke-opacity=".3"/><rect x="220" y="112" width="110" height="6" ${ink(.6)}/><path d="M250,112 l10,-30 l12,0" stroke="${K}" stroke-width="3" stroke-opacity=".6" fill="none"/><path d="M266,82 l18,8 l-14,8z" fill="#f3d27a" fill-opacity=".8"/>`,
     L16:`<rect x="40" y="56" width="180" height="90" ${ink(.12)}/>${[0,1,2,3,4,5].map(i=>`<path d="M${40+i*30},56 l30,0 l-6,16 l-18,0z" fill="${i%2?'#b3261e':P}" fill-opacity=".7" stroke="${K}" stroke-opacity=".3"/>`).join('')}<rect x="60" y="86" width="60" height="40" fill="#cfe0e8" fill-opacity=".6"/><rect x="140" y="90" width="40" height="56" ${ink(.4)}/>${tree(270,1)}<rect x="300" y="60" width="4" height="86" ${ink(.6)}/><path d="M302,60 q30,0 40,10" stroke="${K}" stroke-opacity=".6" stroke-width="3" fill="none"/>`
   };
-  return `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">
     <defs><radialGradient id="pg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#fbf6ea"/><stop offset="1" stop-color="#e8dcc0"/></radialGradient></defs>
     <rect width="400" height="170" fill="url(#pg)"/>${mtn}${ground}${S[id]||''}${seal}</svg>`;
 }
