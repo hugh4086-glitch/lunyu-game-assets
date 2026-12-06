@@ -157,6 +157,9 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .favRow{display:flex;align-items:center;gap:8px;margin:6px 0}.favRow .fn{width:4.5em;font-weight:900}.favRow .fb{flex:1;height:10px;background:#ece4d4;border-radius:5px;overflow:hidden}.favRow .fb i{display:block;height:100%;background:var(--red)}.favRow .muted{width:7em;font-size:12px}
 .vRow{display:flex;align-items:center;gap:8px;margin:5px 0}.vRow .vb{flex:1;height:12px;background:#ece4d4;border-radius:6px;position:relative;overflow:hidden}.vRow .vb i{position:absolute;top:0;bottom:0;border-radius:6px}.vRow .vn{width:2.4em;text-align:right}
 #stBtn{background:none;border:none;font-size:18px;padding:0 4px;cursor:pointer}
+.rpBtn{margin-top:6px;background:var(--paper2);border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--ink)}
+body.printing .noPrint{display:none!important}
+.pdfFoot{text-align:center;font-size:11px;color:#8a8178;margin:10px 0 4px}
 .endC{padding:8px 0;border-bottom:1px dashed var(--line)}
 .outBtn{color:var(--ink2);border-style:dashed}.outBtn.warn{color:var(--red);border-color:var(--red);font-weight:700}
 select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:2px solid var(--ink);background:transparent;font-family:inherit;outline:none}
@@ -261,7 +264,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v22</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v23</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -313,12 +316,14 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
 </div>
 
 <div class="screen" id="s-rec">
-  <h2>修行紀錄</h2>
+  <div id="recPrint"><h2>修行紀錄</h2>
   <div class="paper" id="recSum"></div>
   <div class="paper"><div class="fbLabel">七德與仁</div><div id="radar"></div></div>
   <div class="paper"><div class="fbLabel">人際關係</div><div id="recFav"></div></div>
   <div class="paper" id="recEnd" style="display:none"><div class="fbLabel">學期結局</div><div id="recEndList"></div></div>
-  <div class="paper"><div class="fbLabel">走過的劇情</div><div id="recList"></div></div>
+  <div class="paper"><div class="fbLabel">走過的劇情</div><div class="muted noPrint" style="margin-bottom:4px">按「🔁 重玩」可以回到那一段，看看選別條路會怎樣（不會改變你的故事）。</div><div id="recList"></div></div>
+  </div>
+  <button class="btn" id="pdfBtn" onclick="exportPdf()">📄 匯出 PDF</button>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn" id="recBack" onclick="showZones()">繼續故事</button>
   <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
@@ -456,14 +461,14 @@ function openEvent(ev,l){
   S.lastEvT=Date.now(); S.ev=ev; S.opt=null; S.loc=l;
   $('npc').textContent=(ev.npc||'').charAt(0)||l.icon;
   $('evLoc').textContent=l.icon+' '+l.name+'　'+ev.npc+(ev.role?'（'+ev.role+'）':'');
-  $('evTitle').textContent=(ev.live?'📣 全班同題・':'第 '+ev.week+' 週・')+ev.title;
-  $('evRecap').style.display=ev.recap?'block':'none'; $('evRecap').textContent='🔁 '+(ev.recap||'');
+  $('evTitle').textContent=(ev.replay?'🔁 回顧・':ev.live?'📣 全班同題・':'第 '+ev.week+' 週・')+ev.title;
+  $('evRecap').style.display=(ev.recap||ev.replay)?'block':'none'; $('evRecap').textContent=ev.replay?'🔁 回顧模式：選哪一個都不會改變你的故事，標著「當時」的是你原本的選擇。':'🔁 '+(ev.recap||'');
   $('evText').textContent=ev.text;
   const sv=sceneSvg(l.id), big=innerWidth>700, src=assetBase()+'scenes/'+l.id+(big?'':'_s')+'.webp';
   $('evScene').innerHTML=sv+`<img class="ill" alt="" src="${src}" onload="this.classList.add('on')" onerror="this.remove()"><div class="cap"><span class="lc">${esc(l.name)}</span></div>`;
   $('evBack').innerHTML=sv+`<img alt="" src="${assetBase()}scenes/${l.id}_s.webp" onerror="this.remove()" style="position:absolute;inset:0">`;
   $('evErr').textContent='';
-  $('optList').innerHTML=ev.options.map((o,i)=>`<button class="opt" data-k="${o.key}" onclick="pickOpt(this)"><span class="no">${NO[i]}</span>${esc(o.text)}</button>`).join('');
+  $('optList').innerHTML=ev.options.map((o,i)=>`<button class="opt" data-k="${o.key}" onclick="pickOpt(this)"><span class="no">${NO[i]}</span>${esc(o.text)}${ev.replay&&o.key===ev.mine?' <span class="seal sm" style="background:#8a8178">當時</span>':''}</button>`).join('');
   $('subBtn').disabled=true; show('s-event');
 }
 function pickOpt(b){document.querySelectorAll('#optList .opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.opt=b.dataset.k;$('subBtn').disabled=false;}
@@ -471,9 +476,9 @@ async function doSubmit(){
   $('subBtn').disabled=true;
   const before=S.state;
   try{
-    const r=await call('chooseStory',S.seat,S.code,{code:S.ev.code,option:S.opt,live:S.ev.live||''});
+    const r=S.ev.replay?await call('replayChoose',S.seat,S.code,S.ev.code,S.opt):await call('chooseStory',S.seat,S.code,{code:S.ev.code,option:S.opt,live:S.ev.live||''});
     if(S.ev.live){S.liveDone=S.ev.live;}
-    if(!r.live){S.state=r.state; updHud();}
+    if(!r.live&&!r.replay){S.state=r.state; updHud();}
     S.fb=r; S.tries=0; showFb(r, before);
   }catch(e){$('evErr').textContent=e.message||e;$('subBtn').disabled=false;}
 }
@@ -483,7 +488,7 @@ function fxChips(obj,isFav){
 function showFb(r,before){
   $('fbAct').textContent=r.action; $('fbRes').textContent=r.result;
   $('fbFx').innerHTML=fxChips(r.fav,true)+fxChips(r.vir,false);
-  $('fbLive').style.display=r.live?'block':'none';
+  $('fbLive').style.display=(r.live||r.replay)?'block':'none'; $('fbLive').textContent=r.replay?'（回顧模式，不計入你的故事）':'（全班同題，不計入你的故事）';
   const vk=Object.keys(r.vir), anyDown=vk.some(k=>r.vir[k]<0), anyUp=vk.some(k=>r.vir[k]>0);
   sfx(anyDown&&!anyUp?'bad':(anyUp&&!anyDown?'best':'part'));
   $('fbAsk').textContent='為什麼會有'+vk.map(k=>'「'+k+(r.vir[k]>0?'＋':'－')+Math.abs(r.vir[k])+'」').join('')+'這樣的變化？從下面挑一章論語來解釋。';
@@ -493,7 +498,7 @@ function showFb(r,before){
   $('disBox').style.display='none'; $('disText').value=''; $('disText').maxLength=S.d.settings.dissentMax;
   $('nextBtn').style.display='none';
   show('s-fb');
-  if(!r.live&&r.state&&r.state.junzi&&before&&!before.junzi){sfx('level');$('lvSeal').textContent='君子';$('lvText').textContent='你的七德已經沒有偏廢，「仁」亮起來了！';setTimeout(()=>$('lvUp').classList.add('on'),900);}
+  if(!r.live&&!r.replay&&r.state&&r.state.junzi&&before&&!before.junzi){sfx('level');$('lvSeal').textContent='君子';$('lvText').textContent='你的七德已經沒有偏廢，「仁」亮起來了！';setTimeout(()=>$('lvUp').classList.add('on'),900);}
 }
 async function toggleBh(id,b){const t=$('bt_'+id);if(t.style.display==='block'){t.style.display='none';return;}
   if(!t.dataset.ok){b.textContent='讀取中…';try{t.innerHTML='<b>白話｜</b>'+esc(await call('getCardHint',S.seat,S.code,id));t.dataset.ok=1;}catch(e){toast(e.message||e);}b.textContent='白話';}
@@ -502,7 +507,7 @@ async function pickExplain(b){
   if(S.explaining)return; S.explaining=true;
   document.querySelectorAll('#fbCards .slip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
   try{
-    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,S.tries||0);
+    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,S.tries||0,!!S.ev.replay);
     const img=assetBase()+'fuzi/'+(r.ok?'yes':'no')+'.webp';
     $('fuziImg').innerHTML=`<img alt="" src="${img}" onerror="this.parentNode.textContent='${r.ok?'😊':'😏'}'">`;
     $('fuziSay').innerHTML=r.ok?`<b>夫子微微一笑，點了點頭。</b><br>${esc(r.line)}`
@@ -510,8 +515,8 @@ async function pickExplain(b){
       :`<b>夫子笑了笑，沒有說話。</b><br>${esc(r.line)}<br><span class="muted">再選一次看看。</span>`);
     $('fuzi').style.display='flex'; $('fuzi').className='fuzi '+(r.ok?'yes':'no');
     sfx(r.ok?'card':'part');
-    if(r.ok||r.reveal){$('fbCards').style.pointerEvents='none';$('disBtn').style.display='block';$('nextBtn').style.display='block';
-      $('nextBtn').textContent=S.ev.live?'回到原本的故事':'繼續你的故事';}
+    if(r.ok||r.reveal){$('fbCards').style.pointerEvents='none';$('disBtn').style.display=S.ev.replay?'none':'block';$('nextBtn').style.display='block';
+      $('nextBtn').textContent=S.ev.replay?'回到修行紀錄':S.ev.live?'回到原本的故事':'繼續你的故事';}
     else{S.tries=(S.tries||0)+1;b.disabled=true;b.style.opacity=.45;}
     $('fuzi').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){toast(e.message||e);}
@@ -522,7 +527,7 @@ async function sendDissent(){
   const t=$('disText').value.trim(); if(!t)return;
   try{await call('sendDissent',S.seat,S.code,S.ev.code,t);toast('已送出你的看法');$('disBox').style.display='none';$('disBtn').disabled=true;$('disBtn').textContent='💬 已送出';}catch(e){toast(e.message||e);}
 }
-function afterFb(){ if(S.state.finished){showRecord();return;} const a=availAt((S.loc||{}).id); if(S.zone&&!(S.state.remainZone||{})[S.zone]){showZones();return;} showMap(); }
+function afterFb(){ if(S.ev&&S.ev.replay){showRecord();return;} if(S.state.finished){showRecord();return;} const a=availAt((S.loc||{}).id); if(S.zone&&!(S.state.remainZone||{})[S.zone]){showZones();return;} showMap(); }
 
 const VCOL={'義':'#2f6b57','禮':'#6a4c93','智':'#2b6cb0','信':'#b8892d','勇':'#b3261e','忠':'#8a5a2b','孝':'#c0645a'};
 async function showRecord(){
@@ -547,7 +552,7 @@ async function showRecord(){
     $('recList').innerHTML=r.list.slice().reverse().map(e=>`<div class="ev"><span class="mk">${e.ok?'📜':'・'}</span><div>
         <b>第 ${e.week} 週・${esc(e.title)}</b> <span class="muted">${esc(e.npc)}</span><br>
         <span class="muted">你：</span>${esc(e.action)}<br>${fxChips(fxParse(e.fav),true)}${fxChips(fxParse(e.vir),false)}
-        ${e.dissent?`<br><span class="muted">💬 我的看法：</span>${esc(e.dissent)}`:''}</div></div>`).join('')||'<p class="muted">還沒有走過任何劇情。</p>';
+        ${e.dissent?`<br><span class="muted">💬 我的看法：</span>${esc(e.dissent)}`:''}<br><button class="rpBtn noPrint" onclick="replayOpen('${e.code}')">🔁 重玩</button></div></div>`).join('')||'<p class="muted">還沒有走過任何劇情。</p>';
     $('recBack').style.display=st.finished?'none':'block';
   }catch(e){$('recSum').textContent=e.message||e;}
 }
@@ -561,6 +566,33 @@ function showStat(){
     <div class="fbLabel" style="margin-top:14px">好感</div>
     ${(S.d.npcs||[]).map(n=>{const v=st.fav[n.name];return `<div class="favRow"><span class="fn">${esc(n.name)}</span><span class="fb"><i style="width:${Math.max(0,Math.min(10,v))*10}%"></i></span><b>${v}</b><span class="muted">${esc(n.role)}</span></div>`;}).join('')}`;
   $('stOv').classList.add('on');
+}
+async function replayOpen(code){
+  try{const ev=await call('replayEvent',S.seat,S.code,code);W.use=false;openEvent(ev,ev.locInfo);}catch(e){toast(e.message||e);}
+}
+function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+async function exportPdf(){
+  const b=$('pdfBtn'); b.disabled=true; b.textContent='製作 PDF 中……';
+  try{
+    const cdn=['https:','','cdn.jsdelivr.net','npm',''].join('/');
+    if(!window.html2canvas) await loadJs(cdn+'html2canvas@1.4.1/dist/html2canvas.min.js');
+    if(!window.jspdf) await loadJs(cdn+'jspdf@2.5.1/dist/jspdf.umd.min.js');
+    const el=$('recPrint'); document.body.classList.add('printing');
+    const ft=document.createElement('div'); ft.className='pdfFoot'; ft.textContent='論語模擬器・君子養成記　'+new Date().toLocaleDateString('zh-TW')+'　設計者 © Hugh.J'; el.appendChild(ft);
+    const cv=await html2canvas(el,{scale:2,backgroundColor:'#f7f1e3',useCORS:true});
+    ft.remove(); document.body.classList.remove('printing');
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'}); const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=24;
+    const iw=W-m*2, ph=Math.floor(cv.width*(H-m*2)/iw);
+    for(let y=0,i=0;y<cv.height;y+=ph,i++){
+      const c=document.createElement('canvas');c.width=cv.width;c.height=Math.min(ph,cv.height-y);
+      c.getContext('2d').drawImage(cv,0,y,cv.width,c.height,0,0,cv.width,c.height);
+      if(i)pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',m,m,iw,c.height*iw/cv.width);
+    }
+    const name='修行紀錄_'+((S.d&&S.d.student.name)||'')+'.pdf';
+    let w=null; try{w=window.open(pdf.output('bloburl'),'_blank');}catch(e){}
+    if(!w)pdf.save(name); else toast('PDF 已在新分頁開啟，可以下載或分享');
+  }catch(e){document.body.classList.remove('printing');toast('PDF 製作失敗，可以改用截圖');}
+  b.disabled=false; b.textContent='📄 匯出 PDF';
 }
 function VIRTUES_L(){return (S.d&&S.d.settings.virtues)||['義','禮','智','信','勇','忠','孝'];}
 function fxParse(s){const o={};String(s||'').replace(/([^\s+\-0-9，,；;]+)\s*([+＋\-−－])\s*(\d+)/g,(m,k,sg,n)=>{o[k]=(o[k]||0)+(/[+＋]/.test(sg)?1:-1)*Number(n);});return o;}
