@@ -59,6 +59,18 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 #timer.low{background:var(--red);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
 #hLevel{font-size:13px;padding:2px 8px}
+#muBtn{background:none;color:#efe6d2;font-size:17px;padding:0 2px}
+#guide{position:absolute;z-index:5;display:none;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(179,38,30,.88);color:#fff;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.35);pointer-events:none}
+#guide i{font-style:normal;font-size:22px;display:block}
+.colCat{font-weight:900;letter-spacing:2px;margin:14px 0 6px;border-bottom:2px solid var(--ink)}
+.colCard{display:inline-block;vertical-align:top;width:calc(50% - 8px);margin:4px;padding:10px 12px;border-radius:4px;border:1.5px dashed #c9b27c;background:#f3ecdc;min-height:70px;font-size:14px}
+.colCard.got{border-style:solid;background:repeating-linear-gradient(0deg,#f4e8c8 0 22px,#efe2bd 22px 23px);box-shadow:0 2px 0 #c9b27c}
+.colCard .q{font-size:22px;color:var(--grey);letter-spacing:4px}
+@media(max-width:520px){.colCard{width:calc(100% - 8px)}}
+.sheet{position:fixed;inset:0;z-index:65;background:rgba(20,15,10,.7);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
+.sheet.on{display:flex}
+.sheet>.paper{max-width:720px;width:100%;margin:0}
+.liveCard{text-align:center;max-width:420px!important}
 
 .opt{display:block;width:100%;text-align:left;background:var(--paper2);border:1.5px solid var(--line);border-radius:8px;margin:10px 0;padding:12px 14px 12px 46px;
   color:var(--ink);line-height:1.6;position:relative;box-shadow:0 3px 0 var(--line);transition:all .12s}
@@ -176,9 +188,19 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
   <span class="nm" id="hName"></span>
   <span class="sc">本區 <b id="hScore">0</b></span>
   <span id="hStreak"></span>
-  <span id="timer"></span>
+  <span id="timer"></span><button id="muBtn" onclick="toggleSound()" title="音樂與音效">🔇</button>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="sheet" id="colOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
+  <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1">📜 論語卡圖鑑</h2><span class="seal sm" id="colHead"></span></div>
+  <p class="muted" style="margin:6px 0 0">在事件中用對章句（得到「善」印），就會收進圖鑑。</p>
+  <div id="colBody"></div>
+  <button class="btn" onclick="$('colOv').classList.remove('on')">關　閉</button></div></div>
+<div class="sheet" id="liveOv"><div class="paper liveCard" style="margin-top:12vh">
+  <div class="seal" style="font-size:20px;padding:6px 12px">全班同題</div>
+  <p style="margin:16px 0 4px">老師發起了一題，請大家一起作答：</p>
+  <h2 id="liveTitle" style="margin:4px 0 10px"></h2>
+  <button class="btn red" id="liveGo" onclick="startLive()">開始作答</button></div></div>
 <div id="evBack"></div>
 <div id="loginBg"><img alt="" src="https://cdn.jsdelivr.net/gh/hugh4086-glitch/lunyu-game-assets@main/scenes/L14.webp" onerror="this.remove()"></div>
 <div class="overlay" id="lvUp" onclick="this.classList.remove('on')"><div>
@@ -211,7 +233,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v12</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v13</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -225,6 +247,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
   <h2>擇地而行</h2>
   <div class="zoneWrap" id="zoneWrap"><canvas id="zone3d"></canvas><div class="tip">點選一塊版圖，飛進去挑戰</div></div>
   <div id="zoneList"></div>
+  <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
 </div>
 
 <div class="screen" id="s-map">
@@ -232,9 +255,10 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
   <div class="map" id="map"><canvas id="map3d" style="position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:pan-y"></canvas><svg class="bg" id="mapBg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
     <div id="avatar"><div class="me">🧑‍🎓</div><div class="sh"></div></div>
     <div id="w3load"><div>水墨暈染中……</div><div class="bar"><i id="w3bar"></i></div></div>
-    <div id="joy"><i id="joyK"></i></div><button id="talkBtn"></button><button id="skinBtn" onclick="nextSkin()">👤 換角色</button><button id="handBtn" onclick="nextHand()"></button></div>
+    <div id="guide"><i id="guideI">➤</i></div><div id="joy"><i id="joyK"></i></div><button id="talkBtn"></button><button id="skinBtn" onclick="nextSkin()">👤 換角色</button><button id="handBtn" onclick="nextHand()"></button></div>
   <p class="muted" style="text-align:center" id="mapTip">點選地點，走過去看看會發生什麼事</p>
   <button class="btn ghost" onclick="showRecord()">修行紀錄／結束</button>
+  <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
 </div>
 
@@ -282,6 +306,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
   <div class="paper"><div class="fbLabel">五力表現</div><div id="radar"></div>
     <p class="muted" style="margin:0">依你作答過的情境計算，只代表這次遊戲中的表現。</p></div>
   <div class="paper"><div class="fbLabel" id="recZone"></div><div id="recList"></div></div>
+  <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn" id="recBack" onclick="showMap()">回到地圖</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
 </div>
@@ -304,6 +329,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 (function(){const p=String(TITLE).split('：');$('tSmall').textContent=p.length>1?p[0]:'論語模擬器';$('tBig').textContent=p.length>1?p[1]:p[0];})();
 
 async function doLogin(){
+  if(auPref())soundOn(true);
   $('loginErr').textContent='';
   S.seat=$('iSeat').value.trim(); S.code=$('iCode').value.trim();
   if(!S.seat||!S.code){$('loginErr').textContent='請輸入座號與身分證末四碼';return;}
@@ -311,6 +337,7 @@ async function doLogin(){
 }
 function loginTab(t){$('tabStu').classList.toggle('on',t==='stu');$('tabGst').classList.toggle('on',t==='gst');$('stuBox').style.display=t==='stu'?'block':'none';$('guestBox').style.display=t==='gst'?'block':'none';}
 async function doGuest(){
+  if(auPref())soundOn(true);
   const btn=$('guestBtn'); $('guestErr').textContent='';
   const code=$('gCode').value.trim(), nick=$('gNick').value.trim();
   if(!code||!nick){$('guestErr').textContent='請輸入驗證碼與姓名';return;}
@@ -393,6 +420,7 @@ function drawBg(locs){
   ${paths}<circle cx="${cx}" cy="${cy}" r="1.6" fill="#5a4c3c" opacity=".6"/>`;
 }
 function showMap(){
+  AU.zone=S.zone||AU.zone;
   if(S.timeUp){showRecord();return;}
   const m=$('map'); m.className='map z-'+S.zone+' hand-'+handMode(); $('handBtn').textContent=HANDS[handMode()];
   m.querySelectorAll('.loc').forEach(x=>x.remove());
@@ -470,11 +498,14 @@ async function askHint(){
 async function doSubmit(){
   $('subBtn').disabled=true;
   try{
-    const r=await call('submitAnswer',S.seat,S.code,{eventId:S.ev.id,option:S.opt,card:S.card,hint:S.hint,emotion:S.emo,session:S.session});
+    const r=await call('submitAnswer',S.seat,S.code,{eventId:S.ev.id,option:S.opt,card:S.card,hint:S.hint,emotion:S.emo,session:S.session,live:S.live||''});
+    if(S.live){S.liveDone=S.live;S.live=null;}
     S.state=r.state; updHud(); showFb(r);
   }catch(e){$('evErr').textContent=e.message||e;$('subBtn').disabled=false;}
 }
 function showFb(r){
+  sfx(r.type==='最佳'?'best':(r.type==='部分'?'part':'bad'));
+  if(r.newCard)setTimeout(()=>{toast('📜 新收錄一張論語卡！');sfx('card');},900);
   $('fbStamp').className='seal stamp st-'+r.type; $('fbStamp').textContent=STAMP[r.type]||'?';
   countUp($('fbScore'),r.got);
   const parts=[`行動 ${r.act}`,`依據 ${r.cardScore}`]; if(r.hintPen)parts.push(`請教夫子 −${r.hintPen}`); if(r.bonus)parts.push(`🔥 連擊 +${r.bonus}`);
@@ -487,7 +518,8 @@ function showFb(r){
   $('disBox').style.display='none'; $('disText').value=''; $('disText').maxLength=S.d.settings.dissentMax;
   $('nextBtn').textContent=S.timeUp?'時間到，查看修行紀錄':'繼續修行';
   show('s-fb');
-  if(r.levelUp){$('lvSeal').textContent=r.levelUp;$('lvText').textContent='新的區域開放了！';setTimeout(()=>$('lvUp').classList.add('on'),700);}
+  if(r.replay)$('fbBreak').textContent+='　｜　這題你之前做過，本次不計分';
+  if(r.levelUp){sfx('level');$('lvSeal').textContent=r.levelUp;$('lvText').textContent='新的區域開放了！';setTimeout(()=>$('lvUp').classList.add('on'),700);}
 }
 function countUp(el,to){let v=0;const st=Date.now();const f=()=>{const p=Math.min(1,(Date.now()-st)/600);v=Math.round(to*p);el.textContent='+'+v;if(p<1)requestAnimationFrame(f);};f();}
 function toggleDissent(){$('disBox').style.display=$('disBox').style.display==='none'?'block':'none';}
@@ -720,7 +752,7 @@ const NATURE={
 };
 const W={cache:{},pos:{},keys:{},joy:{x:0,y:0},yaw:0,dist:1,use:false,running:false,mixers:[]};
 function canW3(){if(!(window.THREE&&THREE.GLTFLoader&&THREE.SkeletonUtils))return false;if(W.ok)return true;try{const t=document.createElement('canvas');return !!(t.getContext('webgl2')||t.getContext('webgl'));}catch(e){return false;}}
-function hideW3UI(){['w3load','joy','talkBtn','skinBtn','handBtn'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});}
+function hideW3UI(){['w3load','joy','talkBtn','skinBtn','handBtn','guide'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});}
 function glb(path){
   if(!W.loader){W.loader=new THREE.GLTFLoader();}
   if(!W.cache[path]) W.cache[path]=new Promise((ok,no)=>W.loader.load(assetBase()+path+'.glb',g=>{W.done++;setLoadBar();ok(g);},undefined,e=>{delete W.cache[path];no(e);}));
@@ -783,7 +815,7 @@ function crowdW3(dt,p){
   const now=Date.now();
   if(!W.chase&&!S.busy&&!S.timeUp&&now>(W.chaseCool||0)&&now-Math.max(S.lastEvT||0,W.enterT||now)>CHASE_IDLE){
     let best=null,bd=1e9;for(const w of W.crowd){if(w.stat||!w.q.n)continue;const o=w.ch.obj.position,d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=w;}}
-    if(best){W.chase={w:best,t0:now};toast('👀 有人朝你走過來了');}else W.chaseCool=now+CHASE_COOL;
+    if(best){W.chase={w:best,t0:now};toast('👀 有人朝你走過來了');sfx('call');}else W.chaseCool=now+CHASE_COOL;
   }
   if(W.chase&&now-W.chase.t0>CHASE_GIVEUP){W.chase.w.tgt=null;W.chase=null;W.chaseCool=now+CHASE_COOL;}
   for(const w of W.crowd){
@@ -904,7 +936,7 @@ async function startW3(locs){
   W.cam.position.set(W.pl.obj.position.x,14,W.pl.obj.position.z+16); W.cam.lookAt(W.pl.obj.position);
   const touch=!matchMedia('(pointer:fine)').matches;
   $('joy').style.display=touch?'block':'none'; $('skinBtn').style.display='block'; $('handBtn').style.display=touch?'block':'none';
-  W.enterT=Date.now(); W.chase=null; W.grace=Date.now()+3000;
+  W.enterT=Date.now(); W.chase=null; W.grace=Date.now()+3000; W.bub=null; W.bubW=null;
   W.use=true;
   if(!W.running){W.running=true;W.clock.getDelta();loopW3();}
 }
@@ -926,6 +958,7 @@ function isChild(o,root){while(o){if(o===root)return true;o=o.parent;}return fal
 function talkW3(){ if(!W.near||S.busy)return; if(!W.near.n){toast('這裡的事件都完成了');return;} arriveW3(W.near); }
 async function arriveW3(q,who){
   if(S.busy)return; S.busy=true; W.pos[W.zone]=W.pl.obj.position.clone(); W.keys={}; W.joy={x:0,y:0}; $('joyK').style.transform='';
+  sfx('meet');
   const wh=who||q.npc; if(wh){const o=wh.obj.position,pp=W.pl.obj.position;wh.obj.rotation.y=Math.atan2(pp.x-o.x,pp.z-o.z);W.pl.obj.rotation.y=Math.atan2(o.x-pp.x,o.z-pp.z);play(wh,'Idle');}
   try{const ev=await call('drawEvent',S.seat,S.code,q.l.id); if(!ev)toast('這裡沒有新的事件了'); else openEvent(ev,q.l);}
   catch(e){toast(e.message||e);}
@@ -960,6 +993,7 @@ function loopW3(){
   // 動畫
   W.mixers.forEach(m=>m.update(dt));
   crowdW3(dt,p);
+  guideW3(p);
   W.locs.forEach((q,i)=>{q.mk.position.y=(q.npc?3.5:2.2)+Math.sin(t*2.6+i)*.15;});
   if(W.ringM.material.opacity>0)W.ringM.scale.setScalar(1+Math.sin(t*6)*.15);
   // 鏡頭
@@ -969,6 +1003,133 @@ function loopW3(){
   if(W.hq){W.sun.position.set(p.x+30,55,p.z+25);W.sun.target.position.set(p.x,0,p.z);W.sun.target.updateMatrixWorld();}
   W.r.render(W.scene,W.cam);
 }
+
+/* ===== 聲音：程式即時生成的古琴風音樂與音效 ===== */
+const AU={ctx:null,on:false,timer:null,t:0,idx:4,left:0,zone:'修己'};
+function auPref(){try{return localStorage.getItem('lunyuSound')!=='off';}catch(e){return true;}}
+function auInit(){
+  if(AU.ctx)return true;
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;const c=new AC();AU.ctx=c;
+    AU.master=c.createGain();AU.master.gain.value=0;AU.master.connect(c.destination);
+    const len=Math.floor(c.sampleRate*2.6),buf=c.createBuffer(2,len,c.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4);}
+    AU.rev=c.createConvolver();AU.rev.buffer=buf;const wet=c.createGain();wet.gain.value=.5;AU.rev.connect(wet);wet.connect(AU.master);
+    AU.music=c.createGain();AU.music.gain.value=.5;AU.music.connect(AU.master);AU.music.connect(AU.rev);
+    AU.fx=c.createGain();AU.fx.gain.value=.9;AU.fx.connect(AU.master);AU.fx.connect(AU.rev);
+  }catch(e){AU.ctx=null;return false;}
+  return true;
+}
+function pluck(f,t,dur,vol,dest,type){
+  const c=AU.ctx,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),lp=c.createBiquadFilter();
+  o.type=type||'triangle';o2.type='sine';o.frequency.setValueAtTime(f*1.012,t);o.frequency.exponentialRampToValueAtTime(f,t+.14);o2.frequency.setValueAtTime(f*2,t);g2.gain.value=.22;
+  lp.type='lowpass';lp.frequency.setValueAtTime(2800,t);lp.frequency.exponentialRampToValueAtTime(600,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(dest||AU.music);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05);
+}
+const PENTA=[0,2,4,7,9,12,14,16,19,21,24,26];
+function nf(i){return 146.83*Math.pow(2,PENTA[Math.max(0,Math.min(PENTA.length-1,i))]/12);}
+function auTick(){
+  if(!AU.ctx||!AU.on)return;const c=AU.ctx,ahead=c.currentTime+1.6;if(AU.t<c.currentTime)AU.t=c.currentTime+.1;
+  const tempo={'修己':1.3,'安人':1,'安百姓':.85}[AU.zone]||1;
+  while(AU.t<ahead){
+    if(AU.left<=0){AU.t+=1.4+Math.random()*2.2;AU.left=4+Math.floor(Math.random()*4);pluck(nf(Math.random()<.5?0:3)/2,AU.t,4.5,.16,AU.music,'sine');continue;}
+    const step=[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)];AU.idx=Math.max(2,Math.min(10,AU.idx+step));
+    const d=[.6,.9,.9,1.2][Math.floor(Math.random()*4)]*tempo;
+    pluck(nf(AU.idx),AU.t,2.6,.2);
+    if(Math.random()<.18)pluck(nf(AU.idx)*2,AU.t+.02,1.6,.05,AU.music,'sine');
+    if(Math.random()<.12)pluck(nf(AU.idx-2),AU.t+d*.5,2,.12);
+    AU.t+=d;AU.left--;
+  }
+}
+function soundOn(on){
+  if(on&&!auInit())return;AU.on=on;try{localStorage.setItem('lunyuSound',on?'on':'off');}catch(e){}
+  const b=$('muBtn');if(b)b.textContent=on?'🔊':'🔇';
+  if(!AU.ctx)return;const c=AU.ctx;if(on&&c.state==='suspended')c.resume();
+  AU.master.gain.cancelScheduledValues(c.currentTime);AU.master.gain.setTargetAtTime(on?.55:0,c.currentTime,.4);
+  clearInterval(AU.timer);if(on){AU.t=c.currentTime+.2;AU.timer=setInterval(auTick,250);auTick();}
+}
+function toggleSound(){soundOn(!AU.on);}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+function sfx(kind){
+  if(kind==='best'||kind==='level'||kind==='card'||kind==='meet'||kind==='call')buzz(kind==='level'?[60,40,60]:(kind==='best'?40:20));
+  if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime+.02,F=AU.fx;
+  if(kind==='best'){[4,6,8,9].forEach((i,k)=>pluck(nf(i),t+k*.07,1.8,.3,F));}
+  else if(kind==='part'){[5,7].forEach((i,k)=>pluck(nf(i),t+k*.1,1.5,.26,F));}
+  else if(kind==='bad'){pluck(nf(1)/2,t,1.2,.32,F,'sine');pluck(nf(2)/2,t+.18,1.4,.2,F,'sine');}
+  else if(kind==='meet'){pluck(nf(7),t,1,.24,F);pluck(nf(9),t+.09,1.2,.24,F);}
+  else if(kind==='call'){pluck(nf(9),t,.8,.18,F);pluck(nf(7),t+.15,.8,.15,F);}
+  else if(kind==='card'){[7,9,11,11].forEach((i,k)=>pluck(nf(i)*(k===3?2:1),t+k*.09,1.4,.18,F,'sine'));}
+  else if(kind==='level'){[98,196,261.6,392].forEach((f,k)=>pluck(f,t,4.5-k*.6,.26-k*.04,F,'sine'));[3,5,7,10].forEach((i,k)=>pluck(nf(i),t+.4+k*.12,2,.2,F));}
+}
+document.addEventListener('pointerdown',()=>{if(AU.ctx&&AU.on&&AU.ctx.state==='suspended')AU.ctx.resume();},{passive:true});
+
+/* ===== 指引箭頭與對話泡泡 ===== */
+const BUBBLE={'修己':['同學，可以問你一件事嗎？','我最近好迷惘……','你覺得我該怎麼辦？','欸，你有空嗎？'],
+  '安人':['你來得正好！','我跟他吵架了……','可以幫我評評理嗎？','這件事我不知道怎麼開口……'],
+  '安百姓':['這件事大家都有份！','你覺得這樣公平嗎？','我們需要你的意見！','能幫忙想想辦法嗎？']};
+function bubbleSprite(text){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=150;const g=cv.getContext('2d');
+  g.font='700 38px "Noto Serif TC","PingFang TC",serif';const w=Math.min(492,g.measureText(text).width+48),x=(512-w)/2;
+  g.fillStyle='rgba(255,253,247,.96)';rr(g,x,10,w,90,22);g.fill();g.lineWidth=4;g.strokeStyle='#1f1b18';g.stroke();
+  g.beginPath();g.moveTo(236,98);g.lineTo(256,136);g.lineTo(276,98);g.fillStyle='rgba(255,253,247,.96)';g.fill();g.stroke();
+  g.fillStyle='rgba(255,253,247,1)';g.fillRect(238,92,36,10);
+  g.fillStyle='#1f1b18';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,56);
+  const sp=sprite(cv,5.6,1.65);return sp;
+}
+function guideW3(p){
+  let best=null,bd=1e9;
+  for(const w of W.crowd){if(!w.q.n)continue;const o=w.ch.obj.position,d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=w;}}
+  /* 泡泡 */
+  const tgt=best&&bd<8?best:null;
+  if(tgt!==W.bubW){
+    if(W.bub){W.scene.remove(W.bub);W.bub=null;}
+    W.bubW=tgt;
+    if(tgt){const arr=tgt.q.news&&Math.random()<.5?['你有看到那則新聞嗎？']:(BUBBLE[W.zone]||BUBBLE['安人']);W.bub=bubbleSprite(arr[Math.floor(Math.random()*arr.length)]);W.scene.add(W.bub);sfx('call');}
+  }
+  if(W.bub&&tgt){const o=tgt.ch.obj.position;W.bub.position.set(o.x,(tgt.mk||tgt.stat)?4.6:3.4,o.z);}
+  /* 箭頭 */
+  const ar=$('guide');
+  if(!best||bd<10){ar.style.display='none';return;}
+  const v=best.ch.obj.position.clone();v.y=1.5;v.project(W.cam);
+  if(v.z<1&&Math.abs(v.x)<.9&&Math.abs(v.y)<.85){ar.style.display='none';return;}
+  let x=v.x,y=v.y;if(v.z>1){x=-x;y=-y;}
+  const m=Math.max(Math.abs(x),Math.abs(y))||1;x/=m;y/=m;
+  const c=$('map3d'),W2=c.clientWidth/2,H2=c.clientHeight/2;
+  ar.style.display='flex';ar.style.left=(W2+x*(W2-34))+'px';ar.style.top=(H2-y*(H2-34))+'px';
+  $('guideI').style.transform=`rotate(${Math.atan2(-y,x)}rad)`;
+}
+
+/* ===== 論語卡圖鑑 ===== */
+async function showCollection(){
+  const ov=$('colOv');ov.classList.add('on');$('colBody').innerHTML='<p class="muted">讀取中……</p>';
+  try{const r=await call('getCollection',S.seat,S.code);
+    $('colHead').textContent=`已收錄 ${r.have}／${r.total}`;
+    const cats=[...new Set(r.cards.map(c=>c.cat))];
+    $('colBody').innerHTML=cats.map(cat=>`<div class="colCat">${esc(cat)}</div>`+r.cards.filter(c=>c.cat===cat).map(c=>c.got
+      ?`<div class="colCard got"><div class="kai">${esc(c.text)}</div><div class="muted">${esc(c.src)}${c.n>1?'　×'+c.n:''}</div></div>`
+      :`<div class="colCard"><div class="q">？？？</div><div class="muted">${esc(c.concept||'尚未收錄')}</div></div>`).join('')).join('');
+  }catch(e){$('colBody').textContent=e.message||e;}
+}
+
+/* ===== 全班同題 ===== */
+function livePoll(){
+  if(!S.d||S.busy||S.livePolling)return;
+  const scr=[...document.querySelectorAll('.screen.on')].map(x=>x.id)[0];
+  if(!['s-zones','s-map','s-rec','s-goal'].includes(scr))return;
+  S.livePolling=true;
+  try{google.script.run.withSuccessHandler(l=>{S.livePolling=false;
+      if(l&&l.id&&l.id!==S.liveDone&&!$('liveOv').classList.contains('on')){S.liveId=l.id;$('liveTitle').textContent=l.title;$('liveOv').classList.add('on');sfx('call');buzz([40,60,40]);}
+      if(!l)$('liveOv').classList.remove('on');
+    }).withFailureHandler(()=>{S.livePolling=false;}).liveStatus();}catch(e){S.livePolling=false;}
+}
+async function startLive(){
+  const b=$('liveGo');b.disabled=true;
+  try{const ev=await call('drawLiveEvent',S.seat,S.code);$('liveOv').classList.remove('on');
+    if(!ev){toast('老師已經結束這一題');S.liveDone=S.liveId;return;}
+    S.live=ev.live;S.zone=S.zone||ev.locInfo.zone;W.use=false;openEvent(ev,ev.locInfo);
+  }catch(e){toast(e.message||e);}finally{b.disabled=false;}
+}
+setInterval(livePoll,8000);
 
 function sceneSvg(id){
   const K='#1f1b18', R='#b3261e', P='#f7f1e3';
@@ -1135,7 +1296,7 @@ function saveAuth(){try{sessionStorage.setItem('lunyuAuth',JSON.stringify({seat:
 function loadAuth(){try{const a=JSON.parse(sessionStorage.getItem('lunyuAuth')||'null');if(a&&a.seat&&a.code&&Date.now()-a.t<3*3600000)return a;}catch(e){}return null;}
 function clearAuth(){try{sessionStorage.removeItem('lunyuAuth');}catch(e){}}
 function openNews(url){saveAuth();let w=null;try{w=window.open(url,'_blank');if(w)w.opener=null;}catch(e){}if(!w)return true;toast('新聞已在新分頁開啟，看完切回這個分頁即可');return false;}
-async function autoResume(){const a=loadAuth();if(!a)return;S.seat=a.seat;S.code=a.code;
+async function autoResume(){const a=loadAuth();if(!a)return;if(auPref())soundOn(true);S.seat=a.seat;S.code=a.code;
   const isG=String(a.seat).charAt(0)==='G';loginTab(isG?'gst':'stu');const btn=isG?$('guestBtn'):$('loginBtn'),err=isG?$('guestErr'):$('loginErr');
   err.textContent='接續上次的登入……';await enterGame(btn,err,isG?'進入觀課':'入　門');if(!S.d){clearAuth();err.textContent='請重新登入';}else err.textContent='';}
 document.addEventListener('DOMContentLoaded',()=>{$('iCode').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});

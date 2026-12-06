@@ -54,6 +54,11 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
 .tourOn{outline:4px solid #f3d27a;outline-offset:3px;z-index:30;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
 #tourTip{position:fixed;z-index:40;background:#fffdf8;border:2px solid var(--ink);border-radius:12px;padding:14px 16px;max-width:360px;display:none;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #tourTip b{display:block;font-size:18px;margin-bottom:4px}
+#livePill{display:none;background:#a23b2a;color:#fff;border-radius:999px;padding:5px 12px;font-size:15px;cursor:pointer;animation:lp 1.4s infinite}
+@keyframes lp{50%{opacity:.7}}
+#liveFocus .bar{height:34px}
+.lvTop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lvBig{font-size:44px;font-weight:900;color:#a23b2a}
 </style>
 </head>
 <body>
@@ -69,6 +74,7 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
   <label>區域 <select id="zone" onchange="load()"><option>修己</option><option selected>安人</option><option>安百姓</option></select></label>
   <span class="stat" id="tStat">線上 <b id="online">0</b>・參與 <b id="active">0</b>・作答 <b id="answers">0</b></span>
   <span class="muted" id="time" style="color:#cfc6b6"></span>
+  <span id="livePill" onclick="openLive()"></span>
   <button class="dark" style="border:1px solid #6d655c" onclick="tour()">功能導覽</button>
   <button onclick="load()">更新</button>
 </header>
@@ -98,6 +104,7 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
       <div style="text-align:right"><button class="grey" style="font-size:13px;padding:3px 8px" onclick="bigDis()">投影討論牆</button></div>
       <div id="dissent"></div></div>
     <div class="box" id="bMis"><h2>⚠️ 最常被誤用的論語卡</h2><div id="misuse"></div></div>
+    <div class="box" id="bCol"><h2>📜 論語卡圖鑑 <span class="sub">全班收集狀況</span></h2><div id="collect"></div></div>
   </div>
 </div>
 </div>
@@ -107,6 +114,20 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
   <div id="qrBig" style="display:flex;justify-content:center;margin:16px 0"></div>
   <div class="muted">本班同學：座號＋身分證末四碼｜觀課來賓：驗證碼＋姓名</div>
   <div id="qrCode" style="font-size:44px;font-weight:900;color:#a23b2a;letter-spacing:10px;margin-top:8px"></div>
+</div></div>
+<div class="focus" id="liveFocus"><div class="box" style="width:min(1000px,96vw)">
+  <div class="lvTop"><span style="background:#a23b2a;color:#fff;border-radius:8px;padding:4px 12px;font-weight:900">📣 全班同題</span>
+    <b id="lvTitle" style="font-size:26px;flex:1"></b>
+    <span><span class="lvBig" id="lvN">0</span> <span class="muted">／<span id="lvAll">0</span> 人作答・<span id="lvSec">0</span> 秒</span></span></div>
+  <p id="lvText" style="font-size:19px;line-height:1.7"></p>
+  <div id="lvDist"></div>
+  <div id="lvMore" class="muted" style="margin-top:8px"></div>
+  <div id="lvDis" style="display:none"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+    <button class="green" onclick="toggleTop()" id="lvTopBtn">顯示建議選項</button>
+    <button class="grey" onclick="toggleLvDis()">顯示不同看法</button>
+    <button class="dark" onclick="closeLive()">收起投影（題目繼續）</button>
+    <button class="red" onclick="stopLive()">結束全班同題</button></div>
 </div></div>
 <div id="tourTip"><b id="ttT"></b><div id="ttD"></div><div style="text-align:right;margin-top:10px"><span class="muted" id="ttN"></span> <button class="grey" onclick="endTour()">結束</button> <button onclick="nextTour()">下一步</button></div></div>
 <script>
@@ -131,6 +152,9 @@ async function load(){
   if(D.url&&(!QR||QR.u!==D.url)){$('qr').innerHTML='';try{new QRCode($('qr'),{text:D.url,width:360,height:360,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent='（QR 產生失敗）';}QR={u:D.url};$('url').textContent=D.url;}
   if(!D.url){$('url').textContent='部署成網頁應用程式後，這裡會出現網址與 QR code';}
   renderCodes(D.codes);
+  const co=D.collect||{};$('collect').innerHTML=`<div>全班平均收錄 <b style="font-size:22px">${co.avg||0}</b> ／ ${co.total||0} 張・尚無人收錄 <b>${co.none||0}</b> 張</div>`+
+    ((co.top||[]).map(t=>`<div class="muted">${t.id}　${esc(t.concept)}　<b>${t.n}</b> 人</div>`).join('')||'<div class="muted">目前還沒有人收錄</div>');
+  const pl=$('livePill');if(D.live){pl.style.display='inline-block';pl.textContent='📣 全班同題進行中：'+D.live.title;}else pl.style.display='none';
   $('guestInfo').textContent='已登入來賓 '+D.guestN+' 人'+(D.incGuest?'（已納入排行與統計）':'（未納入排行與統計）');
   renderEv();
 }
@@ -162,7 +186,20 @@ function renderEv(){
   ev.sort((a,b)=>(b.split+b.dissent*10)-(a.split+a.dissent*10)||b.n-a.n);
   $('events').innerHTML=ev.map(e=>`<div class="ev" style="cursor:pointer" onclick="focusEv('${e.id}')">${evHtml(e,false)}</div>`).join('')||'<span class="muted">目前沒有作答</span>';
 }
-function focusEv(id){const e=D.evStats.find(x=>x.id===id);$('focusBox').innerHTML=evHtml(e,true)+'<p class="muted">綠色是行動分最高的選項・點任意處關閉</p>';$('focus').classList.add('on');}
+function focusEv(id){const e=D.evStats.find(x=>x.id===id);$('focusBox').innerHTML=evHtml(e,true)+`<p><button class="red" style="font-size:18px" onclick="event.stopPropagation();startLive('${id}')">📣 對全班發起這一題</button></p><p class="muted">綠色是行動分最高的選項・點任意處關閉</p>`;$('focus').classList.add('on');}
+let LV=null,lvTimer=null,lvShowTop=false;
+async function startLive(id){if(!confirm('要讓全班同時作答這一題嗎？'))return;try{LV=await call('liveStart',PW,id);$('focus').classList.remove('on');openLive();load().catch(()=>{});}catch(e){alert(e.message||e);}}
+function openLive(){$('liveFocus').classList.add('on');refreshLive();clearInterval(lvTimer);lvTimer=setInterval(refreshLive,3000);}
+function closeLive(){$('liveFocus').classList.remove('on');clearInterval(lvTimer);}
+async function stopLive(){if(!confirm('結束後學生就不會再收到這一題，確定嗎？'))return;try{await call('liveStop',PW);}catch(e){}closeLive();LV=null;load().catch(()=>{});}
+function toggleTop(){lvShowTop=!lvShowTop;$('lvTopBtn').textContent=lvShowTop?'隱藏建議選項':'顯示建議選項';renderLive();}
+function toggleLvDis(){const d=$('lvDis');d.style.display=d.style.display==='none'?'block':'none';}
+async function refreshLive(){try{LV=await call('liveData',PW);if(!LV){closeLive();return;}renderLive();}catch(e){}}
+function renderLive(){if(!LV)return;$('lvTitle').textContent=LV.title+(LV.news?'（時事）':'');$('lvText').textContent=LV.text;$('lvN').textContent=LV.n;$('lvAll').textContent=LV.students;$('lvSec').textContent=LV.sec;
+  const W=Math.min(560,innerWidth*.5);
+  $('lvDist').innerHTML=LV.dist.map(d=>`<div style="margin:8px 0;font-size:19px"><span class="bar ${lvShowTop&&d.top?'top':''}" style="width:${LV.n?Math.max(6,d.n/LV.n*W):6}px"></span> <b>${d.n}</b>　${esc(d.text)}</div>`).join('');
+  const ty=LV.types||{};$('lvMore').textContent=`依據：善 ${ty['最佳']||0}・可 ${ty['部分']||0}・誤 ${ty['誤用']||0}・疑 ${ty['無關']||0}`+(Object.keys(LV.emo||{}).length?'　｜　感受：'+Object.entries(LV.emo).map(([k,v])=>k+' '+v).join('、'):'');
+  $('lvDis').innerHTML=(LV.dissents||[]).map(d=>`<div class="dis">${esc(d.name)}（選 ${d.option}）：${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有不同看法</span>';}
 const TOUR=[
  ['bQR','學生入口','學生用手機掃描這個 QR code，就能進入遊戲。本班同學用座號登入，觀課來賓用驗證碼登入。'],
  ['bCode','觀課來賓驗證碼','教師可隨時產生驗證碼，設定有效時間，也能一鍵停用或延長。來賓的作答預設不列入班級統計。'],
@@ -171,7 +208,9 @@ const TOUR=[
  ['bEv','答案最分歧的事件','系統自動找出全班選擇最分散、或最多人提出不同看法的事件。點開即可投影，作為課後討論的起點。'],
  ['bDis','不同的看法','學生覺得論語的答案不一定適用時，可以寫下自己的看法。這些就是下一節「論語價值是否適用於當代」的討論素材。'],
  ['bMis','最常被誤用的論語卡','顯示學生最常「用錯」的章句，教師可據此回到文本，澄清概念。'],
- ['bBoard','排行榜','依本區得分排序，計時二十分鐘，看誰的修養最高。']];
+ ['bBoard','排行榜','依本區得分排序，計時二十分鐘，看誰的修養最高。'],
+ ['bCol','論語卡圖鑑','學生在事件中用對章句就會收錄，這裡統計全班收集狀況，也看得出哪些章句還沒有人用對。'],
+ ['bEv','全班同題','點開任一事件，按「對全班發起這一題」，全班手機會同時跳出同一題，投影畫面即時顯示選項分布，最適合帶全班討論。']];
 let TI=-1;
 function tour(){TI=-1;nextTour();}
 function nextTour(){document.querySelectorAll('.tourOn').forEach(x=>x.classList.remove('tourOn'));TI++;if(TI>=TOUR.length){endTour();return;}
