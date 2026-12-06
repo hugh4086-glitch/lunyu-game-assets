@@ -155,6 +155,8 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .fuzi.no{border-style:dashed}
 .prof{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.prof .pn{font-size:22px;font-weight:900;color:var(--red)}
 .favRow{display:flex;align-items:center;gap:8px;margin:6px 0}.favRow .fn{width:4.5em;font-weight:900}.favRow .fb{flex:1;height:10px;background:#ece4d4;border-radius:5px;overflow:hidden}.favRow .fb i{display:block;height:100%;background:var(--red)}.favRow .muted{width:7em;font-size:12px}
+.vRow{display:flex;align-items:center;gap:8px;margin:5px 0}.vRow .vb{flex:1;height:12px;background:#ece4d4;border-radius:6px;position:relative;overflow:hidden}.vRow .vb i{position:absolute;top:0;bottom:0;border-radius:6px}.vRow .vn{width:2.4em;text-align:right}
+#stBtn{background:none;border:none;font-size:18px;padding:0 4px;cursor:pointer}
 .endC{padding:8px 0;border-bottom:1px dashed var(--line)}
 .outBtn{color:var(--ink2);border-style:dashed}.outBtn.warn{color:var(--red);border-color:var(--red);font-weight:700}
 select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:2px solid var(--ink);background:transparent;font-family:inherit;outline:none}
@@ -208,7 +210,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <span class="nm" id="hName"></span>
   <span class="sc"><b id="hScore"></b></span>
   <span id="hStreak"></span>
-  <span id="timer"></span><button id="muBtn" onclick="toggleSound()" title="音樂與音效">🔇</button>
+  <span id="timer"></span><button id="stBtn" onclick="showStat()" title="七德與好感">📊</button><button id="muBtn" onclick="toggleSound()" title="音樂與音效">🔇</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="sheet" id="colOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
@@ -216,6 +218,10 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <p class="muted" style="margin:6px 0 0">每次用一章論語成功解釋自己的變化，那一章就會收進圖鑑。</p>
   <div id="colBody"></div>
   <button class="btn" onclick="$('colOv').classList.remove('on')">關　閉</button></div></div>
+<div class="sheet" id="stOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
+  <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1">📊 我的修行</h2><span class="seal sm" id="stHead"></span></div>
+  <div id="stBody"></div>
+  <button class="btn" onclick="$('stOv').classList.remove('on')">關　閉</button></div></div>
 <div class="sheet" id="liveOv"><div class="paper liveCard" style="margin-top:12vh">
   <div class="seal" style="font-size:20px;padding:6px 12px">全班同題</div>
   <p style="margin:16px 0 4px">老師發起了一題，請大家一起作答：</p>
@@ -255,7 +261,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v20</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v21</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -544,6 +550,17 @@ async function showRecord(){
         ${e.dissent?`<br><span class="muted">💬 我的看法：</span>${esc(e.dissent)}`:''}</div></div>`).join('')||'<p class="muted">還沒有走過任何劇情。</p>';
     $('recBack').style.display=st.finished?'none':'block';
   }catch(e){$('recSum').textContent=e.message||e;}
+}
+function showStat(){
+  if(!S.state||!S.d)return; const st=S.state,p=st.profile||{},V=VIRTUES_L();
+  $('stHead').textContent=st.junzi?'君子':('第 '+(st.finished?'18':st.week)+' 週');
+  const mx=Math.max(5,...V.map(v=>Math.abs(st.vir[v]||0)));
+  $('stBody').innerHTML=`<div class="prof" style="border:none;margin-top:6px;padding-top:0"><div class="pn">${esc(p.name||'')}</div><div class="kai">${esc(p.quote||'')}</div></div>
+    <div class="fbLabel" style="margin-top:12px">七德 <span class="muted" style="letter-spacing:0;font-weight:400">總和 ${st.total}／君子門檻 ${S.d.settings.junziLine}</span></div>
+    ${V.map(v=>{const x=st.vir[v]||0;return `<div class="vRow"><b style="color:${VCOL[v]}">${v}</b><span class="vb"><i style="${x>=0?'left:50%':'right:50%'};width:${Math.abs(x)/mx*50}%;background:${x>=0?VCOL[v]:'#b3261e'}"></i></span><b class="vn" style="color:${x<0?'#b3261e':'inherit'}">${x>0?'+':''}${x}</b></div>`;}).join('')}
+    <div class="fbLabel" style="margin-top:14px">好感</div>
+    ${(S.d.npcs||[]).map(n=>{const v=st.fav[n.name];return `<div class="favRow"><span class="fn">${esc(n.name)}</span><span class="fb"><i style="width:${Math.max(0,Math.min(10,v))*10}%"></i></span><b>${v}</b><span class="muted">${esc(n.role)}</span></div>`;}).join('')}`;
+  $('stOv').classList.add('on');
 }
 function VIRTUES_L(){return (S.d&&S.d.settings.virtues)||['義','禮','智','信','勇','忠','孝'];}
 function fxParse(s){const o={};String(s||'').replace(/([^\s+\-0-9，,；;]+)\s*([+＋\-−－])\s*(\d+)/g,(m,k,sg,n)=>{o[k]=(o[k]||0)+(/[+＋]/.test(sg)?1:-1)*Number(n);});return o;}
