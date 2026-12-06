@@ -156,7 +156,10 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .prof{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.prof .pn{font-size:22px;font-weight:900;color:var(--red)}
 .favRow{display:flex;align-items:center;gap:8px;margin:6px 0}.favRow .fn{width:4.5em;font-weight:900}.favRow .fb{flex:1;height:10px;background:#ece4d4;border-radius:5px;overflow:hidden}.favRow .fb i{display:block;height:100%;background:var(--red)}.favRow .muted{width:7em;font-size:12px}
 .vRow{display:flex;align-items:center;gap:8px;margin:5px 0}.vRow .vb{flex:1;height:12px;background:#ece4d4;border-radius:6px;position:relative;overflow:hidden}.vRow .vb i{position:absolute;top:0;bottom:0;border-radius:6px}.vRow .vn{width:2.4em;text-align:right}
-#stBtn{background:none;border:none;font-size:18px;padding:0 4px;cursor:pointer}
+#stBtn,#stBtn2{background:none;border:none;font-size:18px;padding:0 4px;cursor:pointer}
+.tut{text-align:center;max-width:420px}.tutCard{min-height:230px}.tutIc{font-size:64px;line-height:1.2;margin-top:6px}.tut h2{margin:8px 0}.tut p{font-size:17px;line-height:1.8;text-align:left}
+.tutDots{margin:6px 0 12px}.tutDots i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d8ccb4;margin:0 4px}.tutDots i.on{background:var(--red)}
+.tutNav{display:flex;gap:10px}.tutNav .btn{flex:1;margin:0}.tutSkip{background:none;border:none;color:var(--ink2);margin-top:10px;font-size:14px;text-decoration:underline}
 .rpBtn{margin-top:6px;background:var(--paper2);border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--ink)}
 body.printing .noPrint{display:none!important}
 .pdfFoot{text-align:center;font-size:11px;color:#8a8178;margin:10px 0 4px}
@@ -213,7 +216,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <span class="nm" id="hName"></span>
   <span class="sc"><b id="hScore"></b></span>
   <span id="hStreak"></span>
-  <span id="timer"></span><button id="stBtn" onclick="showStat()" title="七德與好感">📊</button><button id="muBtn" onclick="toggleSound()" title="音樂與音效">🔇</button>
+  <span id="timer"></span><button id="stBtn" onclick="showTut()" title="遊戲說明">❓</button><button id="stBtn2" class="stB" onclick="showStat()" title="德目與好感">📊</button><button id="muBtn" onclick="toggleSound()" title="音樂與音效">🔇</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="sheet" id="colOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
@@ -221,6 +224,11 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <p class="muted" style="margin:6px 0 0">每次用一章論語成功解釋自己的變化，那一章就會收進圖鑑。</p>
   <div id="colBody"></div>
   <button class="btn" onclick="$('colOv').classList.remove('on')">關　閉</button></div></div>
+<div class="sheet" id="tutOv"><div class="paper tut">
+  <div class="tutCard" id="tutCard"></div>
+  <div class="tutDots" id="tutDots"></div>
+  <div class="tutNav"><button class="btn ghost" id="tutPrev" onclick="tutGo(-1)">上一則</button><button class="btn red" id="tutNext" onclick="tutGo(1)">下一則</button></div>
+  <button class="tutSkip" onclick="tutClose()">跳過說明</button></div></div>
 <div class="sheet" id="stOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
   <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1">📊 我的修行</h2><span class="seal sm" id="stHead"></span></div>
   <div id="stBody"></div>
@@ -264,7 +272,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v25</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v26</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -381,7 +389,7 @@ async function enterGame(btn,errEl,label){
   }catch(e){errEl.textContent='錯誤：'+(e&&e.message?e.message:e);}
   finally{clearTimeout(slow);btn.disabled=false;btn.textContent=label;}
 }
-function afterStart(){ updHud(); if(S.state.finished){showRecord();return;} const z=firstZone(); if(S.d.firstTime&&z){S.zone=z;showMap();} else showZones(); }
+function afterStart(){ updHud(); maybeTut(); if(S.state.finished){showRecord();return;} const z=firstZone(); if(S.d.firstTime&&z){S.zone=z;showMap();} else showZones(); }
 function firstZone(){const a=(S.state.avail||[])[0];if(!a)return null;const l=S.d.locs.find(x=>x.id===a.loc);return l?l.zone:null;}
 function updHud(){
   const st=S.state; $('hLevel').textContent=st.junzi?'君子':'修行';
@@ -557,6 +565,19 @@ async function showRecord(){
     $('recBack').style.display=st.finished?'none':'block';
   }catch(e){$('recSum').textContent=e.message||e;}
 }
+const TUT=[
+ ['🧑‍🎓','高一新生','你會在各個地點遇到頭上有「！」的角色，和他們對話，並選擇你內心真實的想法。'],
+ ['⚖️','好感與德目','每個選擇都會讓角色的好感度增減，同時影響義、禮、智、信、勇、忠、孝七個德目的增減。這個遊戲的目標，是努力成為君子。'],
+ ['💬','我覺得不應該這樣算','每次出現增減，如果你覺得有討論空間，可以按下「我覺得不應該這樣算」並寫下理由，遊戲後和其他玩家一起討論。'],
+ ['📜','修行紀錄','在修行紀錄可以看到自己的修行成果、匯出成 PDF，也可以重玩走過的劇情，看看不同的選擇會有什麼結果。']];
+let TI=0;
+function showTut(){TI=0;tutRender();$('tutOv').classList.add('on');}
+function tutRender(){const t=TUT[TI];$('tutCard').innerHTML=`<div class="tutIc">${t[0]}</div><h2>${t[1]}</h2><p>${t[2]}</p>`;
+  $('tutDots').innerHTML=TUT.map((x,i)=>`<i class="${i===TI?'on':''}"></i>`).join('');
+  $('tutPrev').style.visibility=TI?'visible':'hidden'; $('tutNext').textContent=TI===TUT.length-1?'開始遊戲':'下一則';}
+function tutGo(d){TI+=d;if(TI>=TUT.length){tutClose();return;}TI=Math.max(0,TI);tutRender();}
+function tutClose(){$('tutOv').classList.remove('on');try{localStorage.setItem('lunyuTut','1');}catch(e){}}
+function maybeTut(){let seen=null;try{seen=localStorage.getItem('lunyuTut');}catch(e){}if(!seen)setTimeout(showTut,400);}
 function showStat(){
   if(!S.state||!S.d)return; const st=S.state,p=st.profile||{},V=VIRTUES_L();
   $('stHead').textContent=st.junzi?'君子':('第 '+(st.finished?'18':st.week)+' 週');
