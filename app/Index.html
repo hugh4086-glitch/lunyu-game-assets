@@ -146,6 +146,16 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .tabs button{flex:1;padding:9px 0;background:transparent;color:var(--ink);font-weight:700;letter-spacing:2px}
 .tabs button.on{background:var(--ink);color:#f7f1e3}
 .gmail{font-size:13px;color:var(--ink2);margin-top:14px}
+.recap{background:#efe6d2;border-left:4px solid var(--red);padding:8px 12px;margin:10px 0;border-radius:4px;font-size:15px}
+.fx{display:inline-block;margin:4px 6px 0 0;padding:4px 12px;border-radius:999px;font-weight:900;font-size:16px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both}
+.fx.up{background:#2f6b57;color:#fff}.fx.dn{background:#b3261e;color:#fff}
+.slipW{position:relative}.slipW .bhBtn{position:absolute;right:8px;top:-6px;margin:0;padding:2px 10px;background:var(--paper2)}
+.fuzi{gap:12px;align-items:center;background:#fffdf6;border:2px solid var(--ink);border-radius:10px;padding:12px;margin:12px 0}
+.fuzi .fz{width:84px;height:84px;flex:none;font-size:56px;text-align:center;line-height:84px}.fuzi .fz img{width:84px;height:84px;object-fit:contain}
+.fuzi.no{border-style:dashed}
+.prof{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.prof .pn{font-size:22px;font-weight:900;color:var(--red)}
+.favRow{display:flex;align-items:center;gap:8px;margin:6px 0}.favRow .fn{width:4.5em;font-weight:900}.favRow .fb{flex:1;height:10px;background:#ece4d4;border-radius:5px;overflow:hidden}.favRow .fb i{display:block;height:100%;background:var(--red)}.favRow .muted{width:7em;font-size:12px}
+.endC{padding:8px 0;border-bottom:1px dashed var(--line)}
 .outBtn{color:var(--ink2);border-style:dashed}.outBtn.warn{color:var(--red);border-color:var(--red);font-weight:700}
 select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:2px solid var(--ink);background:transparent;font-family:inherit;outline:none}
 .proof{position:relative;background:#fffdf6;border:3px double var(--ink);border-radius:6px;padding:18px 18px 14px;margin:12px 0;box-shadow:0 6px 18px -10px rgba(60,40,20,.4)}
@@ -196,14 +206,14 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
 <div id="hud"><div class="row">
   <span class="seal sm" id="hLevel"></span>
   <span class="nm" id="hName"></span>
-  <span class="sc">本區 <b id="hScore">0</b></span>
+  <span class="sc"><b id="hScore"></b></span>
   <span id="hStreak"></span>
   <span id="timer"></span><button id="muBtn" onclick="toggleSound()" title="音樂與音效">🔇</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="sheet" id="colOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
   <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1">📜 論語卡圖鑑</h2><span class="seal sm" id="colHead"></span></div>
-  <p class="muted" style="margin:6px 0 0">在事件中用對章句（得到「善」印），就會收進圖鑑。</p>
+  <p class="muted" style="margin:6px 0 0">每次用一章論語成功解釋自己的變化，那一章就會收進圖鑑。</p>
   <div id="colBody"></div>
   <button class="btn" onclick="$('colOv').classList.remove('on')">關　閉</button></div></div>
 <div class="sheet" id="liveOv"><div class="paper liveCard" style="margin-top:12vh">
@@ -214,7 +224,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
 <div id="evBack"></div>
 <div id="loginBg"><img alt="" src="https://cdn.jsdelivr.net/gh/hugh4086-glitch/lunyu-game-assets@main/scenes/L14.webp" onerror="this.remove()"></div>
 <div class="overlay" id="lvUp" onclick="this.classList.remove('on')"><div>
-  <div class="muted" style="color:#d8ccb4;letter-spacing:4px">晉　升</div>
+  <div class="muted" style="color:#d8ccb4;letter-spacing:4px">成　德</div>
   <div class="seal" id="lvSeal"></div>
   <p id="lvText" style="margin-top:22px"></p><p class="muted" style="color:#b9ab93">點一下繼續</p>
 </div></div>
@@ -245,20 +255,14 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v16</span></p>
-</div>
-
-<div class="screen" id="s-goal">
-  <h2>盍各言爾志？</h2>
-  <p class="muted">選一個這次的目標，結束時看看自己有沒有做到。</p>
-  <div id="goalList"></div>
-  <button class="btn red" id="goalBtn" disabled onclick="doStart()">立　志</button>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v20</span></p>
 </div>
 
 <div class="screen" id="s-zones">
   <h2>擇地而行</h2>
   <div class="zoneWrap" id="zoneWrap"><canvas id="zone3d"></canvas><div class="tip">點選一塊版圖，飛進去挑戰</div></div>
   <div id="zoneList"></div>
+  <button class="btn ghost" onclick="showRecord()">修行紀錄</button>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
 </div>
@@ -270,7 +274,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     <div id="w3load"><div>水墨暈染中……</div><div class="bar"><i id="w3bar"></i></div></div>
     <div id="guide"><i id="guideI">➤</i></div><div id="joy"><i id="joyK"></i></div><button id="talkBtn"></button><button id="skinBtn" onclick="nextSkin()">👤 換角色</button><button id="handBtn" onclick="nextHand()"></button></div>
   <p class="muted" style="text-align:center" id="mapTip">點選地點，走過去看看會發生什麼事</p>
-  <button class="btn ghost" onclick="showRecord()">修行紀錄／結束</button>
+  <button class="btn ghost" onclick="showRecord()">修行紀錄</button>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
   <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
@@ -279,49 +283,40 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
 <div class="screen" id="s-event">
   <div class="evScene" id="evScene"></div>
   <div class="evHead"><div class="npc" id="npc"></div><div><div class="muted" id="evLoc"></div><h2 id="evTitle"></h2></div></div>
-  <div class="clip" id="evClip" style="display:none"></div>
+  <div class="recap" id="evRecap" style="display:none"></div>
   <div class="paper scroll scene" id="evText"></div>
-  <div id="emoStep">
-    <div class="step">此刻，你的感受是？</div>
-    <div class="chips" id="emoList"></div>
-  </div>
-  <div id="actStep">
-    <div class="step">你會怎麼做？</div>
-    <div id="optList"></div>
-    <div class="step">你依據哪一章論語？</div>
-    <div id="cardList"></div>
-    <button class="btn red" id="subBtn" disabled onclick="doSubmit()">決　定</button>
-    <div class="err" id="evErr"></div>
-  </div>
+  <div class="step">你會怎麼做？</div>
+  <div id="optList"></div>
+  <button class="btn red" id="subBtn" disabled onclick="doSubmit()">決　定</button>
+  <div class="err" id="evErr"></div>
 </div>
 
 <div class="screen" id="s-fb">
-  <div class="paper result">
-    <div class="seal stamp" id="fbStamp"></div>
-    <div class="bigScore" id="fbScore"></div>
-    <div class="muted" id="fbBreak"></div>
-  </div>
-  <div class="paper"><div class="fbLabel">你的行動</div><div id="fbAct"></div><p id="fbActFb" style="margin-bottom:0"></p></div>
-  <div class="paper"><div class="fbLabel">你的依據</div><div class="quote" id="fbCard"></div><p id="fbCardFb" style="margin-bottom:0"></p></div>
-  <div class="clip" id="fbClip" style="display:none"></div>
-  <button class="btn ghost" id="disBtn" onclick="toggleDissent()"></button>
+  <div class="paper"><div class="fbLabel">你的選擇</div><div id="fbAct"></div><p id="fbRes" style="margin-bottom:0"></p></div>
+  <div class="paper result"><div class="fbLabel">變　化</div><div id="fbFx"></div>
+    <div class="muted" id="fbLive" style="display:none;margin-top:6px">（全班同題，不計入你的故事）</div></div>
+  <div class="step" id="fbAsk"></div>
+  <div id="fbCards"></div>
+  <div class="fuzi" id="fuzi" style="display:none"><div class="fz" id="fuziImg"></div><div id="fuziSay"></div></div>
+  <button class="btn ghost" id="disBtn" onclick="toggleDissent()" style="display:none"></button>
   <div id="disBox" style="display:none;margin-top:10px">
-    <textarea id="disText" rows="3" placeholder="用一句話說說你的想法"></textarea>
+    <textarea id="disText" rows="3" placeholder="你覺得哪裡不該這樣算？說說你的理由"></textarea>
     <button class="btn" onclick="sendDissent()">送　出</button>
   </div>
-  <button class="btn red" id="nextBtn" onclick="afterFb()"></button>
+  <button class="btn red" id="nextBtn" onclick="afterFb()" style="display:none"></button>
 </div>
 
 <div class="screen" id="s-rec">
   <h2>修行紀錄</h2>
   <div class="paper" id="recSum"></div>
-  <div class="paper"><div class="fbLabel">五力表現</div><div id="radar"></div>
-    <p class="muted" style="margin:0">依你作答過的情境計算，只代表這次遊戲中的表現。</p></div>
-  <div class="paper"><div class="fbLabel" id="recZone"></div><div id="recList"></div></div>
+  <div class="paper"><div class="fbLabel">七德與仁</div><div id="radar"></div></div>
+  <div class="paper"><div class="fbLabel">人際關係</div><div id="recFav"></div></div>
+  <div class="paper" id="recEnd" style="display:none"><div class="fbLabel">學期結局</div><div id="recEndList"></div></div>
+  <div class="paper"><div class="fbLabel">走過的劇情</div><div id="recList"></div></div>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
-  <button class="btn" id="recBack" onclick="showMap()">回到地圖</button>
-  <button class="btn ghost" onclick="showZones()">切換區域</button>
+  <button class="btn" id="recBack" onclick="showZones()">繼續故事</button>
   <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
+</div>
 </div>
 </div>
 
@@ -370,60 +365,32 @@ async function enterGame(btn,errEl,label){
     const d=await call('login',S.seat,S.code);
     S.d=d; S.state=d.state; saveAuth();
     $('hud').style.display='block'; $('hName').textContent=d.student.name;
-    if(d.resume){Object.assign(S,d.resume); toast('接續上一場修行'); startTimer(); afterStart();}
-    else showGoal();
+    if(!d.firstTime)toast('接續你的故事：高一上・第 '+(d.state.finished?'18':d.state.week)+' 週');
+    afterStart();
   }catch(e){errEl.textContent='錯誤：'+(e&&e.message?e.message:e);}
   finally{clearTimeout(slow);btn.disabled=false;btn.textContent=label;}
 }
-function showGoal(){
-  S.goal=null;
-  $('goalList').innerHTML=S.d.settings.goals.map((g,i)=>`<button class="opt" data-g="${esc(g)}" onclick="pickGoal(this)"><span class="no">${NO[i]}</span>${esc(g)}</button>`).join('');
-  show('s-goal');
-}
-function pickGoal(b){document.querySelectorAll('#goalList .opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.goal=b.dataset.g;$('goalBtn').disabled=false;}
-async function doStart(){
-  $('goalBtn').disabled=true;
-  try{const r=await call('startSession',S.seat,S.code,S.goal); Object.assign(S,r); startTimer(); afterStart();}
-  catch(e){toast(e.message||e);$('goalBtn').disabled=false;}
-}
-function afterStart(){ updHud(); if(S.d.firstTime&&!S.d.guest){S.zone='修己';showMap();} else showZones(); }
-
-function startTimer(){
-  clearInterval(S.tick); S.timeUp=false;
-  const total=S.d.settings.minutes*60000;
-  if(!total){$('timer').style.display='none';return;}
-  const tick=()=>{
-    const left=total-(Date.now()-S.startMs);
-    if(left<=0){$('timer').textContent='時間到';clearInterval(S.tick);S.timeUp=true;
-      if($('s-event').classList.contains('on')||$('s-fb').classList.contains('on')) toast('時間到！完成這一題後結算'); else showRecord();
-      return;}
-    const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);
-    $('timer').textContent=`${m}:${String(s).padStart(2,'0')}`;
-    $('timer').classList.toggle('low',left<60000);
-  };
-  tick(); S.tick=setInterval(tick,500);
-}
+function afterStart(){ updHud(); if(S.state.finished){showRecord();return;} const z=firstZone(); if(S.d.firstTime&&z){S.zone=z;showMap();} else showZones(); }
+function firstZone(){const a=(S.state.avail||[])[0];if(!a)return null;const l=S.d.locs.find(x=>x.id===a.loc);return l?l.zone:null;}
 function updHud(){
-  const st=S.state; $('hLevel').textContent=st.levelName;
-  $('hScore').textContent=S.zone?(st.zoneScore[S.zone]||0):st.total;
-  $('hStreak').textContent=st.streak>=2?('🔥'+st.streak):'';
+  const st=S.state; $('hLevel').textContent=st.junzi?'君子':'修行';
+  $('hScore').textContent=st.finished?'學期結束':('第 '+st.week+' 週');
+  $('hStreak').textContent=''; $('timer').style.display='none';
 }
-
 function showZones(){
-  if(S.timeUp){showRecord();return;}
-  const st=S.state, th=S.d.settings.thresholds;
-  $('zoneList').innerHTML=ZONES.map((z,i)=>{
-    const open=st.open[z];
-    return `<button class="zone ${open?'':'lock'}" ${open?'':'disabled'} onclick="enterZone('${z}')">
-      <span class="big">${ZINFO[z][0]}</span>
-      <div class="nm">${z}區 ${open?'':'<span class="seal sm" style="background:#8a8178">未開</span>'}</div>
+  const st=S.state, rz=st.remainZone||{};
+  $('zoneList').innerHTML=ZONES.map(z=>{const n=rz[z]||0;
+    return `<button class="zone" onclick="enterZone('${z}')"><span class="big">${ZINFO[z][0]}</span>
+      <div class="nm">${z}區 ${n?'<span class="seal sm">！'+n+'</span>':''}</div>
       <div class="muted">${ZINFO[z][1]}</div>
-      <div class="muted">${open?('本區得分 '+(st.zoneScore[z]||0)):('累積 '+th[i]+' 分晉升「'+S.d.settings.levels[i]+'」後開放')}</div></button>`;
-  }).join('');
+      <div class="muted">${n?('這裡有人在等你：'+(st.avail||[]).filter(a=>(S.d.locs.find(l=>l.id===a.loc)||{}).zone===z).map(a=>a.npc).join('、')):'目前沒有新的劇情'}</div></button>`;
+  }).join('')+`<p class="muted" style="text-align:center">${st.finished?'這學期的故事都走完了，到「修行紀錄」看看結局吧。':'高一上・第 '+st.week+' 週'}</p>`;
   show('s-zones');
   if(S.d.settings.map3d && initZ3()){ try{ startZ3(); }catch(e){ Z3.use=false; $('zoneWrap').style.display='none'; } }
 }
 function enterZone(z){S.zone=z;S.avPos=null;updHud();showMap();}
+function availAt(locId){return (S.state.avail||[]).find(a=>a.loc===locId);}
+function npcInfo(name){return (S.d.npcs||[]).find(n=>n.name===name)||{};}
 
 function drawBg(locs){
   const pts=locs.map(l=>[l.x,Math.max(8,Math.min(90,l.y))]);
@@ -438,14 +405,13 @@ function drawBg(locs){
 }
 function showMap(){
   AU.zone=S.zone||AU.zone;
-  if(S.timeUp){showRecord();return;}
   const m=$('map'); m.className='map z-'+S.zone+' hand-'+handMode(); $('handBtn').textContent=HANDS[handMode()];
   m.querySelectorAll('.loc').forEach(x=>x.remove());
-  $('mapTitle').textContent=S.zone+'區'; $('mapSeal').textContent=ZINFO[S.zone][0];
+  $('mapTitle').textContent=S.zone+'區・第 '+S.state.week+' 週'; $('mapSeal').textContent=ZINFO[S.zone][0];
   const locs=S.d.locs.filter(l=>l.zone===S.zone);
   show('s-map'); hideW3UI();
   if(S.d.settings.map3d && !S.d.settings.noAsset && canW3()){
-    $('mapTip').textContent=matchMedia('(pointer:fine)').matches?'WASD／方向鍵移動，Shift 奔跑；拖曳畫面轉視角，滾輪縮放；碰到人物，或按 E／「交談」開始事件':'搖桿移動（推到底會跑）；拖曳畫面轉視角；碰到人物或按「交談」開始事件；左上角可切換左右手';
+    $('mapTip').textContent=matchMedia('(pointer:fine)').matches?'WASD／方向鍵移動，Shift 奔跑；拖曳畫面轉視角；頭上有「！」的人在等你，走過去或按 E 交談':'搖桿移動（推到底會跑）；拖曳畫面轉視角；頭上有「！」的人在等你，走過去或按「交談」';
     startW3(locs).catch(()=>{ W.use=false; hideW3UI(); fallback3D(locs); });
     return;
   }
@@ -454,138 +420,151 @@ function showMap(){
 function fallback3D(locs){
   const m=$('map');
   if(S.d.settings.map3d && init3D()){
-    $('mapTip').textContent=matchMedia('(pointer:fine)').matches?'點建築物前往；拖曳旋轉視角、滾輪縮放；有「時」字的是時事題':'點建築物，角色會自己走過去；左右滑動可旋轉視角；有「時」字的是時事題';
+    $('mapTip').textContent='點有「！」的地點，去找等你的人';
     try{ start3D(locs); return; }catch(e){ M3.useNow=false; $('map3d').style.display='none'; $('mapBg').style.display='block'; $('avatar').style.display='block'; }
   }
   M3.useNow=false; $('map3d').style.display='none'; $('mapBg').style.display='block'; $('avatar').style.display='block';
-  $('mapTip').textContent='點選地點，走過去看看會發生什麼事';
+  $('mapTip').textContent='點有「！」的地點，去找等你的人';
   $('mapBg').innerHTML=drawBg(locs);
   locs.forEach(l=>{
-    const n=S.state.remain[l.id]||0;
+    const a=availAt(l.id);
     const b=document.createElement('button');
-    b.className='loc '+(n?'has':'done'); b.style.left=l.x+'%'; b.style.top=Math.max(8,Math.min(90,l.y))+'%';
-    b.innerHTML=`<div class="medal">${l.icon}<span class="cnt">${n||'✓'}</span>${(S.state.remainNews||{})[l.id]?'<span class="newsMark">時</span>':''}</div><span class="lab">${esc(l.name)}</span>`;
-    b.onclick=()=>goLoc(l,b,n); m.appendChild(b);
+    b.className='loc '+(a?'has':'done'); b.style.left=l.x+'%'; b.style.top=Math.max(8,Math.min(90,l.y))+'%';
+    b.innerHTML=`<div class="medal">${l.icon}<span class="cnt">${a?'！':'・'}</span></div><span class="lab">${esc(l.name)}${a?'・'+esc(a.npc):''}</span>`;
+    b.onclick=()=>goLoc(l,b,a?1:0); m.appendChild(b);
   });
   if(!S.avPos){const av=$('avatar');av.style.left='50%';av.style.top='82%';}
 }
 async function goLoc(l,b,n){
-  if(!n){toast('這裡的事件都完成了');return;}
+  if(!n){toast('這裡現在沒有人在等你');return;}
   if(S.busy)return; S.busy=true;
   const av=$('avatar'); av.style.left=l.x+'%'; av.style.top=b.style.top; S.avPos=1;
   const wait=new Promise(r=>setTimeout(r,800));
-  try{const [ev]=await Promise.all([call('drawEvent',S.seat,S.code,l.id),wait]);
-    if(!ev){toast('這裡沒有新的事件了');}else openEvent(ev,l);
+  try{const [ev]=await Promise.all([call('drawStory',S.seat,S.code,l.id),wait]);
+    if(!ev){toast('這裡現在沒有人在等你');}else openEvent(ev,l);
   }catch(e){toast(e.message||e);}
   S.busy=false;
 }
 
 function openEvent(ev,l){
-  S.lastEvT=Date.now();
-  S.ev=ev; S.opt=null; S.card=null; S.hints=[]; S.emo='';
-  const npc=String(ev.npc||'').replace(/[（）()]/g,'');
-  $('npc').textContent=npc?npc.charAt(0):l.icon;
-  $('evLoc').textContent=l.icon+' '+l.name+(ev.npc?('　'+ev.npc):'');
-  $('evTitle').textContent=ev.title; $('evText').textContent=ev.text;
+  S.lastEvT=Date.now(); S.ev=ev; S.opt=null; S.loc=l;
+  $('npc').textContent=(ev.npc||'').charAt(0)||l.icon;
+  $('evLoc').textContent=l.icon+' '+l.name+'　'+ev.npc+(ev.role?'（'+ev.role+'）':'');
+  $('evTitle').textContent=(ev.live?'📣 全班同題・':'第 '+ev.week+' 週・')+ev.title;
+  $('evRecap').style.display=ev.recap?'block':'none'; $('evRecap').textContent='🔁 '+(ev.recap||'');
+  $('evText').textContent=ev.text;
   const sv=sceneSvg(l.id), big=innerWidth>700, src=assetBase()+'scenes/'+l.id+(big?'':'_s')+'.webp';
   $('evScene').innerHTML=sv+`<img class="ill" alt="" src="${src}" onload="this.classList.add('on')" onerror="this.remove()"><div class="cap"><span class="lc">${esc(l.name)}</span></div>`;
   $('evBack').innerHTML=sv+`<img alt="" src="${assetBase()}scenes/${l.id}_s.webp" onerror="this.remove()" style="position:absolute;inset:0">`;
-  if(ev.news){$('evClip').style.display='block';$('evClip').innerHTML=`<span class="muted">時事改編｜${esc(ev.news.media)} ${esc(ev.news.date)}</span><b>${esc(ev.news.title)}</b>`;}else $('evClip').style.display='none';
   $('evErr').textContent='';
   $('optList').innerHTML=ev.options.map((o,i)=>`<button class="opt" data-k="${o.key}" onclick="pickOpt(this)"><span class="no">${NO[i]}</span>${esc(o.text)}</button>`).join('');
-  $('cardList').innerHTML=ev.cards.map(c=>`<button class="slip" data-c="${c.id}" onclick="pickCard(this)">${esc(c.text)}<span class="seal sm pick">出</span></button><button class="bhBtn" id="bh_${c.id}" onclick="askHint('${c.id}',this)">🧓 夫子解說（−${S.d.settings.hintPenalty}）</button><div class="hint" id="bt_${c.id}" style="display:none"></div>`).join('');
-  if(ev.emotion){
-    $('emoStep').style.display='block'; $('actStep').style.display='none';
-    $('emoList').innerHTML=S.d.settings.emotions.map(x=>`<button class="chip" onclick="pickEmo(this)">${esc(x)}</button>`).join('');
-  }else{$('emoStep').style.display='none';$('actStep').style.display='block';}
-  checkSub(); show('s-event');
+  $('subBtn').disabled=true; show('s-event');
 }
-function pickEmo(b){S.emo=b.textContent;document.querySelectorAll('#emoList .chip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
-  setTimeout(()=>{$('actStep').style.display='block';$('actStep').scrollIntoView({behavior:'smooth'});},250);}
-function pickOpt(b){document.querySelectorAll('#optList .opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.opt=b.dataset.k;checkSub();}
-function pickCard(b){document.querySelectorAll('#cardList .slip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.card=b.dataset.c;checkSub();}
-function checkSub(){$('subBtn').disabled=!(S.opt&&S.card);}
-async function askHint(id,b){
-  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent=`再按一次確定（扣 ${S.d.settings.hintPenalty} 分）`;clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('warn');b.textContent=`🧓 夫子解說（−${S.d.settings.hintPenalty}）`;},3000);return;}
-  clearTimeout(b._t); b.disabled=true; b.textContent='夫子思索中……';
-  try{const h=await call('getCardHint',S.seat,S.code,id);if(S.hints.indexOf(id)<0)S.hints.push(id);b.style.display='none';const t=$('bt_'+id);t.style.display='block';t.innerHTML='<b>白話｜</b>'+esc(h);}
-  catch(e){toast(e.message||e);b.disabled=false;b.classList.remove('warn');b.textContent=`🧓 夫子解說（−${S.d.settings.hintPenalty}）`;}
-}
-
+function pickOpt(b){document.querySelectorAll('#optList .opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.opt=b.dataset.k;$('subBtn').disabled=false;}
 async function doSubmit(){
   $('subBtn').disabled=true;
+  const before=S.state;
   try{
-    const r=await call('submitAnswer',S.seat,S.code,{eventId:S.ev.id,option:S.opt,card:S.card,hints:S.hints,emotion:S.emo,session:S.session,live:S.live||''});
-    if(S.live){S.liveDone=S.live;S.live=null;}
-    S.state=r.state; updHud(); showFb(r);
+    const r=await call('chooseStory',S.seat,S.code,{code:S.ev.code,option:S.opt,live:S.ev.live||''});
+    if(S.ev.live){S.liveDone=S.ev.live;}
+    if(!r.live){S.state=r.state; updHud();}
+    S.fb=r; S.tries=0; showFb(r, before);
   }catch(e){$('evErr').textContent=e.message||e;$('subBtn').disabled=false;}
 }
-function showFb(r){
-  sfx(r.type==='最佳'?'best':(r.type==='部分'?'part':'bad'));
-  if(r.newCard)setTimeout(()=>{toast('📜 新收錄一張論語卡！');sfx('card');},900);
-  $('fbStamp').className='seal stamp st-'+r.type; $('fbStamp').textContent=STAMP[r.type]||'?';
-  countUp($('fbScore'),r.got);
-  const parts=[`行動 ${r.act}`,`依據 ${r.cardScore}`]; if(r.hintPen)parts.push(`夫子解說 −${r.hintPen}`); if(r.bonus)parts.push(`🔥 連擊 +${r.bonus}`);
-  $('fbBreak').textContent=r.type+'　｜　'+parts.join('　');
-  $('fbAct').textContent=r.actionText; $('fbActFb').textContent=r.actionFb;
-  $('fbCard').textContent=r.card?(r.card.text+'（'+r.card.src+'）'):'';
-  $('fbCardFb').textContent=r.cardFb;
-  if(r.news){$('fbClip').style.display='block';$('fbClip').innerHTML=`<span class="muted">這一題改編自真實新聞</span><b>${esc(r.news.title)}</b><span class="muted">${esc(r.news.media)} ${esc(r.news.date)}</span>　${r.news.url?`<a href="${esc(r.news.url)}" target="_blank" rel="noopener" onclick="return openNews(this.href)">閱讀原始報導（另開分頁）</a>`:''}`;}else $('fbClip').style.display='none';
-  $('disBtn').textContent='💬 '+S.d.settings.dissentLabel; $('disBtn').disabled=false;
-  $('disBox').style.display='none'; $('disText').value=''; $('disText').maxLength=S.d.settings.dissentMax;
-  $('nextBtn').textContent=S.timeUp?'時間到，查看修行紀錄':'繼續修行';
-  show('s-fb');
-  if(r.replay)$('fbBreak').textContent+='　｜　這題你之前做過，本次不計分';
-  if(r.levelUp){sfx('level');$('lvSeal').textContent=r.levelUp;$('lvText').textContent='新的區域開放了！';setTimeout(()=>$('lvUp').classList.add('on'),700);}
+function fxChips(obj,isFav){
+  return Object.keys(obj).map(k=>{const v=obj[k];return `<span class="fx ${v>0?'up':'dn'}">${isFav?'♥ ':''}${esc(k)} ${v>0?'+':''}${v}</span>`;}).join('');
 }
-function countUp(el,to){let v=0;const st=Date.now();const f=()=>{const p=Math.min(1,(Date.now()-st)/600);v=Math.round(to*p);el.textContent='+'+v;if(p<1)requestAnimationFrame(f);};f();}
+function showFb(r,before){
+  $('fbAct').textContent=r.action; $('fbRes').textContent=r.result;
+  $('fbFx').innerHTML=fxChips(r.fav,true)+fxChips(r.vir,false);
+  $('fbLive').style.display=r.live?'block':'none';
+  const vk=Object.keys(r.vir), anyDown=vk.some(k=>r.vir[k]<0), anyUp=vk.some(k=>r.vir[k]>0);
+  sfx(anyDown&&!anyUp?'bad':(anyUp&&!anyDown?'best':'part'));
+  $('fbAsk').textContent='為什麼會有'+vk.map(k=>'「'+k+(r.vir[k]>0?'＋':'－')+Math.abs(r.vir[k])+'」').join('')+'這樣的變化？從下面挑一章論語來解釋。';
+  $('fbCards').innerHTML=r.cards.map(c=>`<div class="slipW"><button class="slip" data-c="${c.id}" onclick="pickExplain(this)">${esc(c.text)}<span class="seal sm pick">選</span></button><button class="bhBtn" onclick="toggleBh('${c.id}',this)">白話</button><div class="hint" id="bt_${c.id}" style="display:none"></div></div>`).join('');
+  $('fuzi').style.display='none'; $('fbCards').style.pointerEvents='';
+  $('disBtn').textContent='💬 我覺得不該這樣算'; $('disBtn').disabled=false; $('disBtn').style.display='none';
+  $('disBox').style.display='none'; $('disText').value=''; $('disText').maxLength=S.d.settings.dissentMax;
+  $('nextBtn').style.display='none';
+  show('s-fb');
+  if(!r.live&&r.state&&r.state.junzi&&before&&!before.junzi){sfx('level');$('lvSeal').textContent='君子';$('lvText').textContent='你的七德已經沒有偏廢，「仁」亮起來了！';setTimeout(()=>$('lvUp').classList.add('on'),900);}
+}
+async function toggleBh(id,b){const t=$('bt_'+id);if(t.style.display==='block'){t.style.display='none';return;}
+  if(!t.dataset.ok){b.textContent='讀取中…';try{t.innerHTML='<b>白話｜</b>'+esc(await call('getCardHint',S.seat,S.code,id));t.dataset.ok=1;}catch(e){toast(e.message||e);}b.textContent='白話';}
+  t.style.display='block';}
+async function pickExplain(b){
+  if(S.explaining)return; S.explaining=true;
+  document.querySelectorAll('#fbCards .slip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+  try{
+    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,S.tries||0);
+    const img=assetBase()+'fuzi/'+(r.ok?'yes':'no')+'.webp';
+    $('fuziImg').innerHTML=`<img alt="" src="${img}" onerror="this.parentNode.textContent='${r.ok?'😊':'😏'}'">`;
+    $('fuziSay').innerHTML=r.ok?`<b>夫子微微一笑，點了點頭。</b><br>${esc(r.line)}`
+      :(r.reveal?`<b>夫子笑了笑，搖搖頭。</b><br>${esc(r.line)}<div class="quote">${esc(r.reveal.text)}</div><span class="muted">${esc(r.reveal.concept||'')}</span>`
+      :`<b>夫子笑了笑，沒有說話。</b><br>${esc(r.line)}<br><span class="muted">再選一次看看。</span>`);
+    $('fuzi').style.display='flex'; $('fuzi').className='fuzi '+(r.ok?'yes':'no');
+    sfx(r.ok?'card':'part');
+    if(r.ok||r.reveal){$('fbCards').style.pointerEvents='none';$('disBtn').style.display='block';$('nextBtn').style.display='block';
+      $('nextBtn').textContent=S.ev.live?'回到原本的故事':'繼續你的故事';}
+    else{S.tries=(S.tries||0)+1;b.disabled=true;b.style.opacity=.45;}
+    $('fuzi').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){toast(e.message||e);}
+  S.explaining=false;
+}
 function toggleDissent(){$('disBox').style.display=$('disBox').style.display==='none'?'block':'none';}
 async function sendDissent(){
   const t=$('disText').value.trim(); if(!t)return;
-  try{await call('sendDissent',S.seat,S.code,S.ev.id,t);toast('已送出你的看法');$('disBox').style.display='none';$('disBtn').disabled=true;$('disBtn').textContent='💬 已送出';}catch(e){toast(e.message||e);}
+  try{await call('sendDissent',S.seat,S.code,S.ev.code,t);toast('已送出你的看法');$('disBox').style.display='none';$('disBtn').disabled=true;$('disBtn').textContent='💬 已送出';}catch(e){toast(e.message||e);}
 }
-function afterFb(){ if(S.timeUp) showRecord(); else showMap(); }
+function afterFb(){ if(S.state.finished){showRecord();return;} const a=availAt((S.loc||{}).id); if(S.zone&&!(S.state.remainZone||{})[S.zone]){showZones();return;} showMap(); }
 
+const VCOL={'義':'#2f6b57','禮':'#6a4c93','智':'#2b6cb0','信':'#b8892d','勇':'#b3261e','忠':'#8a5a2b','孝':'#c0645a'};
 async function showRecord(){
-  show('s-rec'); const oldP=$('proofCard'); if(oldP)oldP.remove(); $('recSum').innerHTML='讀取中……'; $('recList').innerHTML=''; $('radar').innerHTML='';
-  const zone=S.zone||'修己';
+  show('s-rec'); const oldP=$('proofCard'); if(oldP)oldP.remove(); $('recSum').innerHTML='讀取中……'; $('recList').innerHTML=''; $('radar').innerHTML=''; $('recFav').innerHTML=''; $('recEnd').style.display='none';
   try{
-    const r=await call('getRecord',S.seat,S.code,zone,S.session,S.goal||'',S.startLevel||0);
-    S.state=r.state; updHud();
-    const g=r.goal?`<div style="margin-top:6px">目標：${esc(r.goal)}　${r.goalMet===true?'<span class="seal sm" style="background:#2f6b57">達成</span>':r.goalMet===false?'<span class="seal sm" style="background:#8a8178">未達成</span>':''}</div>`:'';
-    $('recSum').innerHTML=`<div class="recTop"><span class="seal">${r.state.levelName}</span><div><b style="font-size:19px">${esc(r.student.name)}</b>
-      <div class="muted">${zone}區 ${r.state.zoneScore[zone]||0} 分・累積 ${r.state.total} 分</div></div></div>
-      <div style="margin-top:10px">本次完成 <b>${r.session.n}</b> 題，「善」<b>${r.session.best}</b> 題，得 <b>${r.session.score}</b> 分</div>${g}`;
-    if(r.proof){const p=r.proof;$('recSum').insertAdjacentHTML('beforebegin',`<div class="proof" id="proofCard"><span class="seal ps">遊玩證明</span>
+    const r=await call('getRecord',S.seat,S.code);
+    S.state=r.state; updHud(); const st=r.state, p=st.profile||{};
+    $('recSum').innerHTML=`<div class="recTop"><span class="seal">${st.junzi?'君子':'修行'}</span><div><b style="font-size:19px">${esc(r.student.name)}</b>
+      <div class="muted">${st.finished?'高一上學期・故事完結':'高一上・第 '+st.week+' 週'}　已走過 ${st.nDone}／${st.nBases} 段劇情</div></div></div>
+      <div class="prof"><div class="pn">${esc(p.name||'')}</div><div class="kai">${esc(p.quote||'')}</div><div class="muted">${esc(p.desc||'')}</div></div>`;
+    $('radar').innerHTML=flowerSvg(st.vir,st.junzi,r.junziLine,st.total);
+    $('recFav').innerHTML=(r.npcs||[]).map(n=>{const v=st.fav[n.name];const w=Math.max(0,Math.min(10,v))*10;
+      return `<div class="favRow"><span class="fn">${esc(n.name)}</span><span class="fb"><i style="width:${w}%"></i></span><b>${v}</b><span class="muted">${esc(n.role)}</span></div>`;}).join('');
+    if(r.endings){$('recEnd').style.display='block';$('recEndList').innerHTML=r.endings.map(e=>`<div class="endC"><b>${esc(e.npc)}｜${esc(e.title)}</b><div>${esc(e.text)}</div></div>`).join('');}
+    if(r.proof){const pf=r.proof;$('recSum').insertAdjacentHTML('beforebegin',`<div class="proof" id="proofCard"><span class="seal ps">遊玩證明</span>
       <div class="pt">論語模擬器・遊玩證明</div><div class="muted" style="text-align:center">陽明高中國文科 江和育</div>
-      <div style="margin-top:10px"><b>訪客資料：</b>${esc(p.info)}</div><div class="muted">驗證碼：${esc(p.label)}　｜　${esc(p.date)}</div>
-      <div style="margin-top:6px">完成 <span class="big">${p.n}</span> 題・善印 <span class="big">${p.best}</span> 個・累積 <span class="big">${p.total}</span> 分</div>
-      <table>${p.items.map(i=>`<tr><td style="width:3.2em">${esc(i.zone)}</td><td><b>${esc(i.title)}</b><br><span class="muted">${esc(i.action)}</span></td><td style="width:1.6em"><span class="tag" style="background:${({'最佳':'#2f6b57','部分':'#b8892d','誤用':'#b3261e'})[i.type]||'#8a8178'}">${STAMP[i.type]||''}</span></td></tr>`).join('')}</table>
+      <div style="margin-top:10px"><b>訪客資料：</b>${esc(pf.info)}</div><div class="muted">驗證碼：${esc(pf.label)}　｜　${esc(pf.date)}</div>
+      <div style="margin-top:6px">走過 <span class="big">${st.nDone}</span> 段劇情・七德總和 <span class="big">${st.total}</span>・${st.junzi?'<span class="big">君子</span>':'修行中'}</div>
+      <div>側寫：<b>${esc(p.name||'')}</b>　${VIRTUES_L().map(v=>v+(st.vir[v]>0?'+':'')+st.vir[v]).join('　')}</div>
+      <table>${r.list.map(i=>`<tr><td style="width:2.6em">${esc(i.npc)}</td><td><b>${esc(i.title)}</b><br><span class="muted">${esc(i.action)}</span></td><td style="width:5.5em;font-size:12px">${esc(i.vir)}</td></tr>`).join('')}</table>
       <p class="muted" style="margin:8px 0 0;text-align:center">請截圖這張卡片交給老師</p></div>`);}
-    $('recZone').textContent=`${zone}區事件（已開啟 ${r.zoneDone}／${r.zoneTotal}）`;
-    const col={'最佳':'#2f6b57','部分':'#b8892d','誤用':'#b3261e','無關':'#8a8178'};
-    $('recList').innerHTML=r.list.map(e=>e.done?`<div class="ev"><span class="mk">✅</span><div>
-        <b>${esc(e.title)}</b> <span class="muted">${esc(e.loc)}</span><br>
-        <span class="tag" style="background:${col[e.type]||'#8a8178'}">${STAMP[e.type]||''}</span><span class="muted">+${e.got}</span><br>
-        <span class="muted">行動：</span>${esc(e.action)}<br><span class="muted">依據：</span><span class="kai">${esc(e.card)}</span>
-        ${e.dissent?`<br><span class="muted">💬 我的看法：</span>${esc(e.dissent)}`:''}</div></div>`
-      :`<div class="ev no"><span class="mk">⬜</span><div><b>${esc(e.title)}</b> <span class="muted">${esc(e.loc)}</span></div></div>`).join('');
-    $('radar').innerHTML=radarSvg(r.radar);
-    $('recBack').style.display=S.timeUp?'none':'block';
+    $('recList').innerHTML=r.list.slice().reverse().map(e=>`<div class="ev"><span class="mk">${e.ok?'📜':'・'}</span><div>
+        <b>第 ${e.week} 週・${esc(e.title)}</b> <span class="muted">${esc(e.npc)}</span><br>
+        <span class="muted">你：</span>${esc(e.action)}<br>${fxChips(fxParse(e.fav),true)}${fxChips(fxParse(e.vir),false)}
+        ${e.dissent?`<br><span class="muted">💬 我的看法：</span>${esc(e.dissent)}`:''}</div></div>`).join('')||'<p class="muted">還沒有走過任何劇情。</p>';
+    $('recBack').style.display=st.finished?'none':'block';
   }catch(e){$('recSum').textContent=e.message||e;}
 }
-function radarSvg(data){
-  const cx=150,cy=135,R=92,n=data.length;
-  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+function VIRTUES_L(){return (S.d&&S.d.settings.virtues)||['義','禮','智','信','勇','忠','孝'];}
+function fxParse(s){const o={};String(s||'').replace(/([^\s+\-0-9，,；;]+)\s*([+＋\-−－])\s*(\d+)/g,(m,k,sg,n)=>{o[k]=(o[k]||0)+(/[+＋]/.test(sg)?1:-1)*Number(n);});return o;}
+function flowerSvg(vir,junzi,line,total){
+  const V=VIRTUES_L(),cx=150,cy=150,R0=34,R=108,n=V.length;
+  const mx=Math.max(6,...V.map(v=>vir[v]||0));
   let g='';
-  [0.25,0.5,0.75,1].forEach(k=>{g+=`<polygon points="${data.map((_,i)=>pt(i,R*k).join(',')).join(' ')}" fill="none" stroke="#d8ccb4"/>`;});
-  data.forEach((d,i)=>{const[x,y]=pt(i,R);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#d8ccb4"/>`;
-    const[lx,ly]=pt(i,R+24);g+=`<text x="${lx}" y="${ly}" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f1b18" font-weight="700">${d.cat}</text>
-    <text x="${lx}" y="${ly+14}" font-size="11" text-anchor="middle" fill="#8a8178">${d.pct==null?'—':d.pct}</text>`;});
-  const poly=data.map((d,i)=>pt(i,R*((d.pct||0)/100)).join(',')).join(' ');
-  g+=`<polygon points="${poly}" fill="rgba(179,38,30,.22)" stroke="#b3261e" stroke-width="2"/>`;
-  return `<svg viewBox="0 0 300 285" width="100%">${g}</svg>`;
+  V.forEach((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,val=vir[v]||0,len=R0+(R-R0)*Math.max(0,val)/mx;
+    const w=.36,p1=[cx+R0*Math.cos(a-w),cy+R0*Math.sin(a-w)],p2=[cx+R0*Math.cos(a+w),cy+R0*Math.sin(a+w)],tip=[cx+len*Math.cos(a),cy+len*Math.sin(a)];
+    const c1=[cx+(len*.75)*Math.cos(a-w*.9),cy+(len*.75)*Math.sin(a-w*.9)],c2=[cx+(len*.75)*Math.cos(a+w*.9),cy+(len*.75)*Math.sin(a+w*.9)];
+    const ghost=[cx+R*Math.cos(a),cy+R*Math.sin(a)];
+    g+=`<line x1="${cx}" y1="${cy}" x2="${ghost[0]}" y2="${ghost[1]}" stroke="#e5dbc8" stroke-dasharray="2 3"/>`;
+    g+=`<path d="M${p1} Q${c1} ${tip} Q${c2} ${p2}Z" fill="${VCOL[v]}" opacity="${val>0?.78:.12}" stroke="${val<0?'#b3261e':'none'}" stroke-dasharray="3 2"/>`;
+    const lx=cx+(R+20)*Math.cos(a),ly=cy+(R+20)*Math.sin(a);
+    g+=`<text x="${lx}" y="${ly-4}" font-size="16" font-weight="900" text-anchor="middle" fill="${VCOL[v]}">${v}</text><text x="${lx}" y="${ly+13}" font-size="12" text-anchor="middle" fill="${val<0?'#b3261e':'#8a8178'}">${val>0?'+':''}${val}</text>`;});
+  g+=`<circle cx="${cx}" cy="${cy}" r="${R0-4}" fill="${junzi?'#b3261e':'#efe7d6'}" stroke="#1f1b18" stroke-width="2"/>
+    <text x="${cx}" y="${cy+9}" font-size="28" font-weight="900" text-anchor="middle" fill="${junzi?'#fff':'#8a8178'}" font-family="LXGW WenKai TC,serif">仁</text>`;
+  return `<svg viewBox="0 0 300 300" width="100%" style="max-width:340px;display:block;margin:auto">${g}</svg>
+    <p class="muted" style="text-align:center;margin:4px 0 0">七德總和 <b>${total}</b>／君子門檻 ${line}${junzi?'　✔ 已成君子':'　（且每一德都不能是負的）'}</p>`;
 }
+
 const M3={ok:false,pos:{},running:false};
 function init3D(){
   if(M3.ok) return true;
@@ -650,7 +629,7 @@ function build3D(zone,locs){
   const pts=[];
   locs.forEach((l,i)=>{
     const x=(l.x-50)*Math.max(.45,Math.min(.8,M3.cam.aspect*.55)), z=(Math.max(8,Math.min(90,l.y))-50)*0.75; pts.push([x,z]);
-    const n=S.state.remain[l.id]||0;
+    const n=availAt(l.id)?1:0;
     const grp=new T.Group(); grp.position.set(x,0,z); grp.userData.loc=l; grp.userData.n=n;
     const w=5.5+(i%2), h=3.6+(i%3)*.8, d=4.8;
     const base=new T.Mesh(new T.BoxGeometry(w+1.2,.5,d+1.2),lam(0x8f8170)); base.position.y=.25; grp.add(base);
@@ -660,7 +639,7 @@ function build3D(zone,locs){
     const door=new T.Mesh(new T.PlaneGeometry(1.5,2.3),lam(n?0xb3261e:0x7d746a)); door.position.set(0,.5+1.15,d/2+.01); grp.add(door);
     [-1,1].forEach(k=>{const p=new T.Mesh(new T.CylinderGeometry(.22,.22,h,8),lam(0x8f1d17)); p.position.set(k*(w/2-.3),.5+h/2,d/2+.25); grp.add(p);});
     grp.add(shadow(Math.max(w,d)*.85));
-    const lb=label3D(l.name,n,(S.state.remainNews||{})[l.id]); lb.position.set(0,.5+h+5.6,0); grp.add(lb);
+    const lb=label3D(availAt(l.id)?l.name+'・'+availAt(l.id).npc:l.name,n,false); lb.position.set(0,.5+h+5.6,0); grp.add(lb);
     grp.lookAt(spawn.x,0,spawn.z);
     s.add(grp); M3.bld.push(grp);
     // 小徑
@@ -737,7 +716,7 @@ function loop3D(){
 }
 async function arrive3D(l){
   if(S.busy)return; S.busy=true; toast('🚶 抵達'+l.name);
-  try{const ev=await call('drawEvent',S.seat,S.code,l.id); if(!ev)toast('這裡沒有新的事件了'); else openEvent(ev,l);}
+  try{const ev=await call('drawStory',S.seat,S.code,l.id); if(!ev)toast('這裡現在沒有人在等你'); else openEvent(ev,l);}
   catch(e){toast(e.message||e);}
   S.busy=false;
 }
@@ -833,10 +812,10 @@ function handMode(){let h='both';try{h=localStorage.getItem('lunyuHand')||'both'
 function nextHand(){const k=Object.keys(HANDS),h=k[(k.indexOf(handMode())+1)%k.length];try{localStorage.setItem('lunyuHand',h);}catch(e){}
   const m=$('map');m.classList.remove('hand-both','hand-r','hand-l');m.classList.add('hand-'+h);$('handBtn').textContent=HANDS[h];toast({both:'雙手模式：左手搖桿、右手交談',r:'右手模式：搖桿與交談都在右邊',l:'左手模式：搖桿與交談都在左邊'}[h]);}
 /* 街上的人：各自走動，碰到就觸發；太久沒遇到人，會有人主動走過來 */
-const CHASE_IDLE=20000, CHASE_GIVEUP=15000, CHASE_COOL=15000;
+const CHASE_IDLE=1e12, CHASE_GIVEUP=15000, CHASE_COOL=15000;
 function crowdW3(dt,p){
   const now=Date.now();
-  if(!W.chase&&!S.busy&&!S.timeUp&&now>(W.chaseCool||0)&&now-Math.max(S.lastEvT||0,W.enterT||now)>CHASE_IDLE){
+  if(!W.chase&&!S.busy&&now>(W.chaseCool||0)&&now-Math.max(S.lastEvT||0,W.enterT||now)>CHASE_IDLE){
     let best=null,bd=1e9;for(const w of W.crowd){if(w.stat||!w.q.n)continue;const o=w.ch.obj.position,d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=w;}}
     if(best){W.chase={w:best,t0:now};toast('👀 有人朝你走過來了');sfx('call');}else W.chaseCool=now+CHASE_COOL;
   }
@@ -860,7 +839,7 @@ function crowdW3(dt,p){
       }
       if(w.mk)w.mk.position.set(o.x,2.9+Math.sin(now/380+w.ph)*.12,o.z);
     }
-    if(w.q.n&&!S.busy&&!S.timeUp&&now>W.grace&&(W.moving||(W.chase&&W.chase.w===w))&&Math.hypot(o.x-p.x,o.z-p.z)<1.5){W.chase=null;arriveW3(w.q,w.ch);break;}
+    if(w.stat&&w.q.n&&!S.busy&&now>W.grace&&(W.moving||(W.chase&&W.chase.w===w))&&Math.hypot(o.x-p.x,o.z-p.z)<1.5){W.chase=null;arriveW3(w.q,w.ch);break;}
   }
 }
 async function makeChar(name){const g=await glb('characters/'+name);const o=THREE.SkeletonUtils.clone(g.scene);const box=new THREE.Group();box.add(o);fitObj(o,1.9,true);shadowize(o,true);
@@ -880,7 +859,7 @@ async function startW3(locs){
   const zone=S.zone, T=THREE;
   // 預先列出要載的檔案
   const files=new Set(['characters/'+(W.skinOverride||skinName())]);
-  locs.forEach(l=>{const m=LOCM[l.id]||{};if(m.b)files.add(m.b);if(m.npc)files.add('characters/'+m.npc);(m.props||[]).forEach(p=>files.add(p));});
+  locs.forEach(l=>{const m=LOCM[l.id]||{};if(m.b)files.add(m.b);if(m.npc)files.add('characters/'+m.npc);(m.props||[]).forEach(p=>files.add(p));const av=availAt(l.id);if(av){const ni=npcInfo(av.npc);if(ni.model)files.add('characters/'+ni.model);}});
   ['Casual2_Female','Casual3_Male'].forEach(c=>files.add('characters/'+c));
   (NATURE[zone]||NATURE['安人']).forEach(n=>files.add('models/nature/'+n));
   const lo=$('w3load'); W.need=files.size; W.done=[...files].filter(f=>W.cache[f]).length; setLoadBar(); lo.style.display='flex';
@@ -902,7 +881,8 @@ async function startW3(locs){
   const spawn=new T.Vector3(0,0,34); W.spawn=spawn;
   W.locs=[]; W.cols=[];
   for(const l of locs){
-    const m=LOCM[l.id]||{}, n=S.state.remain[l.id]||0, news=(S.state.remainNews||{})[l.id];
+    const av=availAt(l.id), m=Object.assign({},LOCM[l.id]||{}), n=av?1:0, news=false;
+    if(av){const ni=npcInfo(av.npc);if(ni.model)m.npc=ni.model;}
     const x=(l.x-50)*1.0, z=(Math.max(8,Math.min(90,l.y))-50)*0.85;
     const grp=new T.Group(); grp.position.set(x,0,z); grp.userData.loc=l; s.add(grp);
     grp.lookAt(spawn.x,0,spawn.z); 
@@ -915,7 +895,7 @@ async function startW3(locs){
       const flag=new T.Mesh(new T.PlaneGeometry(2.2,1.4),new T.MeshLambertMaterial({color:lin(0xb3261e),side:T.DoubleSide}));flag.position.set(-7.9,7.2,0);grp.add(flag);depth=0;hgt=3;}
     for(const [i,p] of (m.props||[]).entries()){const g=await glb(p);const o=g.scene.clone(true);const h=new T.Group();h.add(o);fitObj(o,p.includes('tent')?5:3.2);shadowize(o,true);h.position.set((i?1:-1)*6.5,0,1.5);grp.add(h);}
     // 名牌
-    const lb=label3D(l.name,n,news); lb.material.map.encoding=T.sRGBEncoding; lb.scale.set(9,4.2,1); lb.position.set(0,hgt+3.2,0); grp.add(lb);
+    const lb=label3D(av?l.name+'・'+av.npc:l.name,n,news); lb.material.map.encoding=T.sRGBEncoding; lb.scale.set(9,4.2,1); lb.position.set(0,hgt+3.2,0); grp.add(lb);
     // NPC 與標記
     const front=new T.Vector3(0,0,depth/2+2.2); const npcPos=grp.localToWorld(front.clone());
     let npc=null;
@@ -944,11 +924,11 @@ async function startW3(locs){
   const pp=W.pos[zone]||spawn, pool=[...new Set(locs.map(l=>(LOCM[l.id]||{}).npc).filter(Boolean).concat(['Casual2_Female','Casual3_Male']))];
   W.crowd=[]; W.locs.forEach(q=>{if(q.npc)W.crowd.push({ch:q.npc,q,stat:true});});
   let kk=0;
-  for(const q of W.locs){const cnt=q.n?2:1;for(let j=0;j<cnt;j++){
+  for(const q of W.locs){const cnt=1;for(let j=0;j<cnt;j++){
     const ch=await makeChar(pool[(kk++)%pool.length]);let x=0,z=0,tr=0;
     do{const a=Math.random()*6.283,r=5+Math.random()*10;x=q.npcPos.x+Math.cos(a)*r;z=q.npcPos.z+Math.sin(a)*r;tr++;}while(tr<25&&(Math.hypot(x-pp.x,z-pp.z)<9||Math.hypot(x,z)>70||W.cols.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+.6)));
     ch.obj.position.set(x,0,z);ch.obj.rotation.y=Math.random()*6.283;s.add(ch.obj);W.mixers.push(ch.mx);play(ch,'Idle',0);ch.mx.update(Math.random()*2);
-    let mk=null;if(q.n){mk=markSprite(q.n,q.news);mk.scale.set(1.1,1.4,1);s.add(mk);}
+    let mk=null;
     W.crowd.push({ch,q,stat:false,mk,home:{x:q.npcPos.x,z:q.npcPos.z},tgt:null,wait:Math.random()*2,ph:Math.random()*6});
   }}
   // 玩家
@@ -973,17 +953,17 @@ function tapW3(e){
   let o=solid.object; while(o&&!o.userData.loc&&o.parent)o=o.parent;
   let q=o&&o.userData.loc?W.locs.find(x=>x.l===o.userData.loc):null;
   if(!q){const np=W.locs.find(x=>x.npc&&solid.object!==W.ground&&isChild(solid.object,x.npc.obj));if(np)q=np;}
-  if(q){ if(!q.n){toast('這裡的事件都完成了');return;} W.target=q.npcPos.clone().add(new THREE.Vector3().subVectors(W.spawn,q.npcPos).setY(0).normalize().multiplyScalar(1.6)); W.target.y=0; W.pending=q; }
+  if(q){ if(!q.n){toast('這裡現在沒有人在等你');return;} W.target=q.npcPos.clone().add(new THREE.Vector3().subVectors(W.spawn,q.npcPos).setY(0).normalize().multiplyScalar(1.6)); W.target.y=0; W.pending=q; }
   else { W.target=solid.point.clone(); W.target.y=0; W.pending=null; }
   W.ringM.position.set(W.target.x,.05,W.target.z); W.ringM.material.opacity=.9;
 }
 function isChild(o,root){while(o){if(o===root)return true;o=o.parent;}return false;}
-function talkW3(){ if(!W.near||S.busy)return; if(!W.near.n){toast('這裡的事件都完成了');return;} arriveW3(W.near); }
+function talkW3(){ if(!W.near||S.busy)return; if(!W.near.n){toast('這裡現在沒有人在等你');return;} arriveW3(W.near); }
 async function arriveW3(q,who){
   if(S.busy)return; S.busy=true; W.pos[W.zone]=W.pl.obj.position.clone(); W.keys={}; W.joy={x:0,y:0}; $('joyK').style.transform='';
   sfx('meet');
   const wh=who||q.npc; if(wh){const o=wh.obj.position,pp=W.pl.obj.position;wh.obj.rotation.y=Math.atan2(pp.x-o.x,pp.z-o.z);W.pl.obj.rotation.y=Math.atan2(o.x-pp.x,o.z-pp.z);play(wh,'Idle');}
-  try{const ev=await call('drawEvent',S.seat,S.code,q.l.id); if(!ev)toast('這裡沒有新的事件了'); else openEvent(ev,q.l);}
+  try{const ev=await call('drawStory',S.seat,S.code,q.l.id); if(!ev)toast('這裡現在沒有人在等你'); else openEvent(ev,q.l);}
   catch(e){toast(e.message||e);}
   S.busy=false;
 }
@@ -1011,7 +991,7 @@ function loopW3(){
   // 靠近 NPC
   {
   let best=null,bd=4.2; for(const q of W.locs){const d=Math.hypot(q.npcPos.x-p.x,q.npcPos.z-p.z);if(d<bd){bd=d;best=q;}}
-  if(best!==W.near){W.near=best;const b=$('talkBtn');if(best){b.style.display='block';b.className=best.n?'':'done';b.textContent=best.n?('💬 交談：'+best.l.name):('✓ '+best.l.name+' 已完成');}else b.style.display='none';}
+  if(best!==W.near){W.near=best;const b=$('talkBtn');if(best){b.style.display='block';b.className=best.n?'':'done';b.textContent=best.n?('💬 交談：'+(availAt(best.l.id)||{}).npc):('・'+best.l.name);}else b.style.display='none';}
   }
   // 動畫
   W.mixers.forEach(m=>m.update(dt));
@@ -1128,13 +1108,13 @@ function bubbleSprite(text){
 }
 function guideW3(p){
   let best=null,bd=1e9;
-  for(const w of W.crowd){if(!w.q.n)continue;const o=w.ch.obj.position,d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=w;}}
+  for(const w of W.crowd){if(!w.q.n||!w.stat)continue;const o=w.ch.obj.position,d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=w;}}
   /* 泡泡 */
   const tgt=best&&bd<8?best:null;
   if(tgt!==W.bubW){
     if(W.bub){W.scene.remove(W.bub);W.bub=null;}
     W.bubW=tgt;
-    if(tgt){const arr=tgt.q.news&&Math.random()<.5?['你有看到那則新聞嗎？']:(BUBBLE[W.zone]||BUBBLE['安人']);W.bub=bubbleSprite(arr[Math.floor(Math.random()*arr.length)]);W.scene.add(W.bub);sfx('call');}
+    if(tgt){const nn=(availAt(tgt.q.l.id)||{}).npc;const arr=nn?['欸，'+nn+'在找你！','你來啦！','有件事想跟你說……']:(BUBBLE[W.zone]||BUBBLE['安人']);W.bub=bubbleSprite(arr[Math.floor(Math.random()*arr.length)]);W.scene.add(W.bub);sfx('call');}
   }
   if(W.bub&&tgt){const o=tgt.ch.obj.position;W.bub.position.set(o.x,(tgt.mk||tgt.stat)?4.6:3.4,o.z);}
   /* 箭頭 */
@@ -1165,7 +1145,7 @@ async function showCollection(){
 function livePoll(){
   if(!S.d||S.busy||S.livePolling)return;
   const scr=[...document.querySelectorAll('.screen.on')].map(x=>x.id)[0];
-  if(!['s-zones','s-map','s-rec','s-goal'].includes(scr))return;
+  if(!['s-zones','s-map','s-rec'].includes(scr))return;
   S.livePolling=true;
   try{google.script.run.withSuccessHandler(l=>{S.livePolling=false;
       if(l&&l.id&&l.id!==S.liveDone&&!$('liveOv').classList.contains('on')){S.liveId=l.id;$('liveTitle').textContent=l.title;$('liveOv').classList.add('on');sfx('call');buzz([40,60,40]);}
@@ -1176,7 +1156,7 @@ async function startLive(){
   const b=$('liveGo');b.disabled=true;
   try{const ev=await call('drawLiveEvent',S.seat,S.code);$('liveOv').classList.remove('on');
     if(!ev){toast('老師已經結束這一題');S.liveDone=S.liveId;return;}
-    S.live=ev.live;S.zone=S.zone||ev.locInfo.zone;W.use=false;openEvent(ev,ev.locInfo);
+    S.zone=S.zone||ev.locInfo.zone;W.use=false;openEvent(ev,ev.locInfo);
   }catch(e){toast(e.message||e);}finally{b.disabled=false;}
 }
 setInterval(livePoll,8000);
@@ -1253,7 +1233,7 @@ function buildZ3(){
     c.scale.y=.35; c.position.set(((i*53)%70)-35,-9-(i%3),((i*31)%60)-34); s.add(c);}
   const port=Z3.cam.aspect<1.2;
   const pos=port?[[-4,0,15],[4,3,-1],[-3,6,-17]]:[[-17,0,4],[1,3,-3],[19,6,-10]];
-  const st=S.state, th=S.d.settings.thresholds;
+  const st=S.state;
   Z3.isl=[]; Z3.mixers=[]; Z3.spin=[]; Z3.gen=(Z3.gen||0)+1; const gen=Z3.gen;
   const box=(w,h,dd,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,dd),lam(c));m.position.set(x,y,z);return m;};
   const cyl=(r1,r2,h,c,x,y,z,seg)=>{const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg||12),lam(c));m.position.set(x,y,z);return m;};
@@ -1296,7 +1276,7 @@ function buildZ3(){
     }
     if(!open){g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color){m.material=m.material.clone();m.material.color.lerp(lin(0xb9b3a8),.75);}});
       for(let k=0;k<5;k++){const c=new T.Mesh(new T.SphereGeometry(3,10,8),new T.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.6})); c.scale.y=.55; c.position.set(-5+k*2.5,3.5+(k%2),(k%3)-1); g.add(c);}}
-    const sub=open?('本區 '+(st.zoneScore[z]||0)+' 分'):('累積 '+th[i]+' 分開放');
+    const sub=(st.remainZone||{})[z]?('！ 有人在等你'):'目前沒有新劇情';
     const lb=zoneLabel(ZINFO[z][0],z,sub,open); lb.material.map.encoding=T.sRGBEncoding; lb.position.set(0,11,0); g.add(lb);
     s.add(g); Z3.isl.push(g);
     if(!S.d.settings.noAsset&&window.THREE.GLTFLoader&&THREE.SkeletonUtils) deco.forEach(([p,x,y,q,size,kind])=>{
