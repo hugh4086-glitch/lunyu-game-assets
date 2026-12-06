@@ -146,6 +146,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .tabs button{flex:1;padding:9px 0;background:transparent;color:var(--ink);font-weight:700;letter-spacing:2px}
 .tabs button.on{background:var(--ink);color:#f7f1e3}
 .gmail{font-size:13px;color:var(--ink2);margin-top:14px}
+.outBtn{color:var(--ink2);border-style:dashed}.outBtn.warn{color:var(--red);border-color:var(--red);font-weight:700}
 select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:2px solid var(--ink);background:transparent;font-family:inherit;outline:none}
 .proof{position:relative;background:#fffdf6;border:3px double var(--ink);border-radius:6px;padding:18px 18px 14px;margin:12px 0;box-shadow:0 6px 18px -10px rgba(60,40,20,.4)}
 .proof .pt{font-family:"LXGW WenKai TC",serif;font-size:21px;padding-right:40px;font-weight:700;letter-spacing:4px;text-align:center}
@@ -244,7 +245,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v15</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v16</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -259,6 +260,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <div class="zoneWrap" id="zoneWrap"><canvas id="zone3d"></canvas><div class="tip">點選一塊版圖，飛進去挑戰</div></div>
   <div id="zoneList"></div>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
+  <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
 </div>
 
 <div class="screen" id="s-map">
@@ -271,6 +273,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <button class="btn ghost" onclick="showRecord()">修行紀錄／結束</button>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
+  <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
 </div>
 
 <div class="screen" id="s-event">
@@ -318,6 +321,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn" id="recBack" onclick="showMap()">回到地圖</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
+  <button class="btn ghost outBtn" onclick="logout(this)">登　出</button>
 </div>
 </div>
 
@@ -331,7 +335,8 @@ const NO = ['甲','乙','丙','丁','戊','己'];
 function call(fn,...a){return new Promise((ok,no)=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;no(new Error('連線逾時（18 秒沒有回應）。如果瀏覽器同時登入多個 Google 帳號，請改用無痕視窗、只登入學校帳號再試一次。'));}},18000);
   google.script.run.withSuccessHandler(r=>{if(done)return;done=true;clearTimeout(t);ok(r);}).withFailureHandler(e=>{if(done)return;done=true;clearTimeout(t);no(e);})[fn](...a);});}
 function $(id){return document.getElementById(id);}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);const b=$('evBack');if(b)b.style.display=(id==='s-event'||id==='s-fb')?'block':'none';const lb=$('loginBg');if(lb)lb.style.display=(id==='s-login'||id==='s-goal'||id==='s-zones'||id==='s-rec')?'block':'none';}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);const b=$('evBack');if(b)b.style.display=(id==='s-event'||id==='s-fb')?'block':'none';const lb=$('loginBg');if(lb)lb.style.display=(id==='s-login'||id==='s-goal'||id==='s-zones'||id==='s-rec')?'block':'none';
+  if(id!=='s-login')bgm(id==='s-event'||id==='s-fb'?'event':(id==='s-rec'?'end':'map'));}
 function toast(t){const x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(S.tt);S.tt=setTimeout(()=>x.style.display='none',2200);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
@@ -1064,9 +1069,36 @@ function soundOn(on){
   const b=$('muBtn');if(b)b.textContent=on?'🔊':'🔇';
   if(!AU.ctx)return;const c=AU.ctx;if(on&&c.state==='suspended')c.resume();
   AU.master.gain.cancelScheduledValues(c.currentTime);AU.master.gain.setTargetAtTime(on?.55:0,c.currentTime,.4);
-  clearInterval(AU.timer);if(on){AU.t=c.currentTime+.2;AU.timer=setInterval(auTick,250);auTick();}
+  clearInterval(AU.timer);
+  if(!on){bgmStop();return;}
+  if(AU.fileOK)bgm(); else {AU.t=c.currentTime+.2;AU.timer=setInterval(auTick,250);auTick();}
 }
 function toggleSound(){soundOn(!AU.on);}
+/* 背景音樂檔（Gemini 生成）：地圖 map、事件 event、修行紀錄 end；讀不到時改用上面的即時古琴 */
+AU.tracks={}; AU.trk=null; AU.want='map'; AU.fileOK=true;
+const BGM_VOL={map:.75,event:.7,end:.8};
+function bgmTrack(k){
+  if(AU.tracks[k])return AU.tracks[k];
+  const a=new Audio(); a.crossOrigin='anonymous'; a.loop=true; a.preload='auto';
+  const g=AU.ctx.createGain(); g.gain.value=0; g.connect(AU.master);
+  try{AU.ctx.createMediaElementSource(a).connect(g);}catch(e){}
+  a.addEventListener('error',()=>{AU.fileOK=false;bgmFallback();});
+  a.src=assetBase()+'music/'+k+'.mp3';
+  return AU.tracks[k]={a,g};
+}
+function bgmFade(k,on){const t=AU.tracks[k];if(!t)return;const c=AU.ctx;t.g.gain.cancelScheduledValues(c.currentTime);t.g.gain.setTargetAtTime(on?BGM_VOL[k]:0,c.currentTime,on?.5:.35);
+  if(!on){clearTimeout(t.stop);t.stop=setTimeout(()=>{if(AU.trk!==k)t.a.pause();},2200);}}
+function bgm(k){
+  if(k)AU.want=k;
+  if(!AU.ctx||!AU.on||!AU.fileOK||!S.d)return;
+  if(AU.trk===AU.want){const t=AU.tracks[AU.trk];if(t&&t.a.paused)t.a.play().catch(()=>{});return;}
+  if(AU.trk)bgmFade(AU.trk,false);
+  const n=AU.want,t=bgmTrack(n); clearTimeout(t.stop);
+  if(n==='end'||n==='event'){try{t.a.currentTime=0;}catch(e){}}
+  AU.trk=n; t.a.play().catch(()=>{}); bgmFade(n,true);
+}
+function bgmStop(){if(AU.trk){bgmFade(AU.trk,false);AU.trk=null;}}
+function bgmFallback(){bgmStop();if(AU.on&&AU.ctx){clearInterval(AU.timer);AU.t=AU.ctx.currentTime+.2;AU.timer=setInterval(auTick,250);auTick();}}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 function sfx(kind){
   if(kind==='best'||kind==='level'||kind==='card'||kind==='meet'||kind==='call')buzz(kind==='level'?[60,40,60]:(kind==='best'?40:20));
@@ -1310,6 +1342,16 @@ function startZ3(){
 }
 
 /* 登入狀態：存在本分頁（關掉分頁就清除），3 小時內重新整理或從新聞頁回來會自動接續 */
+function logout(b){
+  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='再按一次確定登出';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('warn');b.textContent='登　出';},3000);return;}
+  clearTimeout(b._t); b.classList.remove('warn'); b.textContent='登　出';
+  clearAuth(); clearInterval(S.tick); bgmStop(); W.use=false; hideW3UI();
+  Object.keys(S).forEach(k=>delete S[k]);
+  $('hud').style.display='none'; $('timer').textContent=''; $('timer').style.display='';
+  ['iSeat','iCode','gCode','gNick'].forEach(id=>{const e=$(id);if(e)e.value='';});
+  ['loginErr','guestErr'].forEach(id=>{const e=$(id);if(e)e.textContent='';});
+  show('s-login'); toast('已登出');
+}
 function saveAuth(){try{sessionStorage.setItem('lunyuAuth',JSON.stringify({seat:S.seat,code:S.code,t:Date.now()}));}catch(e){}}
 function loadAuth(){try{const a=JSON.parse(sessionStorage.getItem('lunyuAuth')||'null');if(a&&a.seat&&a.code&&Date.now()-a.t<3*3600000)return a;}catch(e){}return null;}
 function clearAuth(){try{sessionStorage.removeItem('lunyuAuth');}catch(e){}}
