@@ -120,7 +120,9 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .slip .pick{position:absolute;right:10px;bottom:8px;display:none}
 .slip.sel .pick{display:inline-flex}
 .hintBtn{background:none;border:none;color:var(--ink2);text-decoration:underline;font-size:14px;margin-top:6px;padding:4px 0}
-.hint{background:#fff8e6;border:1px dashed var(--gold);border-radius:8px;padding:10px 12px;margin-top:8px}
+.hint{background:#fff8e6;border:1px dashed var(--gold);border-radius:8px;padding:10px 12px;margin:-4px 0 10px;font-size:15px;line-height:1.7}
+.bhBtn{display:block;margin:-6px 0 10px auto;background:none;border:1px solid var(--line);border-radius:999px;color:var(--ink2);font-size:13px;padding:4px 12px}
+.bhBtn.warn{border-color:var(--red);color:var(--red);font-weight:700}
 
 .result{text-align:center;padding:22px 16px}
 .bigScore{font-size:56px;font-weight:900;color:var(--red);line-height:1;font-variant-numeric:tabular-nums}
@@ -242,7 +244,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v14</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v15</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -285,8 +287,6 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     <div id="optList"></div>
     <div class="step">你依據哪一章論語？</div>
     <div id="cardList"></div>
-    <button class="hintBtn" id="hintBtn" onclick="askHint()"></button>
-    <div class="hint" id="hintBox" style="display:none"></div>
     <button class="btn red" id="subBtn" disabled onclick="doSubmit()">決　定</button>
     <div class="err" id="evErr"></div>
   </div>
@@ -477,7 +477,7 @@ async function goLoc(l,b,n){
 
 function openEvent(ev,l){
   S.lastEvT=Date.now();
-  S.ev=ev; S.opt=null; S.card=null; S.hint=false; S.emo='';
+  S.ev=ev; S.opt=null; S.card=null; S.hints=[]; S.emo='';
   const npc=String(ev.npc||'').replace(/[（）()]/g,'');
   $('npc').textContent=npc?npc.charAt(0):l.icon;
   $('evLoc').textContent=l.icon+' '+l.name+(ev.npc?('　'+ev.npc):'');
@@ -486,10 +486,9 @@ function openEvent(ev,l){
   $('evScene').innerHTML=sv+`<img class="ill" alt="" src="${src}" onload="this.classList.add('on')" onerror="this.remove()"><div class="cap"><span class="lc">${esc(l.name)}</span></div>`;
   $('evBack').innerHTML=sv+`<img alt="" src="${assetBase()}scenes/${l.id}_s.webp" onerror="this.remove()" style="position:absolute;inset:0">`;
   if(ev.news){$('evClip').style.display='block';$('evClip').innerHTML=`<span class="muted">時事改編｜${esc(ev.news.media)} ${esc(ev.news.date)}</span><b>${esc(ev.news.title)}</b>`;}else $('evClip').style.display='none';
-  $('hintBox').style.display='none'; $('hintBtn').disabled=false; $('hintBtn').textContent=`🧓 請教夫子（扣 ${S.d.settings.hintPenalty} 分）`;
   $('evErr').textContent='';
   $('optList').innerHTML=ev.options.map((o,i)=>`<button class="opt" data-k="${o.key}" onclick="pickOpt(this)"><span class="no">${NO[i]}</span>${esc(o.text)}</button>`).join('');
-  $('cardList').innerHTML=ev.cards.map(c=>`<button class="slip" data-c="${c.id}" onclick="pickCard(this)">${esc(c.text)}<span class="seal sm pick">出</span></button>`).join('');
+  $('cardList').innerHTML=ev.cards.map(c=>`<button class="slip" data-c="${c.id}" onclick="pickCard(this)">${esc(c.text)}<span class="seal sm pick">出</span></button><button class="bhBtn" id="bh_${c.id}" onclick="askHint('${c.id}',this)">🧓 夫子解說（−${S.d.settings.hintPenalty}）</button><div class="hint" id="bt_${c.id}" style="display:none"></div>`).join('');
   if(ev.emotion){
     $('emoStep').style.display='block'; $('actStep').style.display='none';
     $('emoList').innerHTML=S.d.settings.emotions.map(x=>`<button class="chip" onclick="pickEmo(this)">${esc(x)}</button>`).join('');
@@ -501,16 +500,17 @@ function pickEmo(b){S.emo=b.textContent;document.querySelectorAll('#emoList .chi
 function pickOpt(b){document.querySelectorAll('#optList .opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.opt=b.dataset.k;checkSub();}
 function pickCard(b){document.querySelectorAll('#cardList .slip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.card=b.dataset.c;checkSub();}
 function checkSub(){$('subBtn').disabled=!(S.opt&&S.card);}
-async function askHint(){
-  if(!confirm(`請教夫子會扣 ${S.d.settings.hintPenalty} 分，確定嗎？`))return;
-  $('hintBtn').disabled=true;
-  try{const h=await call('getHint',S.seat,S.code,S.ev.id);S.hint=true;$('hintBox').style.display='block';$('hintBox').innerHTML='<b>夫子曰：</b>'+esc(h);}catch(e){toast(e.message||e);$('hintBtn').disabled=false;}
+async function askHint(id,b){
+  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent=`再按一次確定（扣 ${S.d.settings.hintPenalty} 分）`;clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('warn');b.textContent=`🧓 夫子解說（−${S.d.settings.hintPenalty}）`;},3000);return;}
+  clearTimeout(b._t); b.disabled=true; b.textContent='夫子思索中……';
+  try{const h=await call('getCardHint',S.seat,S.code,id);if(S.hints.indexOf(id)<0)S.hints.push(id);b.style.display='none';const t=$('bt_'+id);t.style.display='block';t.innerHTML='<b>白話｜</b>'+esc(h);}
+  catch(e){toast(e.message||e);b.disabled=false;b.classList.remove('warn');b.textContent=`🧓 夫子解說（−${S.d.settings.hintPenalty}）`;}
 }
 
 async function doSubmit(){
   $('subBtn').disabled=true;
   try{
-    const r=await call('submitAnswer',S.seat,S.code,{eventId:S.ev.id,option:S.opt,card:S.card,hint:S.hint,emotion:S.emo,session:S.session,live:S.live||''});
+    const r=await call('submitAnswer',S.seat,S.code,{eventId:S.ev.id,option:S.opt,card:S.card,hints:S.hints,emotion:S.emo,session:S.session,live:S.live||''});
     if(S.live){S.liveDone=S.live;S.live=null;}
     S.state=r.state; updHud(); showFb(r);
   }catch(e){$('evErr').textContent=e.message||e;$('subBtn').disabled=false;}
@@ -520,7 +520,7 @@ function showFb(r){
   if(r.newCard)setTimeout(()=>{toast('📜 新收錄一張論語卡！');sfx('card');},900);
   $('fbStamp').className='seal stamp st-'+r.type; $('fbStamp').textContent=STAMP[r.type]||'?';
   countUp($('fbScore'),r.got);
-  const parts=[`行動 ${r.act}`,`依據 ${r.cardScore}`]; if(r.hintPen)parts.push(`請教夫子 −${r.hintPen}`); if(r.bonus)parts.push(`🔥 連擊 +${r.bonus}`);
+  const parts=[`行動 ${r.act}`,`依據 ${r.cardScore}`]; if(r.hintPen)parts.push(`夫子解說 −${r.hintPen}`); if(r.bonus)parts.push(`🔥 連擊 +${r.bonus}`);
   $('fbBreak').textContent=r.type+'　｜　'+parts.join('　');
   $('fbAct').textContent=r.actionText; $('fbActFb').textContent=r.actionFb;
   $('fbCard').textContent=r.card?(r.card.text+'（'+r.card.src+'）'):'';
