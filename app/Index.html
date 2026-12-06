@@ -261,7 +261,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v21</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v22</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -538,7 +538,7 @@ async function showRecord(){
       return `<div class="favRow"><span class="fn">${esc(n.name)}</span><span class="fb"><i style="width:${w}%"></i></span><b>${v}</b><span class="muted">${esc(n.role)}</span></div>`;}).join('');
     if(r.endings){$('recEnd').style.display='block';$('recEndList').innerHTML=r.endings.map(e=>`<div class="endC"><b>${esc(e.npc)}｜${esc(e.title)}</b><div>${esc(e.text)}</div></div>`).join('');}
     if(r.proof){const pf=r.proof;$('recSum').insertAdjacentHTML('beforebegin',`<div class="proof" id="proofCard"><span class="seal ps">遊玩證明</span>
-      <div class="pt">論語模擬器・遊玩證明</div><div class="muted" style="text-align:center">陽明高中國文科 江和育</div>
+      <div class="pt">論語模擬器・遊玩證明</div><div class="muted" style="text-align:center;font-size:11px;opacity:.75">設計者 © Hugh.J</div>
       <div style="margin-top:10px"><b>訪客資料：</b>${esc(pf.info)}</div><div class="muted">驗證碼：${esc(pf.label)}　｜　${esc(pf.date)}</div>
       <div style="margin-top:6px">走過 <span class="big">${st.nDone}</span> 段劇情・七德總和 <span class="big">${st.total}</span>・${st.junzi?'<span class="big">君子</span>':'修行中'}</div>
       <div>側寫：<b>${esc(p.name||'')}</b>　${VIRTUES_L().map(v=>v+(st.vir[v]>0?'+':'')+st.vir[v]).join('　')}</div>
