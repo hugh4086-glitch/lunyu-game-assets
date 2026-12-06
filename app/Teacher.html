@@ -83,9 +83,11 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
     <div class="box" id="bQR"><h2>📱 學生入口 <span class="sub">掃描進入學生版</span></h2>
       <div id="qr"></div><div class="url" id="url"></div>
       <div style="text-align:center;margin-top:8px"><button class="red" onclick="bigQR()">放大投影</button></div></div>
-    <div class="box" id="bCode"><h2>🔑 觀課來賓驗證碼</h2>
+    <div class="box" id="bCode"><h2>🔑 驗證碼</h2>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <input id="cLabel" placeholder="說明（例：公開觀課）" style="flex:1;min-width:120px">
+        <select id="cType" onchange="$('cCls').style.display=this.value==='學生'?'':'none'"><option>學生</option><option>訪客</option></select>
+        <select id="cCls"><option>113</option><option>116</option></select>
+        <input id="cLabel" placeholder="說明（例：○○老師 205 班）" style="flex:1;min-width:120px">
         <select id="cMin"><option value="60">1 小時</option><option value="120" selected>2 小時</option><option value="1440">1 天</option><option value="0">不限時</option></select>
         <button class="green" onclick="genCode()">產生</button>
       </div>
@@ -112,7 +114,7 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
 <div class="focus" id="qrFocus" onclick="this.classList.remove('on')"><div class="box" style="text-align:center">
   <div style="font-size:30px;font-weight:900;letter-spacing:4px">掃描進入　論語模擬器</div>
   <div id="qrBig" style="display:flex;justify-content:center;margin:16px 0"></div>
-  <div class="muted">本班同學：座號＋身分證末四碼｜觀課來賓：驗證碼＋姓名</div>
+  <div class="muted">學生：班級＋座號＋驗證碼｜訪客：驗證碼＋訪客資料</div>
   <div id="qrCode" style="font-size:44px;font-weight:900;color:#a23b2a;letter-spacing:10px;margin-top:8px"></div>
 </div></div>
 <div class="focus" id="liveFocus"><div class="box" style="width:min(1000px,96vw)">
@@ -155,24 +157,26 @@ async function load(){
   const co=D.collect||{};$('collect').innerHTML=`<div>全班平均收錄 <b style="font-size:22px">${co.avg||0}</b> ／ ${co.total||0} 張・尚無人收錄 <b>${co.none||0}</b> 張</div>`+
     ((co.top||[]).map(t=>`<div class="muted">${t.id}　${esc(t.concept)}　<b>${t.n}</b> 人</div>`).join('')||'<div class="muted">目前還沒有人收錄</div>');
   const pl=$('livePill');if(D.live){pl.style.display='inline-block';pl.textContent='📣 全班同題進行中：'+D.live.title;}else pl.style.display='none';
+  if(D.classes&&!$('cCls').dataset.ok){$('cCls').innerHTML=D.classes.map(c=>`<option>${esc(c)}</option>`).join('');$('cCls').dataset.ok=1;}
   $('guestInfo').textContent='已登入來賓 '+D.guestN+' 人'+(D.incGuest?'（已納入排行與統計）':'（未納入排行與統計）');
   renderEv();
 }
 function disHtml(n){return D.dissents.slice(0,n).map(d=>`<div class="dis"><b>${esc(d.title)}</b> <span class="muted">${esc(d.name)}（${esc(d.group)}）選 ${d.option}</span><br>${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有</span>';}
 function bigDis(){$('focusBox').innerHTML='<h2>💬 不同的看法</h2>'+disHtml(30)+'<p class="muted">點任意處關閉</p>';$('focus').classList.add('on');}
 function bigQR(){if(!D||!D.url){alert('尚未取得網址，請確認已部署為網頁應用程式');return;}$('qrBig').innerHTML='';new QRCode($('qrBig'),{text:D.url,width:520,height:520,correctLevel:QRCode.CorrectLevel.M});
-  const c=(D.codes||[]).find(x=>x.valid);$('qrCode').textContent=c?('來賓驗證碼 '+c.code):'';$('qrFocus').classList.add('on');}
+  $('qrCode').innerHTML=(D.codes||[]).filter(x=>x.valid&&x.type==='學生').slice(0,3).map(x=>`<span style="font-size:24px;color:#2b2622;letter-spacing:2px">${esc(x.cls)} 班</span> ${x.code}`).join('<br>');$('qrFocus').classList.add('on');}
 function renderCodes(list){
-  $('codes').innerHTML=(list||[]).slice(0,8).map(c=>`<div class="code ${c.valid?'':'off'}"><span class="c">${c.code}</span>
+  $('codes').innerHTML=(list||[]).slice(0,10).map(c=>`<div class="code ${c.valid?'':'off'}"><span class="c">${c.code}</span>
     <span class="pill" style="background:${c.valid?'#3f7d4e':c.expired?'#b8892d':'#8a837a'}">${c.valid?'啟用中':c.expired?'已過期':'已停用'}</span>
-    <span class="muted">${esc(c.label)}・到 ${c.expire}・${c.n} 人</span>
+    <span class="pill" style="background:${c.type==='學生'?'#2b2622':'#b8892d'}">${c.type==='學生'?c.cls+' 學生':'訪客'}</span>
+    <span class="muted">${esc(c.label)}・到 ${c.expire}${c.n!=null?'・'+c.n+' 人':''}</span>
     <span style="flex:1"></span>
     ${c.valid?`<button class="grey" style="font-size:13px;padding:3px 8px" onclick="setCode('${c.code}',false)">停用</button>`:`<button class="green" style="font-size:13px;padding:3px 8px" onclick="setCode('${c.code}',true)">${c.expired?'延長 2 小時':'重新啟用'}</button>`}
-    ${c.valid?`<button class="red" style="font-size:13px;padding:3px 8px" onclick="showCode('${c.code}')">投影</button>`:''}</div>`).join('')||'<span class="muted">尚未產生驗證碼</span>';
+    ${c.valid?`<button class="red" style="font-size:13px;padding:3px 8px" onclick="showCode('${c.code}','${c.type}','${c.cls}')">投影</button>`:''}</div>`).join('')||'<span class="muted">尚未產生驗證碼</span>';
 }
-async function genCode(){try{const l=await call('genGuestCode',PW,$('cMin').value,$('cLabel').value);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
+async function genCode(){try{const t=$('cType').value;const l=await call('genGuestCode',PW,$('cMin').value,$('cLabel').value||(t==='學生'?$('cCls').value+' 班':''),t,$('cCls').value);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
 async function setCode(code,on){try{const l=await call('setGuestCode',PW,code,on,on?120:0);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
-function showCode(code){$('focusBox').innerHTML=`<div style="text-align:center"><div class="muted" style="font-size:22px">觀課來賓驗證碼</div><div style="font-size:110px;font-weight:900;letter-spacing:18px;color:#a23b2a">${code}</div><p>掃描 QR code 或開啟遊戲網址 →「觀課來賓」→ 輸入驗證碼與姓名</p></div>`;$('focus').classList.add('on');}
+function showCode(code,type,cls){const stu=type==='學生';$('focusBox').innerHTML=`<div style="text-align:center"><div class="muted" style="font-size:22px">${stu?cls+' 班學生驗證碼':'訪客驗證碼'}</div><div style="font-size:110px;font-weight:900;letter-spacing:18px;color:#a23b2a">${code}</div><p>${stu?'掃描 QR code →「學生」→ 選班級、輸入座號與這組驗證碼':'開啟遊戲網址 →「訪客」→ 輸入這組驗證碼與訪客資料'}</p></div>`;$('focus').classList.add('on');}
 function evHtml(e,big){
   const w=big?520:220;
   return `<div><b>${esc(e.title)}</b>${e.news?'<span class="news">時事</span>':''}<span class="tag">${e.n} 人</span>${e.controversy==='高'?'<span class="tag hot">高爭議</span>':''}
@@ -201,8 +205,8 @@ function renderLive(){if(!LV)return;$('lvTitle').textContent=LV.title+(LV.news?'
   const ty=LV.types||{};$('lvMore').textContent=`依據：善 ${ty['最佳']||0}・可 ${ty['部分']||0}・誤 ${ty['誤用']||0}・疑 ${ty['無關']||0}`+(Object.keys(LV.emo||{}).length?'　｜　感受：'+Object.entries(LV.emo).map(([k,v])=>k+' '+v).join('、'):'');
   $('lvDis').innerHTML=(LV.dissents||[]).map(d=>`<div class="dis">${esc(d.name)}（選 ${d.option}）：${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有不同看法</span>';}
 const TOUR=[
- ['bQR','學生入口','學生用手機掃描這個 QR code，就能進入遊戲。本班同學用座號登入，觀課來賓用驗證碼登入。'],
- ['bCode','觀課來賓驗證碼','教師可隨時產生驗證碼，設定有效時間，也能一鍵停用或延長。來賓的作答預設不列入班級統計。'],
+ ['bQR','學生入口','學生用手機掃描這個 QR code，就能進入遊戲。學生選班級、輸入座號與班級驗證碼；訪客用訪客驗證碼並自填資料。'],
+ ['bCode','驗證碼','學生碼每班一組、訪客碼可分給其他老師或朋友，都能設定有效時間、一鍵停用或延長。訪客的作答預設不列入班級統計，並可截圖遊玩證明。'],
  ['tStat','全班即時狀態','「線上」是近五分鐘內有作答的人數；也可切換修己、安人、安百姓三區查看。'],
  ['bFeed','即時動態','每位學生作答時，這裡會即時出現：他走到哪裡、遇到什麼事件、拿到哪一種印章。「時事」標記的題目改編自真實新聞。'],
  ['bEv','答案最分歧的事件','系統自動找出全班選擇最分散、或最多人提出不同看法的事件。點開即可投影，作為課後討論的起點。'],

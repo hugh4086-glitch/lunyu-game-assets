@@ -144,6 +144,13 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .tabs button{flex:1;padding:9px 0;background:transparent;color:var(--ink);font-weight:700;letter-spacing:2px}
 .tabs button.on{background:var(--ink);color:#f7f1e3}
 .gmail{font-size:13px;color:var(--ink2);margin-top:14px}
+select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:2px solid var(--ink);background:transparent;font-family:inherit;outline:none}
+.proof{position:relative;background:#fffdf6;border:3px double var(--ink);border-radius:6px;padding:18px 18px 14px;margin:12px 0;box-shadow:0 6px 18px -10px rgba(60,40,20,.4)}
+.proof .pt{font-family:"LXGW WenKai TC",serif;font-size:21px;padding-right:40px;font-weight:700;letter-spacing:4px;text-align:center}
+.proof .ps{position:absolute;right:14px;top:12px;font-size:15px;padding:6px 8px;writing-mode:vertical-rl}
+.proof table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.proof td{border-bottom:1px dashed var(--line);padding:4px 2px;vertical-align:top}
+.proof .big{font-size:22px;font-weight:900;color:var(--red)}
 .zoneWrap{position:relative;height:min(62vh,520px);border-radius:12px;overflow:hidden;border:2px solid var(--ink);margin-bottom:8px;display:none;box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}
 .zoneWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 .zoneWrap .tip{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:var(--ink2)}
@@ -215,25 +222,27 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
   <div class="title-big" id="tBig"></div>
   <div class="seal title-seal">修己以安人</div>
   <div class="ink-line"></div>
-  <div class="tabs"><button class="on" id="tabStu" onclick="loginTab('stu')">本班學生</button><button id="tabGst" onclick="loginTab('gst')">觀課來賓</button></div>
+  <div class="tabs"><button class="on" id="tabStu" onclick="loginTab('stu')">學　生</button><button id="tabGst" onclick="loginTab('gst')">訪　客</button></div>
   <div class="login-box">
     <div id="stuBox">
+      <label>班級</label><select id="iCls" class="sel"><option>113</option><option>116</option></select>
+      <div style="height:14px"></div>
       <label>座號</label><input id="iSeat" inputmode="numeric" autocomplete="off">
       <div style="height:14px"></div>
-      <label>身分證末四碼</label><input id="iCode" inputmode="numeric" type="password">
+      <label>驗證碼（老師會公布）</label><input id="iCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px">
       <button class="btn" id="loginBtn" onclick="doLogin()">入　門</button>
       <div class="err" id="loginErr"></div>
     </div>
     <div id="guestBox" style="display:none">
-      <label>驗證碼（請向授課教師索取）</label><input id="gCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px">
+      <label>驗證碼</label><input id="gCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px">
       <div style="height:14px"></div>
-      <label>姓名</label><input id="gNick" maxlength="12" autocomplete="off">
-      <button class="btn red" id="guestBtn" onclick="doGuest()">進入觀課</button>
+      <label>訪客資料</label><input id="gNick" maxlength="30" autocomplete="off" placeholder="例：○○高中 二年三班 王小明">
+      <button class="btn red" id="guestBtn" onclick="doGuest()">進　入</button>
       <div class="err" id="guestErr"></div>
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v13</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v14</span></p>
 </div>
 
 <div class="screen" id="s-goal">
@@ -331,20 +340,23 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 async function doLogin(){
   if(auPref())soundOn(true);
   $('loginErr').textContent='';
-  S.seat=$('iSeat').value.trim(); S.code=$('iCode').value.trim();
-  if(!S.seat||!S.code){$('loginErr').textContent='請輸入座號與身分證末四碼';return;}
-  await enterGame($('loginBtn'),$('loginErr'),'入　門');
+  const cls=$('iCls').value, seat=$('iSeat').value.trim(), code=$('iCode').value.trim(), btn=$('loginBtn');
+  if(!seat||!code){$('loginErr').textContent='請輸入座號與驗證碼';return;}
+  btn.disabled=true; btn.textContent='驗證中……';
+  try{const r=await call('studentLogin',cls,seat,code); S.seat=r.seat; S.code=r.code;}
+  catch(e){$('loginErr').textContent='錯誤：'+(e&&e.message?e.message:e);btn.disabled=false;btn.textContent='入　門';return;}
+  await enterGame(btn,$('loginErr'),'入　門');
 }
 function loginTab(t){$('tabStu').classList.toggle('on',t==='stu');$('tabGst').classList.toggle('on',t==='gst');$('stuBox').style.display=t==='stu'?'block':'none';$('guestBox').style.display=t==='gst'?'block':'none';}
 async function doGuest(){
   if(auPref())soundOn(true);
   const btn=$('guestBtn'); $('guestErr').textContent='';
   const code=$('gCode').value.trim(), nick=$('gNick').value.trim();
-  if(!code||!nick){$('guestErr').textContent='請輸入驗證碼與姓名';return;}
+  if(!code||!nick){$('guestErr').textContent='請輸入驗證碼與訪客資料';return;}
   btn.disabled=true; btn.textContent='驗證中……';
   try{const r=await call('guestLogin',code,nick); S.seat=r.seat; S.code=r.code;}
-  catch(e){$('guestErr').textContent='錯誤：'+(e&&e.message?e.message:e);btn.disabled=false;btn.textContent='進入觀課';return;}
-  await enterGame(btn,$('guestErr'),'進入觀課');
+  catch(e){$('guestErr').textContent='錯誤：'+(e&&e.message?e.message:e);btn.disabled=false;btn.textContent='進　入';return;}
+  await enterGame(btn,$('guestErr'),'進　入');
 }
 async function enterGame(btn,errEl,label){
   btn.disabled=true; btn.textContent='入門中……';
@@ -530,7 +542,7 @@ async function sendDissent(){
 function afterFb(){ if(S.timeUp) showRecord(); else showMap(); }
 
 async function showRecord(){
-  show('s-rec'); $('recSum').innerHTML='讀取中……'; $('recList').innerHTML=''; $('radar').innerHTML='';
+  show('s-rec'); const oldP=$('proofCard'); if(oldP)oldP.remove(); $('recSum').innerHTML='讀取中……'; $('recList').innerHTML=''; $('radar').innerHTML='';
   const zone=S.zone||'修己';
   try{
     const r=await call('getRecord',S.seat,S.code,zone,S.session,S.goal||'',S.startLevel||0);
@@ -539,6 +551,12 @@ async function showRecord(){
     $('recSum').innerHTML=`<div class="recTop"><span class="seal">${r.state.levelName}</span><div><b style="font-size:19px">${esc(r.student.name)}</b>
       <div class="muted">${zone}區 ${r.state.zoneScore[zone]||0} 分・累積 ${r.state.total} 分</div></div></div>
       <div style="margin-top:10px">本次完成 <b>${r.session.n}</b> 題，「善」<b>${r.session.best}</b> 題，得 <b>${r.session.score}</b> 分</div>${g}`;
+    if(r.proof){const p=r.proof;$('recSum').insertAdjacentHTML('beforebegin',`<div class="proof" id="proofCard"><span class="seal ps">遊玩證明</span>
+      <div class="pt">論語模擬器・遊玩證明</div><div class="muted" style="text-align:center">陽明高中國文科 江和育</div>
+      <div style="margin-top:10px"><b>訪客資料：</b>${esc(p.info)}</div><div class="muted">驗證碼：${esc(p.label)}　｜　${esc(p.date)}</div>
+      <div style="margin-top:6px">完成 <span class="big">${p.n}</span> 題・善印 <span class="big">${p.best}</span> 個・累積 <span class="big">${p.total}</span> 分</div>
+      <table>${p.items.map(i=>`<tr><td style="width:3.2em">${esc(i.zone)}</td><td><b>${esc(i.title)}</b><br><span class="muted">${esc(i.action)}</span></td><td style="width:1.6em"><span class="tag" style="background:${({'最佳':'#2f6b57','部分':'#b8892d','誤用':'#b3261e'})[i.type]||'#8a8178'}">${STAMP[i.type]||''}</span></td></tr>`).join('')}</table>
+      <p class="muted" style="margin:8px 0 0;text-align:center">請截圖這張卡片交給老師</p></div>`);}
     $('recZone').textContent=`${zone}區事件（已開啟 ${r.zoneDone}／${r.zoneTotal}）`;
     const col={'最佳':'#2f6b57','部分':'#b8892d','誤用':'#b3261e','無關':'#8a8178'};
     $('recList').innerHTML=r.list.map(e=>e.done?`<div class="ev"><span class="mk">✅</span><div>
@@ -1298,8 +1316,9 @@ function clearAuth(){try{sessionStorage.removeItem('lunyuAuth');}catch(e){}}
 function openNews(url){saveAuth();let w=null;try{w=window.open(url,'_blank');if(w)w.opener=null;}catch(e){}if(!w)return true;toast('新聞已在新分頁開啟，看完切回這個分頁即可');return false;}
 async function autoResume(){const a=loadAuth();if(!a)return;if(auPref())soundOn(true);S.seat=a.seat;S.code=a.code;
   const isG=String(a.seat).charAt(0)==='G';loginTab(isG?'gst':'stu');const btn=isG?$('guestBtn'):$('loginBtn'),err=isG?$('guestErr'):$('loginErr');
-  err.textContent='接續上次的登入……';await enterGame(btn,err,isG?'進入觀課':'入　門');if(!S.d){clearAuth();err.textContent='請重新登入';}else err.textContent='';}
+  err.textContent='接續上次的登入……';await enterGame(btn,err,isG?'進　入':'入　門');if(!S.d){clearAuth();err.textContent='請重新登入';}else err.textContent='';}
 document.addEventListener('DOMContentLoaded',()=>{$('iCode').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  try{google.script.run.withSuccessHandler(r=>{if(r&&r.classes&&r.classes.length)$('iCls').innerHTML=r.classes.map(c=>`<option>${esc(c)}</option>`).join('');}).loginInfo();}catch(e){}
   autoResume();
   try{google.script.run.withSuccessHandler(m=>{$('gmail').textContent=m?('目前登入的 Google 帳號：'+m):'未偵測到學校 Google 帳號（請先登入 Google）';}).whoami();}catch(e){}
 });
