@@ -264,7 +264,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v24</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v25</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -423,7 +423,8 @@ function showMap(){
   show('s-map'); hideW3UI();
   if(S.d.settings.map3d && !S.d.settings.noAsset && canW3()){
     $('mapTip').textContent=matchMedia('(pointer:fine)').matches?'WASD／方向鍵移動，Shift 奔跑；拖曳畫面轉視角；頭上有「！」的人在等你，走過去或按 E 交談':'搖桿移動（推到底會跑）；拖曳畫面轉視角；頭上有「！」的人在等你，走過去或按「交談」';
-    startW3(locs).catch(()=>{ W.use=false; hideW3UI(); fallback3D(locs); });
+    if(W.lost)resetGL();
+    startW3(locs).catch(()=>{ resetGL(); startW3(locs).catch(()=>{ W.use=false; hideW3UI(); fallback3D(locs); }); });
     return;
   }
   fallback3D(locs);
@@ -579,7 +580,7 @@ async function exportPdf(){
     if(!window.jspdf) await loadJs(cdn+'jspdf@2.5.1/dist/jspdf.umd.min.js');
     const el=$('recPrint'); document.body.classList.add('printing');
     const ft=document.createElement('div'); ft.className='pdfFoot'; ft.textContent='論語模擬器・君子養成記　'+new Date().toLocaleDateString('zh-TW')+'　設計者 © Hugh.J'; el.appendChild(ft);
-    const cv=await html2canvas(el,{scale:2,backgroundColor:'#f7f1e3',useCORS:true});
+    const cv=await html2canvas(el,{scale:Math.min(1.5,window.devicePixelRatio||1),backgroundColor:'#f7f1e3',useCORS:true});
     ft.remove(); document.body.classList.remove('printing');
     const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'}); const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),m=24;
     const iw=W-m*2, ph=Math.floor(cv.width*(H-m*2)/iw);
@@ -589,6 +590,7 @@ async function exportPdf(){
       if(i)pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',m,m,iw,c.height*iw/cv.width);
     }
     const name='修行紀錄_'+((S.d&&S.d.student.name)||'')+'.pdf';
+    cv.width=cv.height=0;
     let w=null; try{w=window.open(pdf.output('bloburl'),'_blank');}catch(e){}
     if(!w)pdf.save(name); else toast('PDF 已在新分頁開啟，可以下載或分享');
   }catch(e){document.body.classList.remove('printing');toast('PDF 製作失敗，可以改用截圖');}
@@ -803,6 +805,11 @@ const NATURE={
 };
 const W={cache:{},pos:{},keys:{},joy:{x:0,y:0},yaw:0,dist:1,use:false,running:false,mixers:[]};
 function canW3(){if(!(window.THREE&&THREE.GLTFLoader&&THREE.SkeletonUtils))return false;if(W.ok)return true;try{const t=document.createElement('canvas');return !!(t.getContext('webgl2')||t.getContext('webgl'));}catch(e){return false;}}
+function resetGL(){
+  const old=$('map3d'); if(!old)return; const c=old.cloneNode(false); old.parentNode.replaceChild(c,old);
+  try{if(W.r){W.r.dispose();W.r.forceContextLoss&&W.r.forceContextLoss();}}catch(e){}
+  W.r=null; M3.r=null; W.ok=false; M3.ok=false; W.use=false; W.lost=false; W.scene=null;
+}
 function hideW3UI(){['w3load','joy','talkBtn','skinBtn','handBtn','guide'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});}
 function glb(path){
   if(!W.loader){W.loader=new THREE.GLTFLoader();}
@@ -825,6 +832,7 @@ function initW3(){
   const c=$('map3d');
   W.hq=(navigator.hardwareConcurrency||4)>4 && !/Android [4-8]\./.test(navigator.userAgent);
   W.r=M3.r||new THREE.WebGLRenderer({canvas:c,antialias:true}); M3.r=W.r;
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();W.lost=true;});
   W.r.setPixelRatio(Math.min(W.hq?2:1.5,window.devicePixelRatio||1));
   W.r.outputEncoding=THREE.sRGBEncoding;
   W.r.shadowMap.enabled=W.hq; W.r.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -912,7 +920,7 @@ async function startW3(locs){
   ['Casual2_Female','Casual3_Male'].forEach(c=>files.add('characters/'+c));
   (NATURE[zone]||NATURE['安人']).forEach(n=>files.add('models/nature/'+n));
   const lo=$('w3load'); W.need=files.size; W.done=[...files].filter(f=>W.cache[f]).length; setLoadBar(); lo.style.display='flex';
-  const timeout=new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),25000));
+  const timeout=new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),45000));
   await Promise.race([Promise.all([...files].map(glb)),timeout]);
   lo.style.display='none';
   // 場景
