@@ -264,7 +264,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v23</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v24</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -338,7 +338,7 @@ const ZONES = ['修己','安人','安百姓'];
 const ZINFO = {'修己':['己','立志・為學・克己・君子人格'],'安人':['人','孝親・交友・待人・知人'],'安百姓':['民','出處進退・為政以德・為政要務']};
 const STAMP = {'最佳':'善','部分':'可','誤用':'誤','無關':'疑'};
 const NO = ['甲','乙','丙','丁','戊','己'];
-function call(fn,...a){return new Promise((ok,no)=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;no(new Error('連線逾時（18 秒沒有回應）。如果瀏覽器同時登入多個 Google 帳號，請改用無痕視窗、只登入學校帳號再試一次。'));}},18000);
+function call(fn,...a){return new Promise((ok,no)=>{if(typeof google.script.run[fn]!=='function'){no(new Error('這個功能需要老師更新後台程式（Code.gs）並重新部署'));return;}let done=false;const t=setTimeout(()=>{if(!done){done=true;no(new Error('連線逾時（18 秒沒有回應）。如果瀏覽器同時登入多個 Google 帳號，請改用無痕視窗、只登入學校帳號再試一次。'));}},18000);
   google.script.run.withSuccessHandler(r=>{if(done)return;done=true;clearTimeout(t);ok(r);}).withFailureHandler(e=>{if(done)return;done=true;clearTimeout(t);no(e);})[fn](...a);});}
 function $(id){return document.getElementById(id);}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);const b=$('evBack');if(b)b.style.display=(id==='s-event'||id==='s-fb')?'block':'none';const lb=$('loginBg');if(lb)lb.style.display=(id==='s-login'||id==='s-goal'||id==='s-zones'||id==='s-rec')?'block':'none';
