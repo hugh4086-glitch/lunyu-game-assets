@@ -91,7 +91,8 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
         <button class="green" onclick="genCode()">產生</button>
       </div>
       <div id="codes" style="margin-top:6px"></div>
-      <div class="muted" id="guestInfo" style="margin-top:6px"></div></div>
+      <div class="muted" id="guestInfo" style="margin-top:6px"></div>
+      <div style="text-align:right;margin-top:6px"><button class="grey" style="font-size:14px" onclick="openGuests()">👥 管理訪客資料</button></div></div>
     <div class="box" id="bBoard"><h2>🧑‍🎓 學生進度 <span class="sub">點姓名看七德</span></h2><table id="board"></table></div>
   </div>
   <div>
@@ -177,6 +178,27 @@ function renderCodes(list){
     ${c.valid?`<button class="grey" style="font-size:13px;padding:3px 8px" onclick="setCode('${c.code}',false)">停用</button>`:`<button class="green" style="font-size:13px;padding:3px 8px" onclick="setCode('${c.code}',true)">${c.expired?'延長 2 小時':'重新啟用'}</button>`}
     ${c.valid?`<button class="red" style="font-size:13px;padding:3px 8px" onclick="showCode('${c.code}','${c.type}','${c.cls}')">投影</button>`:''}</div>`).join('')||'<span class="muted">尚未產生驗證碼</span>';
 }
+let GL=[],GDEL=0;
+async function openGuests(){GDEL=0;$('focusBox').innerHTML='<h2>👥 訪客資料</h2><p class="muted">讀取中…</p>';$('focus').classList.add('on');
+  try{GL=await call('listGuests',PW);renderGuests();}catch(e){$('focusBox').innerHTML='<p>'+esc(e.message||e)+'</p>';}}
+function renderGuests(){
+  $('focusBox').innerHTML=`<div onclick="event.stopPropagation()"><h2 style="margin-top:0">👥 訪客資料 <span class="sub">共 ${GL.length} 位</span></h2>
+  <div style="font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+    <label><input type="checkbox" id="gAll" onchange="document.querySelectorAll('.gChk').forEach(c=>c.checked=this.checked);gCnt()"> 全選</label>
+    <button class="grey" style="font-size:14px" onclick="gPick(0)">勾選沒有紀錄的</button>
+    <span style="flex:1"></span><span class="muted" id="gN">已勾選 0 位</span>
+    <button class="red" id="gDel" onclick="gDelete()">刪除勾選的訪客</button></div>
+  <div style="font-size:16px;max-height:60vh;overflow:auto">${GL.map((g,i)=>`<label class="code" style="cursor:pointer"><input type="checkbox" class="gChk" data-i="${i}" onchange="gCnt()">
+    <b style="min-width:52px">${esc(g.seat)}</b><span style="flex:1">${esc(g.name)}</span>
+    <span class="muted">${esc(g.code)}${g.label?'・'+esc(g.label):''}・${esc(g.created)}・${g.n} 筆紀錄</span></label>`).join('')||'<p class="muted">目前沒有訪客。</p>'}</div>
+  <p class="muted" style="font-size:14px">刪除後，訪客名單和故事紀錄裡這些人的資料都會移除，無法復原。<br>點旁邊空白處關閉。</p></div>`;}
+function gSel(){return [...document.querySelectorAll('.gChk')].filter(c=>c.checked).map(c=>GL[c.dataset.i].seat);}
+function gCnt(){GDEL=0;const n=gSel().length;$('gN').textContent='已勾選 '+n+' 位';$('gDel').textContent='刪除勾選的訪客';}
+function gPick(){document.querySelectorAll('.gChk').forEach(c=>c.checked=GL[c.dataset.i].n===0);gCnt();}
+async function gDelete(){const sel=gSel();if(!sel.length){$('gN').textContent='請先勾選訪客';return;}
+  if(!GDEL){GDEL=1;$('gDel').textContent='再按一次，確定刪除 '+sel.length+' 位';return;}
+  $('gDel').disabled=true;$('gDel').textContent='刪除中…';
+  try{GL=await call('deleteGuests',PW,sel);renderGuests();$('gN').textContent='已刪除 '+sel.length+' 位';}catch(e){alert(e.message||e);$('gDel').disabled=false;}}
 async function genCode(){try{const t=$('cType').value;const l=await call('genGuestCode',PW,$('cMin').value,$('cLabel').value||(t==='學生'?$('cCls').value+' 班':''),t,$('cCls').value);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
 async function setCode(code,on){try{const l=await call('setGuestCode',PW,code,on,on?120:0);D.codes=l;renderCodes(l);}catch(e){alert(e.message||e);}}
 function showCode(code,type,cls){const stu=type==='學生';$('focusBox').innerHTML=`<div style="text-align:center"><div class="muted" style="font-size:22px">${stu?cls+' 班學生驗證碼':'訪客驗證碼'}</div><div style="font-size:110px;font-weight:900;letter-spacing:18px;color:#a23b2a">${code}</div><p>${stu?'掃描 QR code →「學生」→ 選班級、輸入座號與這組驗證碼':'開啟遊戲網址 →「訪客」→ 輸入這組驗證碼與訪客資料'}</p></div>`;$('focus').classList.add('on');}
