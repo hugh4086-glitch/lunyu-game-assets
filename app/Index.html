@@ -273,7 +273,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v28</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v29</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -385,7 +385,7 @@ async function enterGame(btn,errEl,label){
     const d=await call('login',S.seat,S.code);
     S.d=d; S.state=d.state; saveAuth();
     $('hud').style.display='block'; $('hName').textContent=d.student.name;
-    if(!d.firstTime)toast('接續你的故事：高一上・第 '+(d.state.finished?'18':d.state.week)+' 週');
+    if(!d.firstTime)toast('接續你的故事：高一上・'+(d.state.finished?'學期末':MON(d.state.week)));
     afterStart();
   }catch(e){errEl.textContent='錯誤：'+(e&&e.message?e.message:e);}
   finally{clearTimeout(slow);btn.disabled=false;btn.textContent=label;}
@@ -394,7 +394,7 @@ function afterStart(){ updHud(); maybeTut(); if(S.state.finished){showRecord();r
 function firstZone(){const a=(S.state.avail||[])[0];if(!a)return null;const l=S.d.locs.find(x=>x.id===a.loc);return l?l.zone:null;}
 function updHud(){
   const st=S.state; $('hLevel').textContent=st.junzi?'君子':'修行';
-  $('hScore').textContent=st.finished?'學期結束':('第 '+st.week+' 週');
+  $('hScore').textContent=st.finished?'學期結束':MON(st.week);
   $('hStreak').textContent=''; $('timer').style.display='none';
 }
 function showZones(){
@@ -404,7 +404,7 @@ function showZones(){
       <div class="nm">${z}區 ${n?'<span class="seal sm">！'+n+'</span>':''}</div>
       <div class="muted">${ZINFO[z][1]}</div>
       <div class="muted">${n?('這裡有人在等你：'+(st.avail||[]).filter(a=>(S.d.locs.find(l=>l.id===a.loc)||{}).zone===z).map(a=>a.npc).join('、')):'目前沒有新的劇情'}</div></button>`;
-  }).join('')+`<p class="muted" style="text-align:center">${st.finished?'這學期的故事都走完了，到「修行紀錄」看看結局吧。':'高一上・第 '+st.week+' 週'}</p>`;
+  }).join('')+`<p class="muted" style="text-align:center">${st.finished?'這學期的故事都走完了，到「修行紀錄」看看結局吧。':'高一上・'+MON(st.week)}</p>`;
   show('s-zones');
   if(S.d.settings.map3d && initZ3()){ try{ startZ3(); }catch(e){ Z3.use=false; $('zoneWrap').style.display='none'; } }
 }
@@ -427,7 +427,7 @@ function showMap(){
   AU.zone=S.zone||AU.zone;
   const m=$('map'); m.className='map z-'+S.zone+' hand-'+handMode(); $('handBtn').textContent=HANDS[handMode()];
   m.querySelectorAll('.loc').forEach(x=>x.remove());
-  $('mapTitle').textContent=S.zone+'區・第 '+S.state.week+' 週'; $('mapSeal').textContent=ZINFO[S.zone][0];
+  $('mapTitle').textContent=S.zone+'區・'+MON(S.state.week); $('mapSeal').textContent=ZINFO[S.zone][0];
   const locs=S.d.locs.filter(l=>l.zone===S.zone);
   show('s-map'); hideW3UI();
   if(S.d.settings.map3d && !S.d.settings.noAsset && canW3()){
@@ -471,7 +471,7 @@ function openEvent(ev,l){
   S.lastEvT=Date.now(); S.ev=ev; S.opt=null; S.loc=l;
   $('npc').textContent=(ev.npc||'').charAt(0)||l.icon;
   $('evLoc').textContent=l.icon+' '+l.name+'　'+ev.npc+(ev.role?'（'+ev.role+'）':'');
-  $('evTitle').textContent=(ev.replay?'🔁 回顧・':ev.live?'📣 全班同題・':'第 '+ev.week+' 週・')+ev.title;
+  $('evTitle').textContent=(ev.replay?'🔁 回顧・':ev.live?'📣 全班同題・':'')+ev.title;
   $('evRecap').style.display=(ev.recap||ev.replay)?'block':'none'; $('evRecap').textContent=ev.replay?'🔁 回顧模式：選哪一個都不會改變你的故事，標著「當時」的是你原本的選擇。':'🔁 '+(ev.recap||'');
   $('evText').textContent=ev.text;
   const sv=sceneSvg(l.id), big=innerWidth>700, src=assetBase()+'scenes/'+l.id+(big?'':'_s')+'.webp';
@@ -546,7 +546,7 @@ async function showRecord(){
     const r=await call('getRecord',S.seat,S.code);
     S.state=r.state; updHud(); const st=r.state, p=st.profile||{};
     $('recSum').innerHTML=`<div class="recTop"><span class="seal">${st.junzi?'君子':'修行'}</span><div><b style="font-size:19px">${esc(r.student.name)}</b>
-      <div class="muted">${st.finished?'高一上學期・故事完結':'高一上・第 '+st.week+' 週'}　已走過 ${st.nDone}／${st.nBases} 段劇情</div></div></div>
+      <div class="muted">${st.finished?'高一上學期・故事完結':'高一上・'+MON(st.week)}　已走過 ${st.nDone}／${st.nBases} 段劇情</div></div></div>
       <div class="prof"><div class="pn">${esc(p.name||'')}</div><div class="kai">${esc(p.quote||'')}</div><div class="muted">${esc(p.desc||'')}</div></div>`;
     $('radar').innerHTML=flowerSvg(st.vir,st.junzi,r.junziLine,st.total);
     $('recFav').innerHTML=(r.npcs||[]).map(n=>{const v=st.fav[n.name];const w=Math.max(0,Math.min(10,v))*10;
@@ -560,7 +560,7 @@ async function showRecord(){
       <table>${r.list.map(i=>`<tr><td style="width:2.6em">${esc(i.npc)}</td><td><b>${esc(i.title)}</b><br><span class="muted">${esc(i.action)}</span></td><td style="width:5.5em;font-size:12px">${esc(i.vir)}</td></tr>`).join('')}</table>
       <p class="muted" style="margin:8px 0 0;text-align:center">請截圖這張卡片交給老師</p></div>`);}
     $('recList').innerHTML=r.list.slice().reverse().map(e=>`<div class="ev"><span class="mk">${e.ok?'📜':'・'}</span><div>
-        <b>第 ${e.week} 週・${esc(e.title)}</b> <span class="muted">${esc(e.npc)}</span><br>
+        <b>${MON(e.week)}・${esc(e.title)}</b> <span class="muted">${esc(e.npc)}</span><br>
         <span class="muted">你：</span>${esc(e.action)}<br>${fxChips(fxParse(e.fav),true)}${fxChips(fxParse(e.vir),false)}
         ${e.dissent?`<br><span class="muted">💬 我的看法：</span>${esc(e.dissent)}`:''}<br><button class="rpBtn noPrint" onclick="replayOpen('${e.code}')">🔁 重玩</button></div></div>`).join('')||'<p class="muted">還沒有走過任何劇情。</p>';
     $('recBack').style.display=st.finished?'none':'block';
@@ -578,10 +578,11 @@ function tutRender(){const t=TUT[TI];$('tutCard').innerHTML=`<div class="tutIc">
   $('tutPrev').style.visibility=TI?'visible':'hidden'; $('tutNext').textContent=TI===TUT.length-1?'開始遊戲':'下一則';}
 function tutGo(d){TI+=d;if(TI>=TUT.length){tutClose();return;}TI=Math.max(0,TI);tutRender();}
 function tutClose(){$('tutOv').classList.remove('on');try{localStorage.setItem('lunyuTut','1');}catch(e){}}
-function maybeTut(){let seen=null;try{seen=localStorage.getItem('lunyuTut');}catch(e){}if(!seen)setTimeout(showTut,400);}
+function maybeTut(){let seen=null;try{seen=localStorage.getItem('lunyuTut');}catch(e){}if(!seen||(S.d&&S.d.firstTime))setTimeout(showTut,400);}
+function MON(w){w=Number(w)||1;return ['九月','十月','十一月','十二月','一月'][Math.min(4,Math.floor((w-1)/4))];}
 function showStat(){
   if(!S.state||!S.d)return; const st=S.state,p=st.profile||{},V=VIRTUES_L();
-  $('stHead').textContent=st.junzi?'君子':('第 '+(st.finished?'18':st.week)+' 週');
+  $('stHead').textContent=st.junzi?'君子':(st.finished?'學期末':MON(st.week));
   const mx=Math.max(5,...V.map(v=>Math.abs(st.vir[v]||0)));
   $('stBody').innerHTML=`<div class="prof" style="border:none;margin-top:6px;padding-top:0"><div class="pn">${esc(p.name||'')}</div><div class="kai">${esc(p.quote||'')}</div></div>
     <div class="fbLabel" style="margin-top:12px">七德 <span class="muted" style="letter-spacing:0;font-weight:400">總和 ${st.total}／君子門檻 ${S.d.settings.junziLine}</span></div>
