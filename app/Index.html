@@ -272,7 +272,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v26</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v27</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -477,7 +477,8 @@ function openEvent(ev,l){
   $('evScene').innerHTML=sv+`<img class="ill" alt="" src="${src}" onload="this.classList.add('on')" onerror="this.remove()"><div class="cap"><span class="lc">${esc(l.name)}</span></div>`;
   $('evBack').innerHTML=sv+`<img alt="" src="${assetBase()}scenes/${l.id}_s.webp" onerror="this.remove()" style="position:absolute;inset:0">`;
   $('evErr').textContent='';
-  $('optList').innerHTML=ev.options.map((o,i)=>`<button class="opt" data-k="${o.key}" onclick="pickOpt(this)"><span class="no">${NO[i]}</span>${esc(o.text)}${ev.replay&&o.key===ev.mine?' <span class="seal sm" style="background:#8a8178">當時</span>':''}</button>`).join('');
+  const OPTS=ev.options.slice();for(let i=OPTS.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[OPTS[i],OPTS[j]]=[OPTS[j],OPTS[i]];}
+  $('optList').innerHTML=OPTS.map((o,i)=>`<button class="opt" data-k="${o.key}" onclick="pickOpt(this)"><span class="no">${NO[i]}</span>${esc(o.text)}${ev.replay&&o.key===ev.mine?' <span class="seal sm" style="background:#8a8178">當時</span>':''}</button>`).join('');
   $('subBtn').disabled=true; show('s-event');
 }
 function pickOpt(b){document.querySelectorAll('#optList .opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.opt=b.dataset.k;$('subBtn').disabled=false;}
