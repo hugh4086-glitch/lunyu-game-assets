@@ -116,6 +116,7 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .slip{display:block;width:100%;text-align:left;margin:10px 0;padding:14px 16px 14px 20px;border-radius:4px;color:var(--ink);position:relative;
   background:linear-gradient(90deg,rgba(0,0,0,.05) 0 6px,transparent 6px),repeating-linear-gradient(0deg,#f4e8c8 0 22px,#efe2bd 22px 23px);
   border:1.5px solid #c9b27c;box-shadow:0 3px 0 #c9b27c;font-family:"LXGW WenKai TC",serif;font-size:17px;line-height:1.75;transition:all .12s}
+.slip.heard:not(.sel){opacity:.72}
 .slip.sel{border-color:var(--red);box-shadow:0 3px 0 var(--red),0 0 0 3px rgba(179,38,30,.15)}
 .slip .pick{position:absolute;right:10px;bottom:8px;display:none}
 .slip.sel .pick{display:inline-flex}
@@ -221,7 +222,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
 <div class="toast" id="toast"></div>
 <div class="sheet" id="colOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
   <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1">📜 論語卡圖鑑</h2><span class="seal sm" id="colHead"></span></div>
-  <p class="muted" style="margin:6px 0 0">每次用一章論語成功解釋自己的變化，那一章就會收進圖鑑。</p>
+  <p class="muted" style="margin:6px 0 0">你挑過、用來說明自己的論語，都會收進圖鑑。</p>
   <div id="colBody"></div>
   <button class="btn" onclick="$('colOv').classList.remove('on')">關　閉</button></div></div>
 <div class="sheet" id="tutOv"><div class="paper tut">
@@ -272,7 +273,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v27</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v28</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -489,7 +490,7 @@ async function doSubmit(){
     const r=S.ev.replay?await call('replayChoose',S.seat,S.code,S.ev.code,S.opt):await call('chooseStory',S.seat,S.code,{code:S.ev.code,option:S.opt,live:S.ev.live||''});
     if(S.ev.live){S.liveDone=S.ev.live;}
     if(!r.live&&!r.replay){S.state=r.state; updHud();}
-    S.fb=r; S.tries=0; showFb(r, before);
+    S.fb=r; S.picked=false; showFb(r, before);
   }catch(e){$('evErr').textContent=e.message||e;$('subBtn').disabled=false;}
 }
 function fxChips(obj,isFav){
@@ -501,7 +502,7 @@ function showFb(r,before){
   $('fbLive').style.display=(r.live||r.replay)?'block':'none'; $('fbLive').textContent=r.replay?'（回顧模式，不計入你的故事）':'（全班同題，不計入你的故事）';
   const vk=Object.keys(r.vir), anyDown=vk.some(k=>r.vir[k]<0), anyUp=vk.some(k=>r.vir[k]>0);
   sfx(anyDown&&!anyUp?'bad':(anyUp&&!anyDown?'best':'part'));
-  $('fbAsk').textContent='為什麼會有'+vk.map(k=>'「'+k+(r.vir[k]>0?'＋':'－')+Math.abs(r.vir[k])+'」').join('')+'這樣的變化？從下面挑一章論語來解釋。';
+  $('fbAsk').textContent='你為什麼這樣選？從下面挑一章最能說出你想法的論語，聽聽夫子怎麼說。';
   $('fbCards').innerHTML=r.cards.map(c=>`<div class="slipW"><button class="slip" data-c="${c.id}" onclick="pickExplain(this)">${esc(c.text)}<span class="seal sm pick">選</span></button><button class="bhBtn" onclick="toggleBh('${c.id}',this)">白話</button><div class="hint" id="bt_${c.id}" style="display:none"></div></div>`).join('');
   $('fuzi').style.display='none'; $('fbCards').style.pointerEvents='';
   $('disBtn').textContent='💬 我覺得不該這樣算'; $('disBtn').disabled=false; $('disBtn').style.display='none';
@@ -517,17 +518,16 @@ async function pickExplain(b){
   if(S.explaining)return; S.explaining=true;
   document.querySelectorAll('#fbCards .slip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
   try{
-    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,S.tries||0,!!S.ev.replay);
+    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,0,!!S.ev.replay||!!S.picked);
     const img=assetBase()+'fuzi/'+(r.ok?'yes':'no')+'.webp';
     $('fuziImg').innerHTML=`<img alt="" src="${img}" onerror="this.parentNode.textContent='${r.ok?'😊':'😏'}'">`;
-    $('fuziSay').innerHTML=r.ok?`<b>夫子微微一笑，點了點頭。</b><br>${esc(r.line)}`
-      :(r.reveal?`<b>夫子笑了笑，搖搖頭。</b><br>${esc(r.line)}<div class="quote">${esc(r.reveal.text)}</div><span class="muted">${esc(r.reveal.concept||'')}</span>`
-      :`<b>夫子笑了笑，沒有說話。</b><br>${esc(r.line)}<br><span class="muted">再選一次看看。</span>`);
+    $('fuziSay').innerHTML=(r.ok?'<b>夫子微微一笑，點了點頭。</b>':'<b>夫子笑了笑，搖搖頭。</b>')+'<br>'+esc(r.line)
+      +'<br><span class="muted">也可以點其他章，聽聽夫子怎麼說。</span>';
     $('fuzi').style.display='flex'; $('fuzi').className='fuzi '+(r.ok?'yes':'no');
     sfx(r.ok?'card':'part');
-    if(r.ok||r.reveal){$('fbCards').style.pointerEvents='none';$('disBtn').style.display=S.ev.replay?'none':'block';$('nextBtn').style.display='block';
+    b.classList.add('heard');
+    if(!S.picked){S.picked=true;$('disBtn').style.display=S.ev.replay?'none':'block';$('nextBtn').style.display='block';
       $('nextBtn').textContent=S.ev.replay?'回到修行紀錄':S.ev.live?'回到原本的故事':'繼續你的故事';}
-    else{S.tries=(S.tries||0)+1;b.disabled=true;b.style.opacity=.45;}
     $('fuzi').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){toast(e.message||e);}
   S.explaining=false;
