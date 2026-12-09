@@ -190,7 +190,7 @@ function renderGuests(){
     <button class="red" id="gDel" onclick="gDelete()">刪除勾選的訪客</button></div>
   <div style="font-size:16px;max-height:60vh;overflow:auto">${GL.map((g,i)=>`<label class="code" style="cursor:pointer"><input type="checkbox" class="gChk" data-i="${i}" onchange="gCnt()">
     <b style="min-width:52px">${esc(g.seat)}</b><span style="flex:1">${esc(g.name)}</span>
-    <span class="muted">${esc(g.code)}${g.label?'・'+esc(g.label):''}・${esc(g.created)}・${g.n} 筆紀錄</span></label>`).join('')||'<p class="muted">目前沒有訪客。</p>'}</div>
+    <span class="muted">${esc(g.code)}${g.label?'・'+esc(g.label):''}・${esc(g.created)}・${g.n} 筆紀錄・密碼 ${g.pin?esc(g.pin):'未設'}</span></label>`).join('')||'<p class="muted">目前沒有訪客。</p>'}</div>
   <p class="muted" style="font-size:14px">刪除後，訪客名單和故事紀錄裡這些人的資料都會移除，無法復原。<br>點旁邊空白處關閉。</p></div>`;}
 function gSel(){return [...document.querySelectorAll('.gChk')].filter(c=>c.checked).map(c=>GL[c.dataset.i].seat);}
 function gCnt(){GDEL=0;const n=gSel().length;$('gN').textContent='已勾選 '+n+' 位';$('gDel').textContent='刪除勾選的訪客';}

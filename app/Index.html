@@ -268,12 +268,14 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
       <label>驗證碼</label><input id="gCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px">
       <div style="height:14px"></div>
       <label>訪客資料</label><input id="gNick" maxlength="30" autocomplete="off">
+      <div style="height:14px"></div>
+      <label>個人密碼（4 位數字，第一次登入時自己設定）</label><input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
       <button class="btn red" id="guestBtn" onclick="doGuest()">進　入</button>
       <div class="err" id="guestErr"></div>
     </div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v29</span></p>
+  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v30</span></p>
 </div>
 
 <div class="screen" id="s-zones">
@@ -371,10 +373,11 @@ function loginTab(t){$('tabStu').classList.toggle('on',t==='stu');$('tabGst').cl
 async function doGuest(){
   if(auPref())soundOn(true);
   const btn=$('guestBtn'); $('guestErr').textContent='';
-  const code=$('gCode').value.trim(), nick=$('gNick').value.trim();
+  const code=$('gCode').value.trim(), nick=$('gNick').value.trim(), pin=$('gPin').value.trim();
   if(!code||!nick){$('guestErr').textContent='請輸入驗證碼與訪客資料';return;}
+  if(!/^[0-9]{4}$/.test(pin)){$('guestErr').textContent='請輸入 4 位數字的個人密碼';return;}
   btn.disabled=true; btn.textContent='驗證中……';
-  try{const r=await call('guestLogin',code,nick); S.seat=r.seat; S.code=r.code;}
+  try{const r=await call('guestLogin',code,nick,pin); S.seat=r.seat; S.code=r.code;}
   catch(e){$('guestErr').textContent='錯誤：'+(e&&e.message?e.message:e);btn.disabled=false;btn.textContent='進　入';return;}
   await enterGame(btn,$('guestErr'),'進　入');
 }
@@ -1408,7 +1411,7 @@ function logout(b){
   clearAuth(); clearInterval(S.tick); bgmStop(); W.use=false; hideW3UI();
   Object.keys(S).forEach(k=>delete S[k]);
   $('hud').style.display='none'; $('timer').textContent=''; $('timer').style.display='';
-  ['iSeat','iCode','gCode','gNick'].forEach(id=>{const e=$(id);if(e)e.value='';});
+  ['iSeat','iCode','gCode','gNick','gPin'].forEach(id=>{const e=$(id);if(e)e.value='';});
   ['loginErr','guestErr'].forEach(id=>{const e=$(id);if(e)e.textContent='';});
   show('s-login'); toast('已登出');
 }
