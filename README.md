@@ -13,3 +13,16 @@
 | models/nature/ | 樹、石、花草、小徑 | Kenney Nature Kit，CC0 |
 
 讀取網址：`https://cdn.jsdelivr.net/gh/hugh4086-glitch/lunyu-game-assets@main/<路徑>`
+
+## 討海人：黑潮圖鑑（`ocean/`）
+
+海洋文化教學遊戲。架構與論語模擬器相同：老師只要貼 `ocean/Code.gs` 到 Apps Script，網頁由 GAS 從本倉庫讀取。
+
+| 檔案 | 內容 |
+|---|---|
+| ocean/Index.html | 學生遊戲頁（像素風） |
+| ocean/Teacher.html | 教師看板（網址加 `?page=teacher`） |
+| ocean/content.json | 魚種、台詞、書籍的預設內容；`setup()` 會寫進試算表，之後以試算表為準 |
+| ocean/Code.gs | Apps Script 後台程式（備份用，實際使用時貼進 Apps Script） |
+
+圖鑑照片在玩家瀏覽器中即時取自 Wikipedia／Wikimedia Commons，卡片上附作者與授權連結。

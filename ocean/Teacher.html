@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--ink:#14202e;--paper:#eef3f7;--card:#fff;--line:#d5dee6;--blue:#2f6f9e;--red:#c0392b;--green:#3f9d5a;--gold:#e0b341;--grey:#7b8794}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--paper);color:var(--ink);font-size:16px}
+header{background:var(--ink);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;flex:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 0}
+.tabs button{background:#cfdbe5;color:var(--ink)}
+.tabs button.on{background:var(--blue);color:#fff}
+select,input,button,textarea{font-family:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+button{background:var(--blue);color:#fff;border:none;cursor:pointer}
+button.red{background:var(--red)}button.green{background:var(--green)}button.grey{background:var(--grey)}button.gold{background:var(--gold);color:#000}
+button.warn{background:#000}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 16px}
+.box h2{font-size:18px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f3f6f9;position:sticky;top:52px}
+.muted{color:var(--grey);font-size:13px}
+.bad{color:var(--red);font-weight:700}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;background:#e3ebf2;font-size:12px}
+.refl{border-left:4px solid var(--blue);padding:6px 10px;margin:10px 0;background:#f7fafc;white-space:pre-wrap}
+#login{max-width:360px;margin:80px auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.sec{display:none}.sec.on{display:block}
+.wrapT{overflow:auto}
+.stat{background:rgba(255,255,255,.12);padding:3px 10px;border-radius:8px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="login" class="box">
+  <h2>討海人・教師看板</h2>
+  <input id="pw" type="password" placeholder="教師密碼" style="width:100%" onkeydown="if(event.key==='Enter')start()">
+  <button style="width:100%;margin-top:10px" onclick="start()">進入</button>
+  <div id="err" class="muted" style="margin-top:8px"></div>
+  <p class="muted">密碼在試算表「設定」分頁。</p>
+</div>
+<div id="main" style="display:none">
+  <header><h1 id="hTitle">教師看板</h1><span class="stat" id="hStat"></span><button class="grey" onclick="reload()">重新整理</button></header>
+  <div class="tabs">
+    <button class="on" data-t="play" onclick="tab('play')">學生進度</button>
+    <button data-t="refl" onclick="tab('refl')">心得</button>
+    <button data-t="code" onclick="tab('code')">驗證碼與網址</button>
+    <button data-t="guest" onclick="tab('guest')">訪客</button>
+  </div>
+
+  <div class="sec on" id="sec-play">
+    <div class="box">
+      <div class="row"><b>篩選</b><select id="fCls" onchange="renderPlay()"></select><span class="muted">「傷害保育」大於 0 的玩家會以紅字標示，可作為課堂討論素材。</span></div>
+      <div class="wrapT"><table id="tPlay"></table></div>
+    </div>
+  </div>
+
+  <div class="sec" id="sec-refl">
+    <div class="box">
+      <div class="row"><b>篩選</b><select id="fCls2" onchange="renderRefl()"></select></div>
+      <div id="reflList"></div>
+    </div>
+  </div>
+
+  <div class="sec" id="sec-code">
+    <div class="box">
+      <h2>學生網址</h2>
+      <div id="urlBox" class="muted"></div>
+      <div id="qr" style="margin-top:10px"></div>
+    </div>
+    <div class="box">
+      <h2>班級驗證碼</h2>
+      <p class="muted">學生用「班級＋座號＋驗證碼」登入。可設定到期日，或暫時停用。</p>
+      <div class="wrapT"><table id="tCode"></table></div>
+      <div class="row" style="margin-top:10px"><input id="nCls" placeholder="新增班級（例如 117）" style="width:170px"><button class="green" onclick="addClass()">新增</button></div>
+    </div>
+  </div>
+
+  <div class="sec" id="sec-guest">
+    <div class="box">
+      <h2>訪客驗證碼</h2>
+      <div class="row"><input id="gCode" style="width:140px;text-transform:uppercase"><label><input type="checkbox" id="gOn"> 開放訪客登入</label><button onclick="newGuestCode()" class="grey">產生新碼</button><button onclick="saveGuest()">儲存</button></div>
+      <p class="muted">換驗證碼後，舊驗證碼登入的訪客就接不回原本的存檔。若無特別要求，每週一會自動清除所有訪客資料。</p>
+    </div>
+    <div class="box">
+      <h2>訪客名單</h2>
+      <div class="row"><button class="grey" onclick="checkAll(true)">全選</button><button class="grey" onclick="checkAll(false)">全不選</button><button class="red" id="delBtn" onclick="delGuests(this)">刪除勾選的訪客</button></div>
+      <div class="wrapT"><table id="tGuest"></table></div>
+    </div>
+  </div>
+  <p class="muted" style="text-align:center;margin:20px">設計者 © Hugh.J</p>
+</div>
+
+<script>
+let PW = '', D = null;
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function call(fn, ...a) {
+  return new Promise((ok, no) => {
+    if (!window.google || !google.script || typeof google.script.run[fn] !== 'function') { no(new Error('這個功能需要更新 Code.gs 並重新部署')); return; }
+    google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a);
+  });
+}
+async function start() {
+  PW = $('pw').value.trim();
+  $('err').textContent = '讀取中……';
+  try { D = await call('teacherData', PW); $('login').style.display = 'none'; $('main').style.display = 'block'; render(); }
+  catch (e) { $('err').textContent = '錯誤：' + (e && e.message ? e.message : e); }
+}
+async function reload() { try { D = await call('teacherData', PW); render(); } catch (e) { alertBox(e); } }
+function alertBox(e) { $('hStat').textContent = '錯誤：' + (e && e.message ? e.message : e); }
+function tab(t) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec-' + t)); }
+function groupOf(p) { return p.kind === '學生' ? p.cls : '訪客'; }
+function render() {
+  $('hTitle').textContent = D.title + '・教師看板';
+  $('hStat').textContent = '玩家 ' + D.players.length + '・心得 ' + D.reflections.length + '・更新 ' + D.now;
+  const groups = ['全部'].concat(Array.from(new Set(D.players.map(groupOf).concat(D.reflections.map(groupOf)))));
+  ['fCls', 'fCls2'].forEach(id => { const v = $(id).value; $(id).innerHTML = groups.map(g => '<option' + (g === v ? ' selected' : '') + '>' + esc(g) + '</option>').join(''); });
+  renderPlay(); renderRefl(); renderCode(); renderGuest();
+}
+function renderPlay() {
+  const f = $('fCls').value || '全部';
+  const rows = D.players.filter(p => f === '全部' || groupOf(p) === f).sort((a, b) => (groupOf(a) + a.seat + a.nick).localeCompare(groupOf(b) + b.seat + b.nick));
+  let h = '<tr><th>班級</th><th>座號／訪客</th><th>月份</th><th>階段</th><th>天數</th><th>圖鑑</th><th>金錢</th><th>海洋健康</th><th>傷害保育</th><th>更新時間</th><th></th></tr>';
+  rows.forEach(p => {
+    h += '<tr><td>' + esc(groupOf(p)) + '</td><td>' + esc(p.kind === '學生' ? p.seat : p.nick) + '</td><td>' + esc(p.month) + ' 月</td><td>' + esc(p.status) + '</td><td>' + esc(p.days) + '</td><td>' + esc(p.dex) + ' / 13</td><td>' + esc(p.money) + '</td><td>' + esc(p.health) + '</td><td class="' + (Number(p.harm) > 0 ? 'bad' : '') + '">' + esc(p.harm) + '</td><td class="muted">' + esc(p.time) + '</td><td><button class="grey" onclick="resetP(this,\'' + esc(p.key) + '\')">清除存檔</button></td></tr>';
+  });
+  if (!rows.length) h += '<tr><td colspan="11" class="muted">還沒有玩家資料。</td></tr>';
+  $('tPlay').innerHTML = h;
+}
+function renderRefl() {
+  const f = $('fCls2').value || '全部';
+  const rows = D.reflections.filter(r => f === '全部' || groupOf(r) === f).slice().reverse();
+  $('reflList').innerHTML = rows.length ? rows.map(r => '<div class="refl"><b>' + esc(r.kind === '學生' ? r.cls + ' 班 ' + r.seat + ' 號' : '訪客 ' + r.nick) + '</b> <span class="muted">' + esc(r.time) + '</span>\n' + esc(r.text) + '</div>').join('') : '<p class="muted">還沒有心得。學生走完一年後，會在遊戲裡的圖書館寫下心得。</p>';
+}
+function renderCode() {
+  const u = D.url || '';
+  $('urlBox').innerHTML = u ? '學生：<b>' + esc(u) + '</b><br>教師看板：' + esc(u) + '?page=teacher' : '請先部署成網頁應用程式。';
+  $('qr').innerHTML = '';
+  if (u && window.QRCode) new QRCode($('qr'), { text: u, width: 160, height: 160 });
+  let h = '<tr><th>班級</th><th>驗證碼</th><th>到期日</th><th>啟用</th><th></th></tr>';
+  D.codes.forEach((c, i) => {
+    h += '<tr><td>' + esc(c.cls) + '</td><td><input id="cc' + i + '" value="' + esc(c.code) + '" style="width:110px;text-transform:uppercase"> <button class="grey" onclick="randInto(\'cc' + i + '\')">新碼</button></td><td><input type="date" id="ce' + i + '" value="' + esc(c.expiry) + '"></td><td><input type="checkbox" id="co' + i + '" ' + (c.on ? 'checked' : '') + '></td><td><button onclick="saveCode(' + i + ')">儲存</button> <button class="red" onclick="delCode(this,' + i + ')">刪除</button></td></tr>';
+  });
+  $('tCode').innerHTML = h;
+}
+function renderGuest() {
+  $('gCode').value = D.guestCode; $('gOn').checked = !!D.guestOn;
+  let h = '<tr><th></th><th>代號</th><th>訪客資料</th><th>密碼</th><th>驗證碼</th><th>建立</th><th>最後登入</th></tr>';
+  D.guests.forEach(g => { h += '<tr><td><input type="checkbox" class="gck" value="' + esc(g.id) + '"></td><td>' + esc(g.id) + '</td><td>' + esc(g.nick) + '</td><td>' + esc(g.pin) + '</td><td>' + esc(g.code) + '</td><td class="muted">' + esc(g.created) + '</td><td class="muted">' + esc(g.last) + '</td></tr>'; });
+  if (!D.guests.length) h += '<tr><td colspan="7" class="muted">目前沒有訪客。</td></tr>';
+  $('tGuest').innerHTML = h;
+}
+function twice(b, label, fn) {
+  if (!b.classList.contains('warn')) { b.classList.add('warn'); b._l = b.textContent; b.textContent = label; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('warn'); b.textContent = b._l; }, 3000); return; }
+  b.classList.remove('warn'); b.textContent = b._l; fn();
+}
+async function randInto(id) { try { $(id).value = await call('newCode', PW); } catch (e) { alertBox(e); } }
+async function saveCode(i) { const c = D.codes[i]; try { D = await call('setClassCode', PW, c.cls, $('cc' + i).value, $('ce' + i).value, $('co' + i).checked); render(); } catch (e) { alertBox(e); } }
+function delCode(b, i) { twice(b, '再按一次刪除', async () => { try { D = await call('removeClassCode', PW, D.codes[i].cls); render(); } catch (e) { alertBox(e); } }); }
+async function addClass() { const c = $('nCls').value.trim(); if (!c) return; try { D = await call('setClassCode', PW, c, '', '', true); $('nCls').value = ''; render(); } catch (e) { alertBox(e); } }
+async function newGuestCode() { try { $('gCode').value = await call('newCode', PW); } catch (e) { alertBox(e); } }
+async function saveGuest() { try { D = await call('setGuestCode', PW, $('gCode').value, $('gOn').checked); render(); } catch (e) { alertBox(e); } }
+function checkAll(v) { document.querySelectorAll('.gck').forEach(c => c.checked = v); }
+function delGuests(b) {
+  const ids = Array.from(document.querySelectorAll('.gck')).filter(c => c.checked).map(c => c.value);
+  if (!ids.length) return;
+  twice(b, '再按一次刪除 ' + ids.length + ' 位訪客', async () => { try { D = await call('deleteGuests', PW, ids); render(); } catch (e) { alertBox(e); } });
+}
+function resetP(b, key) { twice(b, '再按一次清除', async () => { try { D = await call('resetPlayer', PW, key); render(); } catch (e) { alertBox(e); } }); }
+</script>
+</body>
+</html>
