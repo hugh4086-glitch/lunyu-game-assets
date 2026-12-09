@@ -147,6 +147,8 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .tabs button{flex:1;padding:9px 0;background:transparent;color:var(--ink);font-weight:700;letter-spacing:2px}
 .tabs button.on{background:var(--ink);color:#f7f1e3}
 .gmail{font-size:13px;color:var(--ink2);margin-top:14px}
+.fnote{font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.5}
+.privacy{max-width:360px;margin:22px auto 0;font-size:12.5px;color:var(--ink2);line-height:1.6;text-align:left}
 .news{margin:14px auto 0;max-width:360px;text-align:left}
 .news>button{width:100%;background:#fffdf6;border:1.5px dashed var(--red);color:var(--red);border-radius:10px;padding:8px 12px;font:inherit;font-size:15px;cursor:pointer;text-align:left}
 .news ul{display:none;margin:8px 0 0;padding:10px 12px 10px 28px;background:#fffdf6;border-radius:10px;border:1px solid #e3d8c3;font-size:14px;line-height:1.7;color:var(--ink)}
@@ -273,8 +275,10 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
       <label>驗證碼</label><input id="gCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px">
       <div style="height:14px"></div>
       <label>訪客資料</label><input id="gNick" maxlength="30" autocomplete="off">
+      <div class="fnote">可填暱稱，不必寫真實姓名。</div>
       <div style="height:14px"></div>
       <label>個人密碼（4 位數字，第一次登入時自己設定）</label><input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+      <div class="fnote">密碼只用來辨識你的存檔，請不要使用你在其他地方用的密碼或生日。</div>
       <button class="btn red" id="guestBtn" onclick="doGuest()">進　入</button>
       <div class="err" id="guestErr"></div>
     </div>
@@ -284,7 +288,8 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     </ul></div>
     <div class="gmail" id="gmail"></div>
   </div>
-  <p class="muted" style="margin-top:40px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v30</span></p>
+  <p class="privacy">本遊戲只記錄登入資料與遊戲中的選擇，用於存檔、教學與討論，不作其他用途。若無特別要求，作者會於每週一刪除訪客資料。</p>
+  <p class="muted" style="margin-top:24px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v31</span></p>
 </div>
 
 <div class="screen" id="s-zones">
