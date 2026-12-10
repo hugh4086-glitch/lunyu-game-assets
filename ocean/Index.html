@@ -537,6 +537,7 @@ function portAct() {
 function goPort() {
   ensureForecast();
   refreshOffers();
+  if (G.cycle === 1 && !G.reflected && S.reflectDays > 0 && G.days >= S.reflectDays) G.diaryDue = true;
   if (G.health < 60 && !G.hpWarn && G.tutDone) { G.hpWarn = true; whenFree(async () => { const head = '<h3>研究員急急忙忙地跑來</h3>'; await questTalk('researcher', head); renderPort(); }); }
   if (G.health >= 70) G.hpWarn = false;
   if (G.inv.lure + G.inv.live < 1 && G.money < ITEMS.live.price) { G.inv.lure = 1; toast('老船長塞給你一個舊假餌：「先拿去用。」'); }
@@ -723,13 +724,13 @@ function buyUp(k) {
 }
 function readShelf(id) {
   const b = C.books.find(x => x.id === id); if (!b) return;
-  if (!G.books[id]) { G.books[id] = true; G.xpK += 3; String(b.reveal || '').split(',').map(x => x.trim()).filter(x => SP[x]).forEach(x => G.reveal[x] = true); saveNow(); }
+  if (!G.books[id]) { G.books[id] = true; G.xpK += 3; const rv = String(b.reveal || '').split(',').map(x => x.trim()).filter(x => SP[x]); rv.forEach(x => G.reveal[x] = true); saveNow(); toast('海識 +3' + (rv.length ? '，圖鑑多了筆記' : '')); openSchool(); }
   modal('<h3>' + esc(b.title) + '</h3>' + bookHtml(b).replace('<p><b>' + esc(b.title) + '</b></p>', '') + '<button class="btn" onclick="closeModal()">闔上書</button>');
 }
 function openSchool() {
   show('s-shore'); drawShore('library'); $('s-shore').querySelector('.topbar').style.display = '';
   const got = C.species.filter(s => G.dex[s.id] && s.lit);
-  $('shoreBody').innerHTML = '<div class="panel"><h3>海洋教室・書架</h3><p class="small">這些書都可以免費閱讀，不花時間。</p>' + C.books.map(b => '<button class="btn white" onclick="readShelf(\'' + b.id + '\')">' + esc(b.title) + '</button>').join('') + '</div><div class="panel"><h3>文學角落</h3><p class="small">收錄過的生物，牠們在文學裡的樣子都收在這裡。</p>' + (got.length ? got.map(s => '<div class="book"><p><b>' + esc(s.name) + '</b>　<span class="small muted">' + esc(s.litSrc) + '</span></p><p>' + esc(s.lit) + '</p>' + (s.quote ? '<p><b>「' + esc(s.quote) + '」</b></p>' : '') + '</div>').join('') : '<p class="muted">還沒有收錄任何生物。</p>') + '</div>';
+  $('shoreBody').innerHTML = '<div class="panel"><h3>海洋教室・書架</h3><p class="small">這些書都可以免費閱讀，不花時間。</p>' + C.books.map(b => '<button class="btn white" onclick="readShelf(\'' + b.id + '\')">' + esc(b.title) + (G.books[b.id] ? '<span class="sub">✔ 已讀</span>' : '') + '</button>').join('') + '</div><div class="panel"><h3>文學角落</h3><p class="small">收錄過的生物，牠們在文學裡的樣子都收在這裡。</p>' + (got.length ? got.map(s => '<div class="book"><p><b>' + esc(s.name) + '</b>　<span class="small muted">' + esc(s.litSrc) + '</span></p><p>' + esc(s.lit) + '</p>' + (s.quote ? '<p><b>「' + esc(s.quote) + '」</b></p>' : '') + '</div>').join('') : '<p class="muted">還沒有收錄任何生物。</p>') + '</div>';
 }
 function coastX(y) { return 150 + 45 * Math.sin(y / 310) + 22 * Math.sin(y / 97 + 1); }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -1536,8 +1537,8 @@ function buyN(k, n) {
 const REPAIR = 20;
 async function oddJob(b) {
   if (b) b.disabled = true;
-  G.money += 400; addLog('在魚市場打零工，賺 NT$400');
-  await modalAsk('<h3>打零工</h3><p>你幫魚販卸了一整天的貨，手臂痠痛，賺到 NT$400。</p><div class="bubble">魚販：「年輕人肯做，海不會虧待你。」</div>', [{ t: '回港口' }]);
+  G.money += 400; const fix = G.boat < 100; G.boat = clamp(G.boat + 15, 0, 100); addLog('在魚市場打零工，賺 NT$400' + (fix ? '，也抽空補了船' : ''));
+  await modalAsk('<h3>打零工</h3><p>你幫魚販卸了一整天的貨，手臂痠痛，賺到 NT$400。收工後，你也借了工具，自己把船補了補（船況 +15）。</p><div class="bubble">魚販：「年輕人肯做，海不會虧待你。」</div>', [{ t: '回港口' }]);
   endDay(); goPort();
 }
 function sellOne(i) {
@@ -1782,6 +1783,7 @@ function lineNeedAff(g) { return lineD(g).length * 20; }
 function lineWhy(g) {
   if (lineDone(g) || qActive(g)) return '';
   if (G.aff[g] != null && G.aff[g] < lineNeedAff(g)) return 'aff';
+  if (!lineOffer(g) && QLINE[g].some((st, i) => lineD(g).indexOf(i) < 0 && st.type === 'bow' && stepOk(st)) && G.aff.captain < 50) return 'aff';
   if (!lineOffer(g)) {
     const rest = QLINE[g].map((st, i) => [st, i]).filter(x => lineD(g).indexOf(x[1]) < 0);
     for (let k = 1; k <= 12; k++) { const m = (G.month - 1 + k) % 12 + 1; if (rest.some(x => stepOk(x[0], m))) return 'season:' + m; }
@@ -1792,7 +1794,7 @@ function lineWhy(g) {
 function lineOffer(g) {
   if (lineDone(g)) return null;
   if (G.aff[g] != null && G.aff[g] < lineNeedAff(g)) return null;
-  const idx = QLINE[g].map((st, i) => i).find(i => lineD(g).indexOf(i) < 0 && stepOk(QLINE[g][i]));
+  const idx = QLINE[g].map((st, i) => i).find(i => lineD(g).indexOf(i) < 0 && stepOk(QLINE[g][i]) && !(QLINE[g][i].type === 'bow' && G.aff.captain < 50));
   if (idx == null) return null;
   const st = QLINE[g][idx];
   let sp = st.sp || '';
@@ -2089,7 +2091,7 @@ function trackHtml() {
 function proofCard() {
   const d = new Date();
   const ds = d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
-  return '<div class="proof"><h4>討海人遊玩證明</h4><p class="small">玩家：' + esc(S.label) + '<br>日期：' + ds + '<br>已過天數：' + G.days + ' 天' + (G.reflected ? '（已完成一年並寫下心得）' : '') + '<br>圖鑑：' + dexCount() + ' / ' + C.species.length + '　海洋健康：' + Math.round(G.health) + '<br>成就：' + achList().filter(a => a[2] >= a[3]).length + ' / ' + achList().length + '<br>收錄：' + C.species.filter(s => G.dex[s.id]).map(s => esc(s.name)).join('、') + '</p><p class="muted" style="text-align:center">可截圖這張卡片作為遊玩證明　設計者 © Hugh.J</p></div>';
+  return '<div class="proof"><h4>討海人遊玩證明</h4><p class="small">玩家：' + esc(S.label) + '<br>日期：' + ds + '<br>已過天數：' + G.days + ' 天' + (G.reflected ? (G.yearEnd ? '（已完成一年並寫下心得）' : '（已寫下航海日記）') : '') + '<br>圖鑑：' + dexCount() + ' / ' + C.species.length + '　海洋健康：' + Math.round(G.health) + '<br>成就：' + achList().filter(a => a[2] >= a[3]).length + ' / ' + achList().length + '<br>收錄：' + C.species.filter(s => G.dex[s.id]).map(s => esc(s.name)).join('、') + '</p><p class="muted" style="text-align:center">可截圖這張卡片作為遊玩證明　設計者 © Hugh.J</p></div>';
 }
 function drawHist() {
   const cv = $('cvHist'); if (!cv) return;
@@ -2112,7 +2114,7 @@ function yearEndPrompt() {
   modalAsk('<h3>一年過去了</h3><p>從 ' + G.startMonth + ' 月出發，你在黑潮上走過了四季。</p><p>今晚回到家，把這一年寫進航海日記吧。寫完以後，會開啟「海洋日誌」：你可以選擇任何月份出海，補齊圖鑑。</p>', [{ t: '回家寫日記' }]).then(() => { reflectForm(); });
 }
 function keyEvents() {
-  const A = G.ach || {}, h0 = G.hist && G.hist.length ? G.hist[0] : 70, L = [];
+  const A = G.ach || {}, h0 = 70, L = [];
   L.push('你出海討生活了 ' + G.days + ' 天，圖鑑收錄 ' + dexCount() + ' / ' + C.species.length + ' 種');
   L.push('海洋健康：' + Math.round(h0) + ' → ' + Math.round(G.health));
   if (A.twin) L.push('你曾為一對鬼頭刀鬆開手中的線');

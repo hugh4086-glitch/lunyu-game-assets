@@ -44,7 +44,7 @@ th{background:#f3f6f9;position:sticky;top:0}
   <p class="muted">密碼在試算表「設定」分頁。</p>
 </div>
 <div id="main" style="display:none">
-  <header><h1 id="hTitle">教師看板</h1><span class="stat" id="hStat"></span><button class="grey" onclick="reload()">重新整理</button></header>
+  <header><h1 id="hTitle">教師看板</h1><span class="stat" id="hStat"></span><label class="stat" style="cursor:pointer"><input type="checkbox" id="anon" onchange="render()"> 隱藏姓名（投影用）</label><button class="grey" onclick="reload()">重新整理</button></header>
   <div class="tabs">
     <button class="on" data-t="play" onclick="tab('play')">學生進度</button>
     <button data-t="refl" onclick="tab('refl')">心得</button>
@@ -54,7 +54,7 @@ th{background:#f3f6f9;position:sticky;top:0}
 
   <div class="sec on" id="sec-play">
     <div class="box">
-      <div class="row"><b>篩選</b><select id="fCls" onchange="renderPlay()"></select><label><input type="checkbox" id="anon" onchange="render()"> 隱藏姓名／座號（投影用）</label><span class="muted">「傷害保育」大於 0 的玩家會以紅字標示，可作為課堂討論素材。</span></div>
+      <div class="row"><b>篩選</b><select id="fCls" onchange="renderPlay()"></select><span class="muted">「傷害保育」大於 0 的玩家會以紅字標示，可作為課堂討論素材。</span></div>
       <div id="classStat" class="row"></div>
       <div class="wrapT"><table id="tPlay"></table></div>
     </div>
@@ -62,7 +62,7 @@ th{background:#f3f6f9;position:sticky;top:0}
 
   <div class="sec" id="sec-refl">
     <div class="box">
-      <div class="row"><b>篩選</b><select id="fCls2" onchange="renderRefl()"></select><button class="green" onclick="exportRefl()">匯出心得</button><span class="muted">勾選「學生進度」頁的「隱藏姓名」時，這裡也會一起隱藏。</span></div>
+      <div class="row"><b>篩選</b><select id="fCls2" onchange="renderRefl()"></select><button class="green" onclick="exportRefl()">匯出心得</button><span class="muted">勾選上方的「隱藏姓名」，這裡也會一起隱藏。</span></div>
       <div id="exportBox" style="display:none"><p class="muted">已全選，可以直接複製（也可以按「下載 CSV」）。</p><textarea id="exportTxt" style="width:100%;height:180px"></textarea><div class="row"><button onclick="copyExport()">複製</button><button class="grey" onclick="downloadCsv()">下載 CSV</button><span id="copyMsg" class="muted"></span></div></div>
       <div id="reflList"></div>
     </div>
