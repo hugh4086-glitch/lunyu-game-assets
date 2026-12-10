@@ -1293,7 +1293,9 @@ async function endTrip(reason) {
   const got = T.landed.map(h => SP[h.id].name + ' ' + h.wt + ' 公斤');
   if (T.tut) notes.push('老船長拍拍你的肩膀：「這幾尾算是學費，我拿去賣了。」');
   const rev = T.logs.map(l => '<p class="' + l.c + '">' + l.t + '</p>').join('');
+  S.mood = 'reflect';
   await modalAsk('<h3>回到港口</h3><p>防波堤把洶湧的浪隔在港外。</p>' + notes.map(n => '<p class="' + (n.indexOf('老船長') === 0 ? '' : 'bad') + '">' + esc(n) + '</p>').join('') + '<p>今天的漁獲：' + (got.length ? esc(got.join('、')) : '沒有') + '</p><h3>今日回顧</h3><div class="log" style="max-height:200px">' + (rev || '<p>平靜的一天。</p>') + '</div>', [{ t: '回到港口' }]);
+  S.mood = null;
   endDay();
   const wasTut = T.tut; T = null; coach('');
   if (wasTut) { G.tutDone = true; saveNow(); }
@@ -1423,7 +1425,8 @@ const MUSIC = {
   port: { n: '漁港日常', where: '港口', hint: '在港口可以聽到' },
   calm: { n: '平靜的海', where: '出海（風平浪靜）', hint: '風平浪靜時出海可以聽到' },
   storm: { n: '季風大浪', where: '出海（大浪）', hint: '浪大的日子出海可以聽到' },
-  fight: { n: '拉扯', where: '和魚拉扯時', hint: '和大魚拉扯時可以聽到' }
+  fight: { n: '拉扯', where: '和魚拉扯時', hint: '和大魚拉扯時可以聽到' },
+  reflect: { n: '靠岸之後', where: '回港回顧、顯微鏡、航海日記', hint: '回港看今日回顧時可以聽到' }
 };
 function musicUrl(k) { return [HTTPS + 'cdn.jsdelivr.net', 'gh', 'hugh4086-glitch', 'lunyu-game-assets@main', 'ocean', 'music', k + '.mp3'].join('/'); }
 const MU = { on: true, cur: null, el: null, vol: .45 };
@@ -1433,6 +1436,8 @@ function musicWant() {
   const sc = (document.querySelector('.screen.on') || {}).id;
   if (sc === 's-login') return 'title';
   if (sc === 's-rec' && S.forceTrack) return S.forceTrack;
+  if (S.mood) return S.mood;
+  if (sc === 's-shore' && $('refl')) return 'reflect';
   if (sc === 's-sea' && T) return (T.fight || T.aim) ? 'fight' : (WX[T.wx].lv >= 3 ? 'storm' : 'calm');
   if (sc === 's-over') return null;
   return 'port';
@@ -1506,6 +1511,7 @@ function drawLarva(x, k, cx, cy, sc) {
   x.restore();
 }
 async function microscope(q) {
+  S.mood = 'reflect';
   const summer = [6, 7, 8, 9].includes(q.month || G.month);
   const others = ['mack', 'jack', 'eel', 'goby'];
   const list = [];
@@ -1529,6 +1535,7 @@ async function microscope(q) {
   const cnt = {}; list.forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const oth = Object.keys(cnt).filter(k => k !== 'anch').map(k => LARVAE[k].n + ' ' + cnt[k] + ' 隻').join('、');
   await modalAsk('<h3>調查結果</h3><p>你看的 ' + list.length + ' 隻魚苗裡，鯷魚苗有 ' + (cnt.anch || 0) + ' 隻；其他還有' + oth + '。你認對了 ' + ok + ' 隻。</p><div class="bubble">研究員：「漁業單位的調查說，吻仔魚主要是三種鯷魚的幼魚。可是你也看到了，別種魚的魚苗也會混在裡面一起被撈上來，這叫做混獲。牠們如果長大，就是鯖、鰺、鰻……」</div>' + (summer ? '<div class="bubble">「現在是夏天，正是許多魚苗長大的季節，所以混得特別多。很多縣市在夏天實施吻仔魚禁漁期，就是這個原因。」</div>' : '<div class="bubble">「到了夏天，許多魚苗正在長大，混在網裡的會更多。所以很多縣市在夏天實施吻仔魚禁漁期。」</div>') + '<p class="small muted">有人說吻仔魚是兩百多種魚苗，也有人說主要只是鯷魚苗。你覺得呢？可以把你的想法寫進航海日記。</p>', [{ t: '收下研究報酬' }]);
+  S.mood = null;
   return ok;
 }
 
