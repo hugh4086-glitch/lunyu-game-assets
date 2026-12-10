@@ -126,7 +126,10 @@ textarea{min-height:160px}
 .list{margin:0;padding-left:20px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:8px 16px;border-radius:12px;z-index:60;display:none;font-size:15px;max-width:90vw}
 .topbar{display:flex;gap:6px;justify-content:flex-end;margin:4px 0 8px}
-.topbar button{background:#fff;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}
+.topbar button{background:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:700}
+@media(max-width:699px){.topbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.topbar button{padding:10px 2px;font-size:16px;border-radius:12px}}
+body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-columns:1fr}
+.setRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3e3e3}.setRow .btn{width:auto;margin:0;padding:8px 16px;white-space:nowrap;flex:none}
 .topbar button.warn{background:var(--red);color:#fff}
 .proof{background:#fffbe9;border:3px double #000;border-radius:8px;padding:12px;margin-top:8px}
 .proof h4{margin:0 0 6px;text-align:center}
@@ -169,19 +172,17 @@ textarea{min-height:160px}
 </div>
 
 <div class="screen" id="s-port">
-  <div class="topbar"><button onclick="openTut()">說明</button><button onclick="openQuests()">任務 <span id="qCount"></span></button><button onclick="openBag()">背包</button><button onclick="openDex()">圖鑑 <span id="dexCount"></span></button><button onclick="showRec()">成就</button><button class="outBtn" onclick="logout(this)">登出</button></div>
+  <div class="topbar"><button onclick="openTut()">說明</button><button onclick="openQuests()">任務 <span id="qCount"></span></button><button onclick="openBag()">背包</button><button onclick="openDex()">圖鑑 <span id="dexCount"></span></button><button onclick="showRec()">成就</button><button onclick="openSettings()">設定</button><button class="outBtn" onclick="logout(this)">登出</button></div>
   <div class="stage"><canvas id="cvPort"></canvas>
-    <div class="hud"><span class="tag" id="pDate"></span><span class="tag" id="pWx"></span></div>
+    <div class="hud"><span class="tag" id="pDate"></span><span class="tag" id="pWx"></span><span class="tag">海洋健康 <b id="pHealthN"></b><div class="timeBar"><i id="pHealth" style="background:#3f9d5a"></i></div></span><span class="tag">船況 <b id="pBoatN"></b><div class="timeBar"><i id="pBoat" style="background:#5aa0d8"></i></div></span></div>
   </div>
   <div class="ctrl">
-    <button class="btn white" id="bL">◀</button>
+    <button class="btn white" id="bL">◀&#xFE0E;</button>
     <button class="btn act" id="bAct" onclick="portAct()">走近建築物或人</button>
-    <button class="btn white" id="bR">▶</button>
+    <button class="btn white" id="bR">▶&#xFE0E;</button>
   </div>
   <div class="panel">
     <div class="stats" id="pStats"></div>
-    <div class="barRow"><span>海洋健康</span><div class="bar"><i id="pHealth"></i></div><b id="pHealthN"></b></div>
-    <div class="barRow"><span>船況</span><div class="bar"><i id="pBoat"></i></div><b id="pBoatN"></b></div>
     <div id="pJournal" style="display:none"><label>海洋日誌：選擇要出海的月份</label><select id="jMonth" onchange="setJournalMonth(this.value)"></select></div>
   </div>
   <p class="mini">設計者 © Hugh.J</p>
@@ -495,17 +496,23 @@ function updatePort(dt) {
   let dir = 0;
   if (S.keys.left) dir -= 1;
   if (S.keys.right) dir += 1;
-  if (dir) { S.px = clamp(S.px + dir * 200 * dt, 30, PORT.W - 30); S.face = dir; S.walk = (S.walk || 0) + dt * 10; }
+  if (dir) S.walkTo = null;
+  if (!dir && S.walkTo != null) {
+    const d = S.walkTo - S.px;
+    if (Math.abs(d) < 5) { S.walkTo = null; S.walkAuto = true; } else { dir = d > 0 ? 1 : -1; S.keys.auto = true; }
+  } else S.keys.auto = false;
+  if (dir) { S.px = clamp(S.px + dir * 220 * dt, 30, PORT.W - 30); S.face = dir; S.walk = (S.walk || 0) + dt * 10; if (S.walkTo != null && (S.walkTo < 30 || S.walkTo > PORT.W - 30) && (S.px <= 30 || S.px >= PORT.W - 30)) S.walkTo = null; }
   const sp = nearSpot();
   const id = sp ? sp.id : '';
   if (S.lastSpot !== id) {
     S.lastSpot = id;
     const b = $('bAct');
-    b.textContent = sp ? sp.label : '走近建築物或人';
+    b.textContent = sp ? sp.label : (document.body.classList.contains('onehand') ? '點畫面走過去' : '走近建築物或人');
     b.className = 'btn act' + (sp ? ' green' : ' grey');
     if (sp && (sp.id === 'captain' || sp.id === 'sailor' || sp.id === 'monger' || sp.id === 'researcher')) S.npcSay = { who: sp.id, text: npcLine(sp.id) };
     else if (!sp) S.npcSay = null;
   }
+  if (S.walkAuto) { S.walkAuto = false; if (sp && S.tapSpot === sp.id && !$('mdl').classList.contains('on')) { S.tapSpot = null; portAct(); } }
 }
 function npcLine(who) {
   if (NPCX[who]) return pick(NPCX[who]);
@@ -1439,7 +1446,17 @@ function setupControls() {
   const jOff = () => { S.joy = null; };
   cv.addEventListener('pointerup', jOff); cv.addEventListener('pointercancel', jOff);
   const pc = $('cvPort');
-  pc.addEventListener('pointerdown', e => { const r = pc.getBoundingClientRect(); const left = e.clientX - r.left < r.width / 2; S.keys[left ? 'left' : 'right'] = true; S.portTouch = left ? 'left' : 'right'; });
+  pc.addEventListener('pointerdown', e => {
+    const r = pc.getBoundingClientRect();
+    if (document.body.classList.contains('onehand')) {
+      const wx = clamp((S.cam || 0) + e.clientX - r.left, 30, PORT.W - 30);
+      let best = null, bd = 60; PORT.spots.forEach(sp => { if (sp.id === 'school' && !(G && G.up && G.up.school)) return; const d = Math.abs(sp.x - wx); if (d < bd) { bd = d; best = sp; } });
+      S.walkTo = best ? best.x : wx; S.tapSpot = best ? best.id : null;
+      if (best && Math.abs(best.x - S.px) < 5) { S.walkTo = null; S.tapSpot = null; portAct(); }
+      return;
+    }
+    const left = e.clientX - r.left < r.width / 2; S.keys[left ? 'left' : 'right'] = true; S.portTouch = left ? 'left' : 'right';
+  });
   const pOff = () => { if (S.portTouch) { S.keys[S.portTouch] = false; S.portTouch = null; } };
   pc.addEventListener('pointerup', pOff); pc.addEventListener('pointercancel', pOff); pc.addEventListener('pointerleave', pOff);
   const map = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
@@ -1582,6 +1599,15 @@ function toggleMusic() {
   $('musicBtn').textContent = MU.on ? '♪' : '✕';
   $('musicBtn').title = MU.on ? '關閉音樂' : '開啟音樂';
   updateMusic();
+}
+function openSettings() {
+  const one = document.body.classList.contains('onehand');
+  modal('<h3>設定</h3><div class="setRow"><div><b>單手操作</b><div class="small muted">點港口畫面，人物就會走過去；點到人或建築會直接進入。</div></div><button class="btn ' + (one ? 'green' : 'grey') + '" onclick="setOneHand(' + (!one) + ')">' + (one ? '已開啟' : '已關閉') + '</button></div><div class="setRow"><div><b>背景音樂</b></div><button class="btn ' + (MU.on ? 'green' : 'grey') + '" onclick="toggleMusic();openSettings()">' + (MU.on ? '已開啟' : '已關閉') + '</button></div><button class="btn" onclick="closeModal()">關閉</button>');
+}
+function setOneHand(v) {
+  document.body.classList.toggle('onehand', !!v);
+  try { localStorage.setItem('oceanOneHand', v ? '1' : '0'); } catch (e) {}
+  S.lastSpot = '?'; openSettings();
 }
 function playTrack(k) { S.forceTrack = k; if (!MU.on) toggleMusic(); else updateMusic(); }
 
@@ -2142,7 +2168,7 @@ function drawPort(c, t) {
   const x = c.x, w = c.w, h = c.h;
   const wx = (G && G.fc) || 'calm', lvw = WX[wx].lv;
   const gY = Math.round(h * .74);
-  const cam = clamp(S.px - w / 2, 0, PORT.W - w);
+  const cam = clamp(S.px - w / 2, 0, PORT.W - w); S.cam = cam;
   x.fillStyle = skyGrad(x, wx, h * .5); x.fillRect(0, 0, w, h);
   if (wx === 'calm' || wx === 'cloudy') { const g = x.createRadialGradient(w * .8, 34, 4, w * .8, 34, 60); g.addColorStop(0, 'rgba(255,245,200,1)'); g.addColorStop(.25, 'rgba(255,236,160,.9)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(w * .8 - 60, 0, 120, 100); }
   drawClouds(x, w, h, t, wx, { calm: 2, cloudy: 4, rain: 5, monsoon: 4, coldfront: 6, typhoon: 7 }[wx]);
@@ -2198,7 +2224,7 @@ function drawPort(c, t) {
     const mk = G && G.qIdx != null ? questMark(n.id) : '';
     if (mk) { const by = top - 6 + Math.sin(t * 3) * 2; x.fillStyle = mk === 'done' ? '#3f9d5a' : '#f0b429'; oval(x, n.x, by, 10, 10); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText(mk === 'done' ? '✔' : '！', n.x, by + 5); }
   });
-  drawPersonSide(x, S.px, gY, { shirt: '#f0b429', pants: '#334e68', hat: '#f0b429' }, S.keys.left || S.keys.right ? S.walk : 0, S.face, 1.3);
+  drawPersonSide(x, S.px, gY, { shirt: '#f0b429', pants: '#334e68', hat: '#f0b429' }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
   const sp = nearSpot();
   if (sp && sp.id !== 'captain' && sp.id !== 'sailor') { x.fillStyle = '#ffd36b'; const ay = gY - 150 + Math.sin(t * 4) * 4; x.beginPath(); x.moveTo(sp.x - 8, ay); x.lineTo(sp.x + 8, ay); x.lineTo(sp.x, ay + 10); x.fill(); }
   if (S.npcSay && sp && sp.id === S.npcSay.who) {
@@ -2562,6 +2588,7 @@ function drawShore(kind) {
 /* ---------- 啟動 ---------- */
 (function init() {
   setupControls();
+  try { if (localStorage.getItem('oceanOneHand') === '1') document.body.classList.add('onehand'); } catch (e) {}
   const isField = el => el && /INPUT|TEXTAREA|SELECT/.test(el.tagName);
   document.addEventListener('focusin', e => { if (!isField(e.target)) return; document.body.classList.add('kb'); const el = e.target; [80, 350, 700].forEach(ms => setTimeout(() => { try { el.scrollIntoView({ block: 'center' }); } catch (x) {} }, ms)); });
   document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('kb'); }, 200));
