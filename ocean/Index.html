@@ -107,6 +107,9 @@ textarea{min-height:160px}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:6px 0}
 .months div{text-align:center;font-size:11px;border-radius:4px;padding:2px 0;background:#ddd}
 .months .m1{background:#9fd3ff}.months .m2{background:#3b8fd9;color:#fff}
+.months .now{outline:2px solid #f0b429;outline-offset:-1px;font-weight:900}
+.lg{display:inline-block;width:12px;height:10px;border-radius:3px;background:#ddd;vertical-align:middle;margin:0 3px 0 6px}.lg.m1{background:#9fd3ff}.lg.m2{background:#3b8fd9}
+.months div{font-size:10px!important}
 .light{display:inline-block;padding:0 6px;border-radius:6px;font-size:12px;font-weight:900}
 .light.g{background:#6cc47f}.light.y{background:#f3d36b}.light.r{background:#e07060}
 .mark{color:var(--red);font-weight:900}
@@ -567,14 +570,20 @@ async function chatNPC(who) {
   if (before < 50 && G.aff[who] >= 50) extra = '<div class="bubble">「下次出海，叫我一聲。」</div>';
   if (who === 'captain' && G.larvaDone && !G.larvaCap) { G.larvaCap = true; extra += '<p class="small">你跟老船長說起顯微鏡下的吻仔魚。他沉默了一下，說起一句很多討海人都聽過的話：</p><div class="bubble">「現在的魚仔，連談戀愛的機會都沒有！」<span class="src">——廖鴻基文章中轉述的老船長</span></div>'; }
   const tale = today ? nextTale(who) : null;
+  let say = null;
   if (tale) {
-    const rv = learnTale(tale);
-    extra += '<p class="small">' + (who === 'captain' ? '老船長從口袋掏出一本舊筆記，跟你說起海上的事：' : '水手滑開手機，給你看他存下來的資料：') + '</p>' + bookHtml(tale) + '<p class="small good">已收進背包。' + (rv.length ? '圖鑑裡留下了「' + rv.map(x => esc(SP[x].name)).join('、') + '」的筆記。' : '') + '</p>';
+    const ls = taleLines(tale), i = G.tl[tale.id] || 0;
+    say = ls[i] || '';
+    G.tl[tale.id] = i + 1; G.xpK += 2;
+    const rv = [];
+    C.species.forEach(sp => { const nm = sp.name.replace(/（.*）/, ''); if (nm.length > 1 && say.indexOf(nm) >= 0 && !G.reveal[sp.id]) { G.reveal[sp.id] = true; rv.push(sp.id); } });
+    if (i + 1 >= ls.length) learnTale(tale).forEach(x => { if (rv.indexOf(x) < 0) rv.push(x); });
+    extra += '<p class="small muted">（記在背包的「說過的話」裡' + (rv.length ? '；圖鑑留下了「' + rv.map(x => esc(SP[x].name.replace(/（.*）/, ''))).join('、') + '」的筆記' : '') + '）</p>';
   }
   if (today) addLog('和' + WHO[who] + '聊天');
   saveNow();
   const head = '<h3>' + WHO[who] + ' <span class="hearts">' + hearts(G.aff[who]) + '</span></h3>';
-  await modalAsk(head + '<div class="bubble">' + (l ? '「' + esc(l.text) + '」' + (l.src ? ' <span class="src">——' + esc(l.src) + '</span>' : '') : '……') + '</div>' + extra, [{ t: '好' }]);
+  await modalAsk(head + '<div class="bubble">' + (say ? '「' + esc(say) + '」' : (l ? '「' + esc(l.text) + '」' + (l.src ? ' <span class="src">——' + esc(l.src) + '</span>' : '') : '……')) + '</div>' + extra, [{ t: '好' }]);
   refreshOffers();
   await questTalk(who, head);
   renderPort();
@@ -788,6 +797,13 @@ function updateSea(dt) {
   T.spawnT -= dt;
   if (T.spawnT <= 0) { T.spawnT = .8; if (!T.tut) maintainSpawn(); }
   if (T.line && !T.line.ready && T.time - T.line.t > 35) { T.line.ready = true; seaLog('延繩放得夠久了，可以回去收了。', 'hl'); }
+  const dp = dist(b, SEA.port);
+  if (dp > 260) T.left = true;
+  if (T.left && dp < 110 && !tutOn()) {
+    T.left = false; T.pause = true; b.vx = b.vy = 0; S.joy = null;
+    choose([{ t: '進港', c: 'blue' }, { t: '再出去繞繞', c: 'grey' }], '<p>漁船回到了港口。</p>').then(c => { if (!T) return; hideOv(); if (c === 0) endTrip('back'); else T.pause = false; });
+    return;
+  }
   for (const e of T.ents) {
     if (e.cd > 0) continue;
     if (dist(b, e) < e.r + 20) { T.pause = true; b.vx = b.vy = 0; S.joy = null; encounterEnt(e); break; }
@@ -1605,7 +1621,10 @@ function tellList(who) {
   if (who === 'captain') C.books.forEach(b => { if (!known[b.id]) l.push([b.id, 85]); });
   return l;
 }
+function taleLines(b) { return String(b.body).split('\n').map(x => x.trim()).filter(x => x && x.indexOf('資料來源') !== 0); }
+function taleSrc(b) { return String(b.body).split('\n').map(x => x.trim()).find(x => x.indexOf('資料來源') === 0) || ''; }
 function nextTale(who) {
+  G.tl = G.tl || {};
   const x = tellList(who).find(t => !G.books[t[0]] && G.aff[who] >= t[1]);
   return x ? C.books.find(b => b.id === x[0]) : null;
 }
@@ -1614,7 +1633,7 @@ function bookHtml(b) {
   return '<div class="book"><p><b>' + esc(b.title) + '</b></p>' + String(b.body).split('\n').filter(Boolean).map(p => '<p' + (p.indexOf('資料來源') === 0 ? ' class="muted small"' : '') + '>' + esc(p) + '</p>').join('') + '</div>';
 }
 function learnTale(b) {
-  G.books[b.id] = true; G.xpK += 8;
+  G.books[b.id] = true; G.xpK += 4;
   const rv = String(b.reveal || '').split(',').map(x => x.trim()).filter(x => SP[x]);
   rv.forEach(x => G.reveal[x] = true);
   addLog('聽' + WHO[tellerOf(b.id)] + '說〈' + b.title + '〉');
@@ -1622,7 +1641,8 @@ function learnTale(b) {
 }
 function showTale(id) {
   const b = C.books.find(x => x.id === id); if (!b) return;
-  modal('<h3>' + WHO[tellerOf(id)] + '說過的話</h3>' + bookHtml(b) + '<button class="btn" onclick="closeModal()">關閉</button>');
+  const ls = taleLines(b), n = G.books[id] ? ls.length : ((G.tl || {})[id] || 0);
+  modal('<h3>' + WHO[tellerOf(id)] + '說過的話</h3><div class="book"><p><b>' + esc(b.title) + '</b></p>' + ls.slice(0, n).map(p => '<p>' + esc(p) + '</p>').join('') + (n < ls.length ? '<p class="muted small">（還沒說完，下次再找' + WHO[tellerOf(id)] + '聊聊）</p>' : '<p class="muted small">' + esc(taleSrc(b)) + '</p>') + '</div><button class="btn" onclick="closeModal()">關閉</button>');
 }
 
 /* ---------- 背包 ---------- */
@@ -1638,8 +1658,8 @@ function openBag() {
   }).join('');
   h += '<h3 style="margin-top:12px">漁具</h3><div class="stats">' + Object.keys(ITEMS).map(k => '<span class="chip">' + ITEMS[k].n + ' ' + (G.inv[k] || 0) + '</span>').join('') + '</div>';
   h += '<h3 style="margin-top:12px">老船長和水手說過的話</h3>';
-  const heard = C.books.filter(b => G.books[b.id]);
-  h += heard.length ? heard.map(b => '<button class="btn white" onclick="showTale(\'' + b.id + '\')">' + esc(b.title) + '<span class="sub">' + WHO[tellerOf(b.id)] + '</span></button>').join('') : '<p class="muted">還沒有聽過。多找他們聊天吧。</p>';
+  const heard = C.books.filter(b => G.books[b.id] || (G.tl || {})[b.id]);
+  h += heard.length ? heard.map(b => '<button class="btn white" onclick="showTale(\'' + b.id + '\')">' + esc(b.title) + '<span class="sub">' + WHO[tellerOf(b.id)] + (G.books[b.id] ? '' : '・還沒說完') + '</span></button>').join('') : '<p class="muted">還沒有聽過。多找他們聊天吧。</p>';
   $('bagBody').innerHTML = h;
   $('bagBody').querySelectorAll('canvas[data-sp]').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, false, 0); });
 }
@@ -1654,7 +1674,9 @@ function openDex() {
   }).join('');
   $('dexGrid').querySelectorAll('canvas').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, cv.dataset.lock === '1', 0); });
 }
-function seasonStrip(s) { return '<div class="months">' + s.seasonArr.map((v, i) => '<div class="m' + v + '">' + (i + 1) + '</div>').join('') + '</div>'; }
+function seasonStrip(s) {
+  return '<div class="small" style="margin-top:6px"><b>牠出現的月份</b>　<span class="lg m2"></span>盛產　<span class="lg m1"></span>偶爾有　<span class="lg"></span>很少見</div><div class="months">' + s.seasonArr.map((v, i) => '<div class="m' + v + (G && G.month === i + 1 ? ' now' : '') + '">' + (i + 1) + '月</div>').join('') + '</div>';
+}
 function openCard(id, intro, popup) {
   const s = SP[id], d = G.dex[id];
   if (!d) {
