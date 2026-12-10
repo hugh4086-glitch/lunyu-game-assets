@@ -255,6 +255,7 @@ function ri(a, b) { return Math.floor(rnd(a, b + 1)); }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function wpick(obj) { let t = 0; for (const k in obj) t += Math.max(0, obj[k]); let r = Math.random() * t; for (const k in obj) { r -= Math.max(0, obj[k]); if (r <= 0) return k; } return Object.keys(obj)[0]; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function easy() { return clamp((4 - lv(G.xpS)) / 3, 0, 1); }
 function lv(xp) { let n = 0; LV.forEach(t => { if (xp >= t) n++; }); return n; }
 function toast(t) { const x = $('toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(S.tt); S.tt = setTimeout(() => x.style.display = 'none', 2400); }
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); $(id).classList.add('on'); window.scrollTo(0, 0); animFor(id); }
@@ -743,9 +744,10 @@ function seaLog(t, cls) {
   const d = document.createElement('div');
   d.className = 'msg' + (cls ? ' ' + cls : ''); d.innerHTML = t;
   box.appendChild(d);
-  while (box.children.length > 3) box.removeChild(box.firstChild);
-  const life = 3200 + d.textContent.length * 70;
-  setTimeout(() => { d.classList.add('out'); setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 650); }, life);
+  while (box.children.length > 4) box.removeChild(box.firstChild);
+  const life = 5500 + d.textContent.length * 110;
+  const fade = () => { if (T && T.pause && !T.ended && d.parentNode) return setTimeout(fade, 1500); d.classList.add('out'); setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 650); };
+  setTimeout(fade, life);
 }
 function hideOv() { ['seaOverlay', 'fightUI', 'aimUI'].forEach(id => $(id).classList.remove('on')); }
 function choose(opts, html) {
@@ -821,7 +823,7 @@ async function fishMeet(s, e) {
     return;
   }
   if (m === 'hand') G.inv.live--;
-  const p = .1 + .6 * Math.min(1, s.methodW[m] || 0);
+  const p = .1 + .6 * Math.min(1, s.methodW[m] || 0) + .25 * easy();
   seaLog(m === 'troll' ? '你在船尾放出假餌，繞著那片水域拖行。' : '你把活餌掛上魚鉤，慢慢放下釣線。');
   if (!(T.tut === 1 && e.tut) && Math.random() > p) {
     seaLog('等了一會兒，牠沒有咬餌，游走了。');
@@ -875,9 +877,10 @@ function lost(s, why, m) {
 function fightRT(s, fi, o) {
   return new Promise(ok => {
     const sl = lv(G.xpS);
-    const max = 15 + s.stamina * 6 * (.6 + .6 * fi.f);
+    const ez = easy();
+    const max = (15 + s.stamina * 6 * (.6 + .6 * fi.f)) * (1 - .3 * ez);
     T.fight = {
-      s: s, fi: fi, sl: sl, pow: s.power * (.7 + .6 * fi.f), max: max, sta: max * (o.sta || 1), d: o.d || 50, t: 25,
+      s: s, fi: fi, sl: sl, pow: s.power * (.7 + .6 * fi.f) * (1 - .4 * ez), ez: ez, max: max, sta: max * (o.sta || 1), d: o.d || 50, t: 25,
       time: 0, mode: 'swim', mt: 1.5, tele: 0, slack: 0, see: T.crew.captain || lv(G.xpK) >= 4,
       twinChecked: false, paused: false, done: ok, method: o.method
     };
@@ -909,15 +912,15 @@ function fightStep(dt) {
   const act = F.tele > 0 ? 'swim' : F.mode;
   if (F.tele > 0) F.tele -= dt;
   const hold = !!S.holding, sl = F.sl, pow = F.pow;
-  if (hold) { F.d -= (11 + sl * 1.2 + (T.crew.sailor ? 3 : 0)) * dt; F.t += 22 * dt; F.sta -= (5 + sl * .5) * dt; }
+  if (hold) { F.d -= (11 + sl * 1.2 + (T.crew.sailor ? 3 : 0)) * dt; F.t += 22 * (1 - .4 * F.ez) * dt; F.sta -= (5 + sl * .5) * dt; }
   else { F.d += 6 * dt; F.t -= 35 * dt; }
   F.t -= 6 * dt;
   if (act === 'swim') { if (hold) F.t += pow * 2 * dt; else F.d += pow * .4 * dt; F.sta -= 1.5 * dt; }
-  if (act === 'rush') { if (hold) F.t += pow * 12 * dt; else { F.d += pow * 1.5 * dt; F.t += pow * 1.2 * dt; } F.sta -= 6 * dt; }
+  if (act === 'rush') { if (hold) F.t += pow * 12 * (1 - .3 * F.ez) * dt; else { F.d += pow * 1.5 * dt; F.t += pow * 1.2 * dt; } F.sta -= 6 * dt; }
   if (act === 'dive') { F.d += 4 * dt; if (hold) F.t += pow * 2 * dt; F.sta -= 2 * dt; }
   if (act === 'jump') { if ((F.t < 25 || F.t > 85) && Math.random() < 1.5 * dt) return endFight('jump'); F.sta -= 4 * dt; }
   if (act === 'rest') F.sta = Math.min(F.max, F.sta + 8 * dt);
-  if (F.t < 8) { F.slack += dt; if (F.slack > 1.5 && Math.random() < .5 * dt) return endFight('slack'); } else F.slack = 0;
+  if (F.t < 8) { F.slack += dt; if (F.slack > 1.5 + 1.5 * F.ez && Math.random() < .5 * dt) return endFight('slack'); } else F.slack = 0;
   F.t = Math.max(0, F.t); F.sta = Math.max(0, F.sta); F.d = Math.max(0, F.d);
   F.act = act;
   if (F.s.id === '03' && F.fi.sex === 'F' && !F.twinChecked && F.time > 4) {
@@ -927,7 +930,7 @@ function fightStep(dt) {
   if (F.d <= 0 && F.sta / F.max < .2) return endFight('win');
   if (F.t >= 100) return endFight(F.fi.wt > 60 && Math.random() < .4 ? 'hook' : 'snap');
   if (F.d >= 100) return endFight('out');
-  if (F.time >= 45) return endFight('time');
+  if (F.time >= 45 + 15 * F.ez) return endFight('time');
   const tb = $('fT'); tb.style.width = F.t + '%'; tb.style.background = F.t > 80 ? '#e74c3c' : (F.t > 55 ? '#e0b341' : (F.t < 10 ? '#8fb0c9' : '#3f9d5a'));
   $('fD').style.width = F.d + '%';
   const r = F.sta / F.max;
@@ -999,7 +1002,7 @@ async function harpoonRT(s) {
   seaLog('你踏上船頭的鏢台。' + esc(s.name.replace(/（.*）/, '')) + (fi.f > .7 ? '，好大一尾！' : '就在前方。'), 'hl');
   shout('captain', 'fish:' + s.id);
   if (T.crew.sailor) seaLog('水手當比魚仔，替你盯著魚的方向。');
-  const zone = clamp(.24 - .025 * lvw + sl * .015 + (T.crew.captain ? .05 : 0) + (T.crew.sailor ? .03 : 0), .08, .45);
+  const zone = clamp(.24 + .06 * easy() - .025 * lvw + sl * .015 + (T.crew.captain ? .05 : 0) + (T.crew.sailor ? .03 : 0), .08, .45);
   const core = zone * .35 + sl * .01;
   for (let shots = 3; shots > 0; shots--) {
     const r = await aimRT({ title: '鏢台隨著浪起伏。等船尖對準牠的背脊，按下出鏢！（還有 ' + shots + ' 次）', btn: '出鏢！', speed: 2.2 + .35 * lvw, zone: zone, core: core });
