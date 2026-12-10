@@ -105,6 +105,7 @@ function setup() {
     ]);
     Logger.log('教師密碼：' + pw);
   }
+  if (String(getSetting_('開放心得天數')) === '') set.appendRow(['開放心得天數', 0, '玩到第幾天就開放寫航海日記（0 = 走完一年才寫，例如填 12）']);
   const code = sheet_(SH.CODE);
   if (code.getLastRow() < 2) {
     code.getRange(2, 1, 2, 4).setValues([['113', randCode_(5), '', true], ['116', randCode_(5), '', true]]);
@@ -167,7 +168,8 @@ function loginResult_(u, a) {
     auth: a, key: u.key, label: u.label, kind: u.kind,
     state: row ? row['存檔資料'] : '',
     content: getContent(),
-    days: Number(getSetting_('每月天數')) || 3
+    days: Number(getSetting_('每月天數')) || 3,
+    reflectDays: Number(getSetting_('開放心得天數')) || 0
   };
 }
 
@@ -263,7 +265,7 @@ function teacherData(pw) {
   const players = readRows_(SH.SAVE).map(r => ({
     key: r['帳號'], kind: r['身分'], cls: String(r['班級'] || ''), seat: String(r['座號'] || ''), nick: r['訪客資料'],
     month: r['月份'], cycle: r['第幾輪'], days: r['已過天數'], dex: r['圖鑑'], money: r['金錢'], health: r['海洋健康'],
-    harm: r['傷害保育'], status: r['狀態'], time: fmt_(r['更新時間'])
+    harm: r['傷害保育'], status: r['狀態'], time: fmt_(r['更新時間']), st: statsOf_(r['存檔資料'])
   }));
   const refl = readRows_(SH.REFL).map(r => ({
     time: fmt_(r['時間']), key: r['帳號'], kind: r['身分'], cls: String(r['班級'] || ''), seat: String(r['座號'] || ''), nick: r['訪客資料'], text: r['心得']
@@ -276,6 +278,13 @@ function teacherData(pw) {
     title: getSetting_('遊戲名稱') || '討海人：黑潮圖鑑', now: now_(),
     url: (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })()
   };
+}
+
+function statsOf_(json) {
+  try {
+    const g = JSON.parse(json || '{}'), a = g.ach || {};
+    return { dexTotal: g.dexTotal || 0, twin: !!a.twin, rel: a.rel || 0, illegal: a.illegal || 0, ghost: a.ghost || 0, theft: a.theft || 0, bow: !!a.bow, harpoon: !!a.harpoon, quests: g.qDone || 0, reflected: !!g.reflected };
+  } catch (e) { return {}; }
 }
 
 function setClassCode(pw, cls, code, expiry, on) {

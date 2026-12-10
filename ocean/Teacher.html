@@ -22,7 +22,7 @@ button.warn{background:#000}
 .box h2{font-size:18px;margin:0 0 10px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{background:#f3f6f9;position:sticky;top:52px}
+th{background:#f3f6f9;position:sticky;top:0}
 .muted{color:var(--grey);font-size:13px}
 .bad{color:var(--red);font-weight:700}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;background:#e3ebf2;font-size:12px}
@@ -31,6 +31,7 @@ th{background:#f3f6f9;position:sticky;top:52px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .sec{display:none}.sec.on{display:block}
 .wrapT{overflow:auto}
+.chipT{display:inline-block;background:#e3ebf2;border-radius:10px;padding:4px 10px;font-size:14px}
 .stat{background:rgba(255,255,255,.12);padding:3px 10px;border-radius:8px;font-size:14px}
 </style>
 </head>
@@ -53,14 +54,16 @@ th{background:#f3f6f9;position:sticky;top:52px}
 
   <div class="sec on" id="sec-play">
     <div class="box">
-      <div class="row"><b>篩選</b><select id="fCls" onchange="renderPlay()"></select><span class="muted">「傷害保育」大於 0 的玩家會以紅字標示，可作為課堂討論素材。</span></div>
+      <div class="row"><b>篩選</b><select id="fCls" onchange="renderPlay()"></select><label><input type="checkbox" id="anon" onchange="render()"> 隱藏姓名／座號（投影用）</label><span class="muted">「傷害保育」大於 0 的玩家會以紅字標示，可作為課堂討論素材。</span></div>
+      <div id="classStat" class="row"></div>
       <div class="wrapT"><table id="tPlay"></table></div>
     </div>
   </div>
 
   <div class="sec" id="sec-refl">
     <div class="box">
-      <div class="row"><b>篩選</b><select id="fCls2" onchange="renderRefl()"></select></div>
+      <div class="row"><b>篩選</b><select id="fCls2" onchange="renderRefl()"></select><button class="green" onclick="exportRefl()">匯出心得</button><span class="muted">勾選「學生進度」頁的「隱藏姓名」時，這裡也會一起隱藏。</span></div>
+      <div id="exportBox" style="display:none"><p class="muted">已全選，可以直接複製（也可以按「下載 CSV」）。</p><textarea id="exportTxt" style="width:100%;height:180px"></textarea><div class="row"><button onclick="copyExport()">複製</button><button class="grey" onclick="downloadCsv()">下載 CSV</button><span id="copyMsg" class="muted"></span></div></div>
       <div id="reflList"></div>
     </div>
   </div>
@@ -121,12 +124,19 @@ function render() {
   ['fCls', 'fCls2'].forEach(id => { const v = $(id).value; $(id).innerHTML = groups.map(g => '<option' + (g === v ? ' selected' : '') + '>' + esc(g) + '</option>').join(''); });
   renderPlay(); renderRefl(); renderCode(); renderGuest();
 }
+function anon() { return $('anon') && $('anon').checked; }
+function who(p, i) { if (anon()) return '玩家 ' + (i + 1); return p.kind === '學生' ? p.seat : p.nick; }
+function whoR(r, i) { if (anon()) return '心得 ' + (i + 1); return r.kind === '學生' ? r.cls + ' 班 ' + r.seat + ' 號' : '訪客 ' + r.nick; }
 function renderPlay() {
   const f = $('fCls').value || '全部';
   const rows = D.players.filter(p => f === '全部' || groupOf(p) === f).sort((a, b) => (groupOf(a) + a.seat + a.nick).localeCompare(groupOf(b) + b.seat + b.nick));
+  const st = rows.map(p => p.st || {}), n = rows.length;
+  const avg = n ? Math.round(rows.reduce((a, p) => a + (Number(p.health) || 0), 0) / n) : 0;
+  const cnt = f => st.filter(f).length;
+  $('classStat').innerHTML = n ? ['人數 ' + n, '平均海洋健康 ' + avg, '為一對鬼頭刀鬆手 ' + cnt(x => x.twin) + ' 人', '偷留小魚 ' + cnt(x => x.illegal > 0) + ' 人', '留下幽靈漁具 ' + cnt(x => x.ghost > 0) + ' 人', '傷害保育 ' + rows.filter(p => Number(p.harm) > 0).length + ' 人', '放流總次數 ' + st.reduce((a, x) => a + (x.rel || 0), 0), '鏢到旗魚 ' + cnt(x => x.harpoon) + ' 人', '看過海豚乘浪 ' + cnt(x => x.bow) + ' 人', '寫完航海日記 ' + cnt(x => x.reflected) + ' 人'].map(t => '<span class="chipT">' + t + '</span>').join('') : '';
   let h = '<tr><th>班級</th><th>座號／訪客</th><th>月份</th><th>階段</th><th>天數</th><th>圖鑑</th><th>金錢</th><th>海洋健康</th><th>傷害保育</th><th>更新時間</th><th></th></tr>';
-  rows.forEach(p => {
-    h += '<tr><td>' + esc(groupOf(p)) + '</td><td>' + esc(p.kind === '學生' ? p.seat : p.nick) + '</td><td>' + esc(p.month) + ' 月</td><td>' + esc(p.status) + '</td><td>' + esc(p.days) + '</td><td>' + esc(p.dex) + ' / 13</td><td>' + esc(p.money) + '</td><td>' + esc(p.health) + '</td><td class="' + (Number(p.harm) > 0 ? 'bad' : '') + '">' + esc(p.harm) + '</td><td class="muted">' + esc(p.time) + '</td><td><button class="grey" onclick="resetP(this,\'' + esc(p.key) + '\')">清除存檔</button></td></tr>';
+  rows.forEach((p, i) => {
+    h += '<tr><td>' + esc(groupOf(p)) + '</td><td>' + esc(who(p, i)) + '</td><td>' + esc(p.month) + ' 月</td><td>' + esc(p.status) + '</td><td>' + esc(p.days) + '</td><td>' + esc(p.dex) + ' / ' + esc((p.st && p.st.dexTotal) || 14) + '</td><td>' + esc(p.money) + '</td><td>' + esc(p.health) + '</td><td class="' + (Number(p.harm) > 0 ? 'bad' : '') + '">' + esc(p.harm) + '</td><td class="muted">' + esc(p.time) + '</td><td><button class="grey" onclick="resetP(this,\'' + esc(p.key) + '\')">清除存檔</button></td></tr>';
   });
   if (!rows.length) h += '<tr><td colspan="11" class="muted">還沒有玩家資料。</td></tr>';
   $('tPlay').innerHTML = h;
@@ -134,7 +144,20 @@ function renderPlay() {
 function renderRefl() {
   const f = $('fCls2').value || '全部';
   const rows = D.reflections.filter(r => f === '全部' || groupOf(r) === f).slice().reverse();
-  $('reflList').innerHTML = rows.length ? rows.map(r => '<div class="refl"><b>' + esc(r.kind === '學生' ? r.cls + ' 班 ' + r.seat + ' 號' : '訪客 ' + r.nick) + '</b> <span class="muted">' + esc(r.time) + '</span>\n' + esc(r.text) + '</div>').join('') : '<p class="muted">還沒有心得。學生走完一年後，會在遊戲裡的圖書館寫下心得。</p>';
+  $('reflList').innerHTML = rows.length ? rows.map((r, i) => '<div class="refl"><b>' + esc(whoR(r, i)) + '</b> <span class="muted">' + esc(r.time) + '</span>\n' + esc(r.text) + '</div>').join('') : '<p class="muted">還沒有心得。學生走完一年後，會在遊戲裡回家寫下航海日記。</p>';
+}
+function reflRows() { const f = $('fCls2').value || '全部'; return D.reflections.filter(r => f === '全部' || groupOf(r) === f).slice().reverse(); }
+function exportRefl() {
+  const rows = reflRows();
+  $('exportTxt').value = rows.map((r, i) => whoR(r, i) + '（' + r.time + '）\n' + r.text).join('\n\n');
+  $('exportBox').style.display = 'block'; $('exportTxt').focus(); $('exportTxt').select();
+}
+function copyExport() { const t = $('exportTxt'); t.focus(); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} $('copyMsg').textContent = ok ? '已複製' : '請長按或按 Ctrl+C 複製'; }
+function downloadCsv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = reflRows();
+  const csv = '\ufeff' + ['班級／身分,座號／訪客,時間,心得'].concat(rows.map((r, i) => anon() ? [q(groupOf(r)), q('心得 ' + (i + 1)), q(r.time), q(r.text)].join(',') : [q(r.kind === '學生' ? r.cls : '訪客'), q(r.kind === '學生' ? r.seat : r.nick), q(r.time), q(r.text)].join(','))).join('\n');
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '討海人心得.csv'; document.body.appendChild(a); a.click(); a.remove(); $('copyMsg').textContent = '已下載（如果沒有反應，請改用「複製」）'; } catch (e) { $('copyMsg').textContent = '這個瀏覽器不能下載，請改用「複製」'; }
 }
 function renderCode() {
   const u = D.url || '';
