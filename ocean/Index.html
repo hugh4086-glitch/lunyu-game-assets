@@ -82,9 +82,10 @@ textarea{min-height:160px}
 .msg{background:rgba(8,24,40,.84);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.45;border-left:4px solid #8fb0c9;animation:msgIn .25s ease-out;transition:opacity .6s,transform .6s;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .msg.hl{border-left-color:#ffd36b}.msg.good{border-left-color:#6cc47f}.msg.bad{border-left-color:#ff7a68}
 .msg.out{opacity:0;transform:translateY(-6px)}
-.msgs.side{left:auto;right:6px;top:140px;width:42%;max-width:220px;gap:3px}
-.msgs.side .msg{font-size:12px;padding:4px 7px;background:rgba(8,24,40,.6)}
-.msgs.side .msg:nth-last-child(n+3){display:none}
+.msgs.side{display:none}
+.fmsg{font-size:13px;color:#cfe3f1;min-height:1.4em;margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmsg .muted{color:#8fb0c9}
+@media (min-width:700px){.overlay{left:auto;right:12px;width:420px}}
 .msg .muted{color:#a9c3d6}
 @keyframes msgIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .cardHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -180,6 +181,7 @@ textarea{min-height:160px}
     <div class="coach" id="seaCoach"></div>
     <div class="overlay" id="seaOverlay"></div>
     <div class="overlay fightUI" id="fightUI">
+      <div class="fmsg" id="fMsg"></div>
       <div class="barRow"><span>魚線張力</span><div class="bar"><i id="fT"></i></div></div>
       <div class="barRow"><span>距離</span><div class="bar"><i id="fD" style="background:#5aa9e6"></i></div></div>
       <div class="barRow"><span>魚的狀態</span><b id="fS"></b></div>
@@ -188,6 +190,7 @@ textarea{min-height:160px}
       <button class="btn green" id="gaffBtn" style="display:none">起魚！</button>
     </div>
     <div class="overlay" id="aimUI">
+      <div class="fmsg" id="aMsg"></div>
       <p id="aimTitle"></p>
       <div class="aimBar"><div class="zone" id="aimZone"></div><div class="core" id="aimCore"></div><div class="mk" id="aimMk"></div></div>
       <button class="btn green" id="aimBtn">出鏢！</button>
@@ -437,7 +440,7 @@ function animFor(id) {
     const t = ts / 1000;
     if (id === 's-login') { const c = fit($('cvLogin'), 210); drawLoginScene(c, t); }
     else if (id === 's-port') { updatePort(dt); const c = fit($('cvPort'), viewH(.42, 330, 230)); drawPort(c, t); }
-    else if (id === 's-sea' && T) { updateSea(dt); const c = fit($('cvSea'), viewH(.56, 560, 300)); drawSea(c, t); }
+    else if (id === 's-sea' && T) { updateSea(dt); const c = fit($('cvSea'), viewH(window.innerWidth >= 700 ? .72 : .56, 720, 300)); drawSea(c, t); }
     else return;
     S.raf = requestAnimationFrame(loop);
   };
@@ -754,6 +757,7 @@ function updateSea(dt) {
 }
 function seaLog(t, cls) {
   if (T) T.logs.push({ t: t, c: cls || '' });
+  if (T && (T.fight || T.aim)) { $('fMsg').innerHTML = t; $('aMsg').innerHTML = t; }
   const box = $('seaMsgs'); if (!box) return;
   const d = document.createElement('div');
   d.className = 'msg' + (cls ? ' ' + cls : ''); d.innerHTML = t;
@@ -899,6 +903,7 @@ function fightRT(s, fi, o) {
       twinChecked: false, paused: false, done: ok, method: o.method
     };
     S.holding = false;
+    $('fMsg').innerHTML = '';
     $('gaffBtn').style.display = 'none';
     $('fightUI').classList.add('on');
   });
@@ -988,6 +993,7 @@ async function twinEvent(F) {
 /* 時機條（出鏢、撈網） */
 function aimRT(o) {
   return new Promise(ok => {
+    $('aMsg').innerHTML = '';
     T.aim = { t: rnd(0, 6), speed: o.speed, zone: o.zone, core: o.core, done: ok, pos: .5 };
     $('aimTitle').innerHTML = o.title;
     $('aimBtn').textContent = o.btn;
@@ -1666,7 +1672,8 @@ function drawLoginScene(c, t) {
 /* 海上（俯視） */
 function drawSea(c, t) {
   const x = c.x, w = c.w, h = c.h, b = T.boat, lvw = WX[T.wx].lv;
-  const cx = clamp(b.x - w / 2, 0, SEA.W - w), cy = clamp(b.y - h / 2, 0, SEA.H - h);
+  S.camK = (S.camK == null ? .5 : S.camK) + (((T.fight || T.aim || T.pause) ? .26 : .5) - (S.camK == null ? .5 : S.camK)) * .08;
+  const cx = clamp(b.x - w / 2, 0, SEA.W - w), cy = clamp(b.y - h * S.camK, 0, SEA.H - h);
   const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#13608f'); g.addColorStop(1, '#0d4a78');
   x.fillStyle = g; x.fillRect(0, 0, w, h);
   if (750 - cx < w) { x.fillStyle = 'rgba(8,24,80,.22)'; x.fillRect(Math.max(0, 750 - cx), 0, w, h); }
