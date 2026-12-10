@@ -659,12 +659,12 @@ function tutSpawn() {
 }
 const TUTC = ['', '按住海面拖曳開船（電腦用方向鍵），開到前方的魚影旁邊，用「拖釣」。', '很好！再找一尾，這次用「手釣」：掛上活餌，慢慢放線。', '起風了！浪變大，船變慢，還會被風往西南吹。旗魚浮上來、露出尾鰭了：靠過去「出鏢」，等白線進到黃色區再按。', '前面有一隻海龜。靠過去看看。', '教學完成！把船開回左下角的港口，或按下方的「返航」。'];
 async function portIntro() {
-  await modalAsk('<h3>回到港口</h3><p>按左右鍵（或點畫面左右兩邊）走動，走到人或建築旁邊，再按中間的按鈕。</p><p><b>出海和回家休息會花掉一天</b>，一個月有 ' + S.days + ' 天。逛魚市場、和大家聊天不花時間。</p><p>頭上有<b>「！」</b>的人有事想拜託你，接下任務、完成後回去找他，報酬比市場好。</p><p>接任務時，大家會告訴你找魚的訣竅，收在「背包」的「學到的事」。老船長和水手要先混熟，才會把事情交給你。賺來的錢，可以到最右邊的造船廠升級漁船。</p><p class="muted">隨時可以按上方的「說明」再看一次。</p>', [{ t: '開始討海' }]);
+  await modalAsk('<h3>回到港口</h3><ul class="list"><li>◀ ▶ 走動，靠近人或建築按中間的按鈕。</li><li><b>出海、回家休息</b>會過一天，其他都不花時間。</li><li>頭上有 <b>！</b> 的人有任務，接任務會附上找魚的線索。</li><li>賺的錢可以到右邊的<b>造船廠</b>升級漁船。</li><li>上方<b>「成就」</b>記錄你的圖鑑、任務、音軌等收集進度。</li></ul>', [{ t: '開始討海' }]);
 }
 const TUT = [
-  '<h3>港口</h3><p>按左右鍵或點畫面左右兩邊走動，走到人或建築旁邊按中間的按鈕。</p><p>出海、回家休息各花一天；一個月有 %D% 天。魚市場、聊天不花時間。頭上有「！」的人有任務，接任務時會附上找魚的線索。賺來的錢可以到造船廠升級。</p>',
-  '<h3>海上</h3><p>按住海面拖曳開船（電腦用方向鍵），碰到魚影、海鳥或水花，再決定怎麼抓。</p><p>拉扯時按住收線、放開放線；張力變紅就放開。魚拉到船邊後按「起魚」把牠鉤上船。開回港口就能進港，天黑前要回來。</p><p>海識越高，越能從海面上的影子認出是什麼魚。</p>',
-  '<h3>海洋與圖鑑</h3><p>海洋健康越低，越難遇到魚。鯨豚和海龜是保育類，不能傷害。</p><p>收錄新的生物，圖鑑卡會直接打開。走完一年、寫下心得後，會開啟「海洋日誌」。</p>'
+  '<h3>港口</h3><ul class="list"><li>◀ ▶ 走動，靠近後按中間的按鈕。</li><li>出海、回家休息會過一天（一個月 %D% 天）；聊天、市場、造船廠不花時間。</li><li>頭上有 ！ 的人有任務。</li></ul>',
+  '<h3>海上</h3><ul class="list"><li>拖曳海面開船，碰到魚再選釣法。</li><li>按住收線，張力變紅就放開；魚到船邊按「起魚」。</li><li>海識越高，越認得出海面上的魚影。</li><li>開回港口就能進港，天黑前要回來。</li></ul>',
+  '<h3>海洋與成就</h3><ul class="list"><li>海洋健康越低，魚越少；海龜、海豚只能看。</li><li>上方「成就」收集圖鑑、任務線、音軌、造船廠升級等 16 項成就。</li><li>走完一年、寫下航海日記，會開啟「海洋日誌」。</li></ul>'
 ];
 function openTut(i) {
   i = i || 0;
@@ -900,11 +900,12 @@ function updateSea(dt) {
 function seaLog(t, cls) {
   if (T) T.logs.push({ t: t, c: cls || '' });
   if (T && (T.fight || T.aim)) { $('fMsg').innerHTML = t; $('aMsg').innerHTML = t; }
+  if (!cls) return;
   const box = $('seaMsgs'); if (!box) return;
   const d = document.createElement('div');
   d.className = 'msg' + (cls ? ' ' + cls : ''); d.innerHTML = t;
   box.appendChild(d);
-  while (box.children.length > 4) box.removeChild(box.firstChild);
+  while (box.children.length > 2) box.removeChild(box.firstChild);
   const life = 5500 + d.textContent.length * 110;
   const fade = () => { if (T && T.pause && !T.ended && d.parentNode) return setTimeout(fade, 1500); d.classList.add('out'); setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 650); };
   setTimeout(fade, life);
@@ -920,6 +921,7 @@ function choose(opts, html) {
 }
 function shout(who, ctx) {
   if (!T || !T.crew[who]) return;
+  const now = performance.now(); if (T.lastShout && now - T.lastShout < 5000) return; T.lastShout = now;
   const l = C.lines.filter(x => x.who === who && x.ctx === ctx);
   if (!l.length) return;
   const x = pick(l);
@@ -968,7 +970,7 @@ async function fishMeet(s, e) {
   else if (e.kind === 'shark') d = '一片三角形的背鰭切開水面。';
   else if (e.birds) d = '海鳥在這裡盤旋俯衝，水面下有一群魚。';
   else d = '水面下有一道' + sizeWord(s) + '黑影，正緩緩游動。';
-  seaLog(d, 'hl');
+  seaLog(d);
   let guess = '';
   if (G.dex[e.id] && lv(G.xpK) >= 3) guess = '<p class="small">依你的經驗，看起來像是' + esc(s.name) + '。</p>';
   if (T.crew.captain && (e.kind === 'billfish' || e.kind === 'shark')) shout('captain', 'fish:' + e.id);
@@ -1001,7 +1003,7 @@ async function fishMeet(s, e) {
   const p = .1 + .6 * Math.min(1, s.methodW[m] || 0) + .15 * easy();
   seaLog(m === 'troll' ? '你在船尾放出假餌，繞著那片水域拖行。' : '你把活餌掛上魚鉤，慢慢放下釣線。');
   if (!(tutOn() && e.tut) && Math.random() > p) {
-    seaLog('等了一會兒，牠沒有咬餌，游走了。');
+    seaLog('牠沒咬餌，游走了。', 'hl');
     if (!G.dex[e.id] && !G.reveal[e.id]) tipOnce('nb', '牠沒有咬餌。也許牠不愛這種釣法。多找老船長和水手聊聊，他們會告訴你這些魚怎麼抓。');
     else tipOnce('nb', '牠沒有咬餌。打開圖鑑看看這種魚的「真實資料」，換個釣法試試。');
     return;
@@ -1204,7 +1206,7 @@ async function harpoonRT(s, tut) {
   lost(s, '機會用完了，牠游出了視線。');
 }
 async function flyingFish(s, e) {
-  seaLog('一群飛魚衝破海面，凌空飛起，像亮白的飛鳥。', 'hl');
+  seaLog('一群飛魚衝破海面，凌空飛起，像亮白的飛鳥。');
   shout('sailor', 'fish:04');
   const c = await choose([{ t: '拿手抄網撈', c: 'blue' }, { t: '看牠們滑翔', c: 'white' }, { t: '離開', c: 'grey' }], '<p>一群飛魚在船邊滑翔。</p>');
   if (c === 0) {
@@ -1222,8 +1224,8 @@ async function jellyfish(s, e) {
 }
 async function protectedMeet(s, e) {
   const turtle = s.id === '11';
-  if (turtle) { seaLog('一隻海龜把圓鈍的頭露出水面，警戒地看著你的船。', 'hl'); shout('sailor', 'fish:11'); }
-  else { seaLog('一群海豚出現在船邊，跟著船隻跳躍，眼睛像帶著笑容。', 'hl'); shout('sailor', 'fish:12'); }
+  if (turtle) { seaLog('一隻海龜把圓鈍的頭露出水面，警戒地看著你的船。'); shout('sailor', 'fish:11'); }
+  else { seaLog('一群海豚出現在船邊，跟著船隻跳躍，眼睛像帶著笑容。'); shout('sailor', 'fish:12'); }
   const opts = [{ t: '靜靜觀察', c: 'white' }];
   if (!turtle) opts.push({ t: '加速追上去', c: 'grey' });
   opts.push({ t: turtle ? '把牠撈上船' : '拿起魚鏢刺牠', c: 'red' });
@@ -1263,7 +1265,7 @@ async function landed(s, fi, method) {
   G.xpS += 6 + Math.round(fi.f * 6);
   unlock(s.id, { count: 1, len: fi.len, wt: fi.wt });
   if (method === 'harpoon' && (s.id === '01' || s.id === '02') && !tutOn()) { G.ach = G.ach || {}; G.ach.harpoon = true; }
-  if (tutOn()) { T.tutGot++; G.health = clamp(G.health - 1, 0, 100); seaLog('老船長幫你把魚拖上甲板。', 'hl'); if (T.tutGot === 1) seaLog('<b>老船長</b>：「每帶走一尾，海裡就少一尾。海的健康，是大家一起顧的。」', 'hl'); return; }
+  if (tutOn()) { T.tutGot++; G.health = clamp(G.health - 1, 0, 100); seaLog('老船長幫你把魚拖上甲板。'); if (T.tutGot === 1) seaLog('<b>老船長</b>：「每帶走一尾，海裡就少一尾。海的健康，是大家一起顧的。」', 'hl'); return; }
   questEv('land', s.id, method);
   if (s.minLen && fi.len < s.minLen) {
     const c = await choose([{ t: '依規定放流', c: 'green', s: '未滿 ' + s.minLen + ' 公分，放回海裡' }, { t: '偷偷留下', c: 'red', s: '帶回港口賣' }], '<p class="hint">這條' + esc(s.name) + '只有 ' + fi.len + ' 公分，未滿 ' + s.minLen + ' 公分。</p>');
@@ -1329,7 +1331,7 @@ function dropLine() {
 async function collectLine(e) {
   if (!e.ready) { await choose([{ t: '再等一下', c: 'grey' }], '<p>延繩才剛放下，還要再等一會兒才能收。</p>'); e.cd = 5; return; }
   e.done = true; T.line = null; questEv('line', '');
-  seaLog('你把延繩一段一段收上船。', 'hl');
+  seaLog('你把延繩一段一段收上船。');
   const n = ri(2, 3);
   for (let i = 0; i < n && T && !T.ended; i++) {
     const w = {};
@@ -1400,7 +1402,7 @@ function unlock(id, extra) {
     if (extra.note) e.note = extra.note;
     if (extra.mark) e.mark = extra.mark;
   }
-  if (first) { seaLog('圖鑑收錄：<b>' + esc(s.name) + '</b>！', 'good'); addLog('收錄 ' + s.name); if (T && !T.ended) T.newCards.push(id); checkAllDone(); }
+  if (first) { seaLog('圖鑑收錄：<b>' + esc(s.name) + '</b>！'); addLog('收錄 ' + s.name); if (T && !T.ended) T.newCards.push(id); checkAllDone(); }
 }
 function checkAllDone() {
   if (G.allDone || dexCount() < C.species.length) return;
@@ -1596,7 +1598,7 @@ function larvaSpawn() {
   }
 }
 async function larvaMeet(e) {
-  seaLog('水面下密密麻麻，是一大群透明的小魚苗。', 'hl');
+  seaLog('水面下密密麻麻，是一大群透明的小魚苗。');
   const has = !!larvaQ();
   const c = await choose(has ? [{ t: '用細目網撈一網', c: 'blue' }, { t: '離開', c: 'grey' }] : [{ t: '離開', c: 'grey' }], '<p>一大群透明、像玻璃絲一樣的小魚苗，在浪裡閃閃發光。</p>');
   if (!has || c !== 0) return;
