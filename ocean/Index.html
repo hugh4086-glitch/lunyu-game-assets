@@ -82,6 +82,9 @@ textarea{min-height:160px}
 .msg{background:rgba(8,24,40,.84);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.45;border-left:4px solid #8fb0c9;animation:msgIn .25s ease-out;transition:opacity .6s,transform .6s;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .msg.hl{border-left-color:#ffd36b}.msg.good{border-left-color:#6cc47f}.msg.bad{border-left-color:#ff7a68}
 .msg.out{opacity:0;transform:translateY(-6px)}
+.msgs.side{left:auto;right:6px;top:140px;width:42%;max-width:220px;gap:3px}
+.msgs.side .msg{font-size:12px;padding:4px 7px;background:rgba(8,24,40,.6)}
+.msgs.side .msg:nth-last-child(n+3){display:none}
 .msg .muted{color:#a9c3d6}
 @keyframes msgIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .cardHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -693,6 +696,7 @@ function seaInput() {
   return { x: x, y: y };
 }
 function updateSea(dt) {
+  const side = !!(T.fight || T.aim); if (S.msgSide !== side) { S.msgSide = side; $('seaMsgs').classList.toggle('side', side); }
   const cv = T.pause ? 'hidden' : 'visible'; if (S.coachV !== cv) { S.coachV = cv; $('seaCoach').style.visibility = cv; }
   const b = T.boat, lvw = WX[T.wx].lv;
   T.ents.forEach(e => { e.age += dt; });
@@ -901,7 +905,7 @@ function fightRT(s, fi, o) {
 }
 function fishModeW(F) {
   const r = F.sta / F.max, s = F.s;
-  return { swim: 3, rush: s.power * .35 + .5, dive: 1.5, jump: ['01', '02', '03'].includes(s.id) ? 2 : .4, rest: r < .4 ? 3 : .6 };
+  return { swim: 3, rush: s.power * .35 + .5, dive: 1.5, jump: (['01', '02', '03'].includes(s.id) ? 2 : .4) * (r < .3 ? .3 : 1), rest: r < .4 ? 3 : .6 };
 }
 function endFight(res) {
   const F = T.fight; if (!F) return;
@@ -928,9 +932,9 @@ function fightStep(dt) {
   if (act === 'swim') { if (hold) F.t += pow * 2 * dt; else F.d += pow * .4 * dt; F.sta -= 1.5 * dt; }
   if (act === 'rush') { if (hold) F.t += pow * 12 * (1 - .3 * F.ez) * dt; else { F.d += pow * 1.5 * dt; F.t += pow * 1.2 * dt; } F.sta -= 6 * dt; }
   if (act === 'dive') { F.d += 4 * dt; if (hold) F.t += pow * 2 * dt; F.sta -= 2 * dt; }
-  if (act === 'jump') { if ((F.t < 25 || F.t > 85) && Math.random() < 1.5 * dt) return endFight('jump'); F.sta -= 4 * dt; }
+  if (act === 'jump') { if ((F.t < 20 || F.t > 88) && Math.random() < (.6 - .3 * F.ez) * dt) return endFight('jump'); F.sta -= 4 * dt; }
   if (act === 'rest') F.sta = Math.min(F.max, F.sta + 8 * dt);
-  if (F.t < 8) { F.slack += dt; if (F.slack > 1.5 + 1.5 * F.ez && Math.random() < .5 * dt) return endFight('slack'); } else F.slack = 0;
+  if (F.t < 8 * (1 - .5 * F.ez)) { F.slack += dt; if (F.slack > 2.5 + 1.5 * F.ez && Math.random() < .35 * dt) return endFight('slack'); } else F.slack = 0;
   F.t = Math.max(0, F.t); F.sta = Math.max(0, F.sta); F.d = Math.max(0, F.d);
   F.act = act;
   if (F.s.id === '03' && F.fi.sex === 'F' && !F.twinChecked && F.time > 4) {
@@ -951,16 +955,17 @@ function fightStep(dt) {
   else if (F.t > 85) h = '張力太高了！';
   else if (F.t < 8) h = '線太鬆了！';
   else if (act === 'rush') h = '魚猛然往前衝！';
-  if (!h && T.tut === 1) h = F.d <= 8 ? '魚靠近了，按「起魚」！' : '按住按鈕收線；張力變紅就放開。';
+  if (!h && T.tut === 1) h = F.d <= 15 ? '魚靠近了，按「起魚」！' : '按住按鈕收線；張力變紅就放開。';
   $('fHint').textContent = h;
-  $('gaffBtn').style.display = F.d <= 8 ? 'block' : 'none';
+  if (F.d <= 15) F.gaffT = 2.5; else F.gaffT = Math.max(0, (F.gaffT || 0) - dt);
+  $('gaffBtn').style.display = F.gaffT > 0 ? 'block' : 'none';
 }
 function gaff() {
   const F = T && T.fight; if (!F || F.paused) return;
-  const p = .25 + .9 * (1 - F.sta / F.max) + F.sl * .03 - F.pow / 50;
+  const p = .3 + .9 * (1 - F.sta / F.max) + F.sl * .03 + .2 * F.ez - F.pow / 50 - Math.max(0, F.d - 8) * .02;
   if (Math.random() < p) return endFight('win');
   seaLog('起魚失敗，魚一甩頭又衝了出去！', 'bad');
-  F.mode = 'rush'; F.mt = 1; F.tele = 0; F.d += 10;
+  F.mode = 'rush'; F.mt = 1; F.tele = 0; F.d += 6;
 }
 async function twinEvent(F) {
   $('fightUI').classList.remove('on');
