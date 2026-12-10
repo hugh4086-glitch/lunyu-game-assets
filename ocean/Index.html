@@ -106,6 +106,7 @@ textarea{min-height:160px}
 .tipBox{border-left:5px solid #f0b429;padding-left:8px}
 .bagItem{display:flex;gap:10px;align-items:center;background:#f4f7f9;border-radius:10px;padding:8px;margin:6px 0;cursor:pointer}
 .bagItem canvas{width:72px;height:45px;border-radius:6px;flex:none}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:30px;height:30px;border-radius:50%;border:0;background:#dfe7ec;font-size:18px;font-weight:900;cursor:pointer}.qty b{min-width:18px;text-align:center}
 .fcCard{text-align:center}.fcCard .ico{font-size:46px;line-height:1.2}.fcCard .wx{font-size:22px;font-weight:900}
 .credit{font-size:11px;color:#666;word-break:break-all}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:6px 0}
@@ -197,7 +198,7 @@ textarea{min-height:160px}
       <div class="barRow"><span>魚的狀態</span><b id="fS"></b></div>
       <div class="hint" id="fHint"></div>
       <button class="holdBtn" id="holdBtn">按住收線</button>
-      <button class="btn green" id="gaffBtn" style="display:none">起魚！</button>
+      <button class="btn green" id="gaffBtn" style="display:none">起魚！<span class="sub">用魚鉤把魚鉤上船</span></button>
     </div>
     <div class="overlay" id="aimUI">
       <div class="fmsg" id="aMsg"></div>
@@ -428,7 +429,7 @@ function actualWeather() {
   return wpick(w);
 }
 function endDay() {
-  G.hold.forEach(h => h.age++);
+  G.hold.forEach(h => h.age += (G.up && G.up.ice ? .5 : 1));
   G.days++; G.day++; G.rest = !!G.restNext; G.restNext = false;
   if (G.day > S.days) {
     G.day = 1;
@@ -436,6 +437,7 @@ function endDay() {
     if (!G.journal) G.month = G.month % 12 + 1;
     G.sold = {};
     G.health = clamp(G.health + 2, 0, 100);
+    if (G.up && G.up.school) G.xpK += 5;
   }
   questExpire();
   G.fc = null; ensureForecast();
@@ -471,7 +473,7 @@ function animFor(id) {
 
 /* ---------- 港口 ---------- */
 const PORT = {
-  W: 945,
+  W: 1080,
   spots: [
     { id: 'home', x: 100, label: '回家休息' },
     { id: 'captain', x: 280, label: '和老船長聊天' },
@@ -479,10 +481,12 @@ const PORT = {
     { id: 'monger', x: 470, label: '和魚販說話' },
     { id: 'market', x: 560, label: '進入魚市場' },
     { id: 'researcher', x: 690, label: '和研究員說話' },
-    { id: 'boat', x: 820, label: '上船出海' }
+    { id: 'boat', x: 820, label: '上船出海' },
+    { id: 'yard', x: 975, label: '進入造船廠' },
+    { id: 'school', x: 195, label: '進入海洋教室' }
   ]
 };
-function nearSpot() { let b = null, bd = 56; PORT.spots.forEach(s => { const d = Math.abs(s.x - S.px); if (d < bd) { bd = d; b = s; } }); return b; }
+function nearSpot() { let b = null, bd = 56; PORT.spots.forEach(s => { if (s.id === 'school' && !(G && G.up && G.up.school)) return; const d = Math.abs(s.x - S.px); if (d < bd) { bd = d; b = s; } }); return b; }
 function updatePort(dt) {
   let dir = 0;
   if (S.keys.left) dir -= 1;
@@ -511,12 +515,16 @@ function portAct() {
   if (sp.id === 'home') restDay();
   if (sp.id === 'captain' || sp.id === 'sailor') chatNPC(sp.id);
   if (sp.id === 'monger' || sp.id === 'researcher') talkNPC(sp.id);
+  if (sp.id === 'yard') openYard();
+  if (sp.id === 'school') openSchool();
   if (sp.id === 'market') openMarket();
   if (sp.id === 'boat') openSail();
 }
 function goPort() {
   ensureForecast();
   refreshOffers();
+  if (G.health < 60 && !G.hpWarn && G.tutDone) { G.hpWarn = true; whenFree(async () => { const head = '<h3>研究員急急忙忙地跑來</h3>'; await questTalk('researcher', head); renderPort(); }); }
+  if (G.health >= 70) G.hpWarn = false;
   if (G.inv.lure + G.inv.live < 1 && G.money < ITEMS.live.price) { G.inv.lure = 1; toast('老船長塞給你一個舊假餌：「先拿去用。」'); }
   S.lastSpot = null;
   show('s-port');
@@ -573,7 +581,8 @@ async function chatNPC(who) {
   let extra = '';
   if (before < 50 && G.aff[who] >= 50) extra = '<div class="bubble">「下次出海，叫我一聲。」</div>';
   if (who === 'captain' && G.larvaDone && !G.larvaCap) { G.larvaCap = true; extra += '<p class="small">你跟老船長說起顯微鏡下的吻仔魚。他沉默了一下，說起一句很多討海人都聽過的話：</p><div class="bubble">「現在的魚仔，連談戀愛的機會都沒有！」<span class="src">——廖鴻基文章中轉述的老船長</span></div>'; }
-  const tale = today ? nextTale(who) : null;
+  const tale = null;
+  if (!lineDone(who) && !lineOffer(who) && !qActive(who)) extra += '<p class="small muted">（' + WHO[who] + '還在觀察你。多聊幾天，他才會把事情交給你。）</p>';
   let say = null;
   if (tale) {
     const ls = taleLines(tale), i = G.tl[tale.id] || 0;
@@ -626,6 +635,16 @@ async function prologue() {
   G.intro = true;
   startSea({ tut: true });
 }
+async function xpkIntro() {
+  const pr = modalAsk('<h3>老船長：「看多了，你就認得出海裡的影子。」</h3><div style="display:flex;gap:6px"><div style="flex:1;text-align:center"><canvas id="xk1" width="150" height="110" style="width:100%;border-radius:8px"></canvas><div class="small">海識低：只看到影子</div></div><div style="flex:1;text-align:center"><canvas id="xk2" width="150" height="110" style="width:100%;border-radius:8px"></canvas><div class="small">海識高：認得出是什麼魚</div></div></div><p>每種魚在海面上的樣子都不一樣：旗魚的影子長長的、前面有尖吻；鬼頭刀頭方方的，常躲在漂流木底下；鰹成群翻騰，上面有海鳥。</p><p><b>海識</b>會隨著收錄圖鑑、完成任務、觀察海洋生物而增加。海識越高，靠近魚影時就會直接看到「可能是○○」。</p>', [{ t: '知道了' }]);
+  ['xk1', 'xk2'].forEach((id, i) => {
+    const x = $(id).getContext('2d'), g = x.createLinearGradient(0, 0, 150, 110); g.addColorStop(0, '#13608f'); g.addColorStop(1, '#0d4a78'); x.fillStyle = g; x.fillRect(0, 0, 150, 110);
+    x.save(); x.translate(82, 62); x.rotate(.4); x.fillStyle = '#7a5a3a'; rrect(x, -26, -3, 52, 6, 3); x.fill(); x.restore();
+    fishShape(x, '03', 75, 66, -.3, 64, .55);
+    if (i) { x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; const w = x.measureText('可能是鬼頭刀').width + 10; x.fillStyle = 'rgba(255,248,225,.95)'; rrect(x, 75 - w / 2, 18, w, 17, 6); x.fill(); x.fillStyle = '#14202e'; x.fillText('可能是鬼頭刀', 75, 31); }
+  });
+  await pr;
+}
 function coach(t) { const c = $('seaCoach'); if (!c) return; c.innerHTML = t || ''; c.classList.toggle('on', !!t); }
 function tutSpawn() {
   const b = T.boat;
@@ -636,11 +655,11 @@ function tutSpawn() {
 }
 const TUTC = ['', '按住海面拖曳開船（電腦用方向鍵），開到前方的魚影旁邊，用「拖釣」。', '很好！再找一尾，這次用「手釣」：掛上活餌，慢慢放線。', '起風了！浪變大，船變慢，還會被風往西南吹。旗魚浮上來、露出尾鰭了：靠過去「出鏢」，等白線進到黃色區再按。', '前面有一隻海龜。靠過去看看。', '教學完成！把船開回左下角的港口，或按下方的「返航」。'];
 async function portIntro() {
-  await modalAsk('<h3>回到港口</h3><p>按左右鍵（或點畫面左右兩邊）走動，走到人或建築旁邊，再按中間的按鈕。</p><p><b>出海和回家休息會花掉一天</b>，一個月有 ' + S.days + ' 天。逛魚市場、和大家聊天不花時間。</p><p>頭上有<b>「！」</b>的人有事想拜託你，接下任務、完成後回去找他，報酬比市場好。</p><p>老船長和水手混熟了，會告訴你很多海上的事。上方的「任務」可以看委託，「背包」可以看漁獲和他們說過的話。</p><p class="muted">隨時可以按上方的「說明」再看一次。</p>', [{ t: '開始討海' }]);
+  await modalAsk('<h3>回到港口</h3><p>按左右鍵（或點畫面左右兩邊）走動，走到人或建築旁邊，再按中間的按鈕。</p><p><b>出海和回家休息會花掉一天</b>，一個月有 ' + S.days + ' 天。逛魚市場、和大家聊天不花時間。</p><p>頭上有<b>「！」</b>的人有事想拜託你，接下任務、完成後回去找他，報酬比市場好。</p><p>接任務時，大家會告訴你找魚的訣竅，收在「背包」的「學到的事」。老船長和水手要先混熟，才會把事情交給你。賺來的錢，可以到最右邊的造船廠升級漁船。</p><p class="muted">隨時可以按上方的「說明」再看一次。</p>', [{ t: '開始討海' }]);
 }
 const TUT = [
-  '<h3>港口</h3><p>按左右鍵或點畫面左右兩邊走動，走到人或建築旁邊按中間的按鈕。</p><p>出海、回家休息各花一天；一個月有 %D% 天。魚市場、聊天不花時間。頭上有「！」的人有任務，完成後回去找他領報酬。</p>',
-  '<h3>海上</h3><p>按住海面拖曳開船（電腦用方向鍵），碰到魚影、海鳥或水花，再決定怎麼抓。</p><p>拉扯時按住收線、放開放線；張力變紅就放開。天黑前要回港。</p>',
+  '<h3>港口</h3><p>按左右鍵或點畫面左右兩邊走動，走到人或建築旁邊按中間的按鈕。</p><p>出海、回家休息各花一天；一個月有 %D% 天。魚市場、聊天不花時間。頭上有「！」的人有任務，接任務時會附上找魚的線索。賺來的錢可以到造船廠升級。</p>',
+  '<h3>海上</h3><p>按住海面拖曳開船（電腦用方向鍵），碰到魚影、海鳥或水花，再決定怎麼抓。</p><p>拉扯時按住收線、放開放線；張力變紅就放開。魚拉到船邊後按「起魚」把牠鉤上船。開回港口就能進港，天黑前要回來。</p><p>海識越高，越能從海面上的影子認出是什麼魚。</p>',
   '<h3>海洋與圖鑑</h3><p>海洋健康越低，越難遇到魚。鯨豚和海龜是保育類，不能傷害。</p><p>收錄新的生物，圖鑑卡會直接打開。走完一年、寫下心得後，會開啟「海洋日誌」。</p>'
 ];
 function openTut(i) {
@@ -655,6 +674,41 @@ function openTut(i) {
 /* ---------- 海上 ---------- */
 const SEA = { W: 1800, H: 2600, port: { x: 270, y: 2470 } };
 const HOLDCAP = 4;
+function holdCap() { return G.up && G.up.hold ? 6 : 4; }
+function dmg(d) { return G.up && G.up.hull ? Math.round(d / 2) : d; }
+const UPG = {
+  hold: { n: '大冰艙', cost: 4000, d: '一趟能裝的魚從 4 尾變 6 尾。', k: 'boat' },
+  engine: { n: '新引擎', cost: 3000, d: '開船的速度加快兩成五。', k: 'boat' },
+  hull: { n: '強化船殼', cost: 2500, d: '大浪、魚撞船、摸黑回港造成的損傷減半。', k: 'boat' },
+  sonar: { n: '魚探', cost: 6000, d: '看得見更深、更淡的魚影，小地圖上也會顯示附近的魚。', k: 'boat' },
+  ice: { n: '冰庫', cost: 3500, d: '漁獲變不新鮮的速度減半。', k: 'port' },
+  school: { n: '海洋教室', cost: 5000, d: '港口多一間教室，可以重讀圖鑑裡的文學段落；每個月海識 +5。', k: 'port' }
+};
+function openYard(msg) {
+  G.up = G.up || {};
+  show('s-shore'); drawShore('market'); $('s-shore').querySelector('.topbar').style.display = '';
+  let h = (msg ? '<div class="panel"><p style="color:#2e7d4a"><b>' + msg + '</b></p></div>' : '') + '<div class="panel"><h3>造船廠</h3><p class="small">現有 ' + money(G.money) + '。升級和建設都是永久的。</p>';
+  [['boat', '船隻升級'], ['port', '港口建設']].forEach(g => {
+    h += '<h3 style="margin-top:10px">' + g[1] + '</h3>';
+    Object.keys(UPG).filter(k => UPG[k].k === g[0]).forEach(k => {
+      const u = UPG[k], has = G.up[k];
+      h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>' + u.n + '</b> ' + (has ? '<span style="color:#2e7d4a">✔ 已完成</span>' : money(u.cost)) + '<div class="small muted">' + u.d + '</div></div>' + (has ? '' : '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyUp(\'' + k + '\')">' + (g[0] === 'boat' ? '升級' : '建造') + '</button>') + '</div>';
+    });
+  });
+  $('shoreBody').innerHTML = h + '</div>';
+}
+function buyUp(k) {
+  const u = UPG[k];
+  if (G.up[k]) return;
+  if (G.money < u.cost) return openYard('錢不夠，還差 ' + money(u.cost - G.money) + '。');
+  G.money -= u.cost; G.up[k] = true; addLog((u.k === 'boat' ? '升級' : '建造') + u.n); saveNow();
+  openYard(u.n + (u.k === 'boat' ? '升級完成！' : '蓋好了！'));
+}
+function openSchool() {
+  show('s-shore'); drawShore('home'); $('s-shore').querySelector('.topbar').style.display = '';
+  const got = C.species.filter(s => G.dex[s.id] && s.lit);
+  $('shoreBody').innerHTML = '<div class="panel"><h3>海洋教室</h3><p class="small">收錄過的生物，牠們在文學裡的樣子都收在這裡。</p>' + (got.length ? got.map(s => '<div class="book"><p><b>' + esc(s.name) + '</b>　<span class="small muted">' + esc(s.litSrc) + '</span></p><p>' + esc(s.lit) + '</p>' + (s.quote ? '<p><b>「' + esc(s.quote) + '」</b></p>' : '') + '</div>').join('') : '<p class="muted">還沒有收錄任何生物。</p>') + '</div>';
+}
 function coastX(y) { return 150 + 45 * Math.sin(y / 310) + 22 * Math.sin(y / 97 + 1); }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 const KIND = { '13': 'larvae', '01': 'billfish', '02': 'billfish', '03': 'shadow', '04': 'flyers', '05': 'school', '06': 'shadow', '07': 'shark', '08': 'shark', '09': 'shadow', '10': 'jelly', '11': 'turtle', '12': 'dolphins' };
@@ -684,7 +738,7 @@ function newEnt(id, x, y) {
     id: id, kind: kind, x: x, y: y, a: a, spd: spd, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
     r: kind === 'school' || kind === 'dolphins' ? 34 : clamp(s.lenMax * .1, 12, 30),
     size: s.lenMax, turn: rnd(1, 4), cd: 0, age: 0, seed: Math.random() * 100,
-    surf: false, surfT: rnd(2, 5), birds: kind === 'school' || (id === '03' && Math.random() < .35)
+    surf: false, surfT: rnd(2, 5), birds: kind === 'school' || (id === '03' && Math.random() < .35), debris: id === '03' && Math.random() < .6
   };
 }
 function okWater(x, y, margin) { return x > coastX(y) + (margin || 60) && x < SEA.W - 40 && y > 40 && y < SEA.H - 40; }
@@ -711,7 +765,7 @@ async function startSea(o) {
   else seaLog('海上天氣：' + WX[wx].n + '，' + WX[wx].wave + '。');
   if (!T.tut && wx === 'coldfront' && Math.random() < .25 || wx === 'monsoon' && Math.random() < .1) {
     const d = wx === 'coldfront' ? ri(8, 18) : ri(5, 10);
-    G.boat = clamp(G.boat - d, 0, 100);
+    G.boat = clamp(G.boat - dmg(d), 0, 100);
     seaLog('一陣大浪打上甲板，船身受損。', 'bad');
   }
   if (cr.captain) G.aff.captain = Math.min(100, G.aff.captain + 3);
@@ -720,7 +774,7 @@ async function startSea(o) {
 }
 function hudHold() {
   if (!T) return;
-  $('seaHold').textContent = '冰艙 ' + T.landed.length + '/' + HOLDCAP;
+  $('seaHold').textContent = '冰艙 ' + T.landed.length + '/' + holdCap();
   const qs = (G.quests || []).map(q => (qDone(q) ? '✔ ' : '') + qShort(q));
   $('seaQuest').innerHTML = qs.length ? '<b>任務</b><br>' + qs.map(esc).join('<br>') : '';
   $('seaQuest').style.display = qs.length ? '' : 'none';
@@ -763,7 +817,7 @@ function updateSea(dt) {
   if (!tutOn()) T.time += dt;
   $('seaTime').style.width = clamp(100 - T.time / T.limit * 100, 0, 100) + '%';
   const inp = seaInput();
-  const maxV = 150 * (1 - .07 * (lvw - 1));
+  const maxV = 150 * (1 - .07 * (lvw - 1)) * (G.up && G.up.engine ? 1.25 : 1);
   b.vx += (inp.x * maxV - b.vx) * Math.min(1, dt * 2.2);
   b.vy += (inp.y * maxV - b.vy) * Math.min(1, dt * 2.2);
   let dx = b.vx, dy = b.vy;
@@ -774,11 +828,36 @@ function updateSea(dt) {
   if (b.x < cx) { b.x = cx; b.vx = Math.abs(b.vx) * .3; }
   b.x = clamp(b.x, 30, SEA.W - 30); b.y = clamp(b.y, 30, SEA.H - 30);
   const sp = Math.hypot(b.vx, b.vy);
+  const a0 = b.a;
   if (sp > 10) b.a = Math.atan2(b.vy, b.vx);
+  { let da = b.a - a0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; S.turn = dt > 0 ? da / dt : 0; }
   if (sp > 25 && Math.random() < dt * 14) T.wake.push({ x: b.x - Math.cos(b.a) * 18, y: b.y - Math.sin(b.a) * 18, r: 4, life: 1.6 });
   T.ents.forEach(e => {
     if (e.kind === 'buoy') return;
     if (e.cd > 0) e.cd -= dt;
+    if (e.kind === 'dolphins' && !e.left) {
+      const d0 = dist(b, e);
+      if (!e.bow && d0 < 380) { e.bow = true; e.cd = 9999; e.bowT = 0; e.annoy = 0; seaLog('一群海豚朝你的船游過來了！慢慢開，別急轉彎。', 'hl'); }
+      if (e.bow) {
+        const sp = Math.hypot(b.vx, b.vy), side = Math.sin(e.seed) > 0 ? 1 : -1;
+        const tx = b.x + Math.cos(b.a) * 46 - Math.sin(b.a) * 18 * side, ty = b.y + Math.sin(b.a) * 46 + Math.cos(b.a) * 18 * side;
+        const k = Math.min(1, dt * 2.5); e.vx = (tx - e.x) * 2.5; e.vy = (ty - e.y) * 2.5; e.x += (tx - e.x) * k; e.y += (ty - e.y) * k;
+        const turn = Math.abs(S.turn || 0);
+        if (turn > 2.6) e.annoy += dt; else e.annoy = Math.max(0, e.annoy - dt * .5);
+        if (sp > 8 && sp < 125 && turn < 1.4) e.bowT += dt;
+        if (sp >= 125 && !e.warned) { e.warned = true; seaLog('開太快了，海豚跟不上。放慢一點。', 'hl'); }
+        if (e.annoy > .9) { e.bow = false; e.left = true; e.flee = true; e.cd = 9999; G.health = clamp(G.health - 1, 0, 100); seaLog('海豚被嚇得四散游開了。牠們不喜歡急轉彎、猛加速的船。', 'bad'); }
+        else if (e.bowT >= 9 && !e.okDone) {
+          e.okDone = true; e.left = true; e.flee = true;
+          G.health = clamp(G.health + 2, 0, 100); G.xpK += 4; G.ach = G.ach || {}; G.ach.bow = true;
+          unlock('12', { count: 1 }); questEv('observe', '12'); questEv('bow', '12');
+          seaLog('海豚在船頭乘浪，跳躍、翻身，陪你航行了好一段。', 'good');
+          if (T.crew.captain) seaLog('<b>老船長</b>：「牠們是在跟船玩。慢慢開，牠們就會一直跟著。」', 'hl');
+          else if (T.crew.sailor) seaLog('<b>水手</b>：「你看！牠們在船頭衝浪！」', 'hl');
+        }
+        return;
+      }
+    }
     if (e.chaser) {
       const a = Math.atan2(b.y - e.y, b.x - e.x);
       e.vx = Math.cos(a) * e.spd; e.vy = Math.sin(a) * e.spd;
@@ -787,7 +866,7 @@ function updateSea(dt) {
       e.turn -= dt;
       if (e.turn <= 0) { e.turn = rnd(1.5, 4); const a = Math.atan2(e.vy, e.vx) + rnd(-1.2, 1.2); const s = e.flee ? e.spd * 2.2 : e.spd; e.vx = Math.cos(a) * s; e.vy = Math.sin(a) * s; }
       if (e.flee) { const a = Math.atan2(e.y - b.y, e.x - b.x); e.vx = Math.cos(a) * e.spd * 2.2; e.vy = Math.sin(a) * e.spd * 2.2; }
-      if (e.kind === 'billfish') { e.surfT -= dt; if (e.surfT <= 0) { e.surf = !e.surf && Math.random() < [0, .12, .2, .45, .6, .6][lvw]; e.surfT = e.surf ? rnd(3, 6) : rnd(3, 7); } }
+      if (e.kind === 'billfish') { e.surfT -= dt; if (e.surfT <= 0) { e.surf = !e.surf && Math.random() < [0, .2, .28, .5, .6, .6][lvw]; e.surfT = e.surf ? rnd(3, 6) : rnd(3, 7); } }
     }
     const nx = e.x + e.vx * dt, ny = e.y + e.vy * dt;
     if (okWater(nx, ny, 50) || e.chaser) { e.x = nx; e.y = ny; } else { e.vx *= -1; e.vy *= -1; }
@@ -860,6 +939,7 @@ async function encounterEnt(e) {
     if (tutOn()) {
       if (T.tutGot >= T.tut) {
         T.tut++; coach(TUTC[T.tut]);
+        if (T.tut === 2) await xpkIntro();
         if (T.tut === 3) { T.wx = 'monsoon'; $('seaInfo').textContent = dayLabel() + '・' + WX.monsoon.n + '・老船長'; seaLog('東北季風吹起來了，白浪一片接一片。', 'hl'); seaLog('<b>老船長</b>：「浪大，船走不快，鏢台也晃。可是丁挽就愛這種天氣浮上來。」', 'hl'); }
         if (T.tut === 4) seaLog('<b>老船長</b>：「看，海龜。」', 'hl');
         if (T.tut < 5) tutSpawn();
@@ -1037,6 +1117,7 @@ function fightStep(dt) {
   $('fHint').textContent = h;
   if (F.d <= 15) F.gaffT = 2.5; else F.gaffT = Math.max(0, (F.gaffT || 0) - dt);
   $('gaffBtn').style.display = F.gaffT > 0 ? 'block' : 'none';
+  if (F.gaffT > 0 && !G.seenGaff) { G.seenGaff = true; $('fMsg').innerHTML = '<b>起魚</b>：討海人的說法。魚拉到船邊時，用魚鉤把牠鉤上船，就是最後收尾的這一下。魚越累越容易成功。'; }
 }
 function gaff() {
   const F = T && T.fight; if (!F || F.paused) return;
@@ -1106,7 +1187,7 @@ async function harpoonRT(s, tut) {
     if (r === 'crit') { seaLog('魚鏢正中背脊！牠全身僵硬，只能沉沉下潛。', 'good'); await landed(s, fi, 'harpoon'); return; }
     if (r === 'hit') {
       seaLog('鏢中了，但偏了位置，鏢繩像流水一樣飛奔出去！', 'hl');
-      if (!tut && Math.random() < .5) { const d = ri(10, 20); G.boat = clamp(G.boat - d, 0, 100); seaLog('受傷的' + esc(s.name.replace(/（.*）/, '')) + '反身衝向漁船，船頭被劃出一道深深的刮痕！', 'bad'); }
+      if (!tut && Math.random() < .5) { const d = ri(10, 20); G.boat = clamp(G.boat - dmg(d), 0, 100); seaLog('受傷的' + esc(s.name.replace(/（.*）/, '')) + '反身衝向漁船，船頭被劃出一道深深的刮痕！', 'bad'); }
       const res = await fightRT(s, fi, { d: 30, sta: tut ? .4 : .75, powK: tut ? .5 : 1, method: 'harpoon' });
       if (res === 'win') { await landed(s, fi, 'harpoon'); return; }
       lost(s, res, 'harpoon');
@@ -1190,14 +1271,14 @@ async function landed(s, fi, method) {
     const c = await choose([{ t: '剪線放走', c: 'green', s: '鯊魚列為避免食用' }, { t: '留下來', c: 'grey', s: '帶回港口賣' }], '<p>' + esc(s.name) + '在船邊翻騰。</p>');
     if (c === 0) { questEv('release', s.id); G.health = clamp(G.health + 3, 0, 100); seaLog('你剪斷釣線，' + esc(s.name) + '沉回深藍色的海裡。', 'good'); addLog('放走' + s.name); return; }
   }
-  if (T.landed.length >= HOLDCAP) {
+  if (T.landed.length >= holdCap()) {
     seaLog('冰艙已經滿了，裝不下這條' + esc(s.name) + '，你只好把牠放回海裡。該回港了。', 'hl');
     G.health = clamp(G.health + 1, 0, 100);
     return;
   }
   const h = { id: s.id, len: fi.len, wt: fi.wt, age: 0, illegal: false };
   G.hold.push(h);
-  if (T.landed.length + 1 >= HOLDCAP) seaLog('冰艙滿了。', 'hl');
+  if (T.landed.length + 1 >= holdCap()) seaLog('冰艙滿了。', 'hl');
   G.health = clamp(G.health - 1, 0, 100);
   T.landed.push(h);
   addLog('捕獲' + s.name + ' ' + fi.len + ' 公分');
@@ -1283,7 +1364,7 @@ async function endTrip(reason) {
   const notes = [];
   if (T.line) { G.health = clamp(G.health - 3, 0, 100); notes.push('你沒有收回延繩。它留在海裡，成了會一直纏住生物的幽靈漁具。'); addLog('延繩留在海裡'); }
   const far = dist(T.boat, SEA.port) > 500;
-  if (reason === 'night' && far) { G.boat = clamp(G.boat - 5, 0, 100); notes.push('你摸黑回港，船身擦撞到消波塊。'); }
+  if (reason === 'night' && far) { G.boat = clamp(G.boat - dmg(5), 0, 100); notes.push('你摸黑回港，船身擦撞到消波塊。'); }
   if (reason === 'harm') {
     G.month = G.journal ? G.month : (G.month % 12 + 1); G.days += S.days; G.day = 1; G.fc = null;
     if (G.cycle === 1 && G.days >= 12 * S.days) G.yearEnd = true;
@@ -1370,29 +1451,51 @@ function setupControls() {
 }
 
 /* ---------- 魚市場 ---------- */
-function fresh(age) { return [1, .8, .6, .35][age] != null ? [1, .8, .6, .35][age] : 0; }
+function fresh(age) { const i = Math.floor(age); return [1, .8, .6, .35][i] != null ? [1, .8, .6, .35][i] : 0; }
 const PRICEK = .2;
 function unitPrice(h) { const s = SP[h.id]; const n = G.sold[h.id] || 0; return s.price * PRICEK * fresh(h.age) * Math.pow(.9, n); }
 function fishValue(h) { return Math.round(unitPrice(h) * h.wt); }
 function guideClass(g) { g = String(g || ''); return g.indexOf('綠') === 0 ? 'g' : (g.indexOf('黃') === 0 ? 'y' : (g.indexOf('紅') === 0 ? 'r' : '')); }
 function openMarket(msg) {
   show('s-shore'); drawShore('market'); $('s-shore').querySelector('.topbar').style.display = '';
-  let h = (msg ? '<div class="panel"><p class="good" style="color:#2e7d4a">' + msg + '</p></div>' : '') + '<div class="panel"><h3>賣漁獲</h3><p class="small">現有 ' + money(G.money) + '。魚越放越不新鮮；同一種魚這個月賣越多，價格越低。</p>';
-  if (!G.hold.length) h += '<p class="muted">漁獲艙是空的。</p>';
-  else {
-    G.hold.forEach((x, i) => {
-      const s = SP[x.id], cl = guideClass(s.guide), f = fresh(x.age);
-      h += '<div class="bagItem" style="cursor:default"><canvas width="96" height="60" data-sp="' + x.id + '"></canvas><div style="flex:1"><b>' + esc(s.name) + '</b>' + (cl ? ' <span class="light ' + cl + '">' + esc(String(s.guide).slice(0, 2)) + '</span>' : '') + '<br><span class="small">' + x.len + ' 公分・' + x.wt + ' 公斤・新鮮度 ' + (f ? Math.round(f * 100) + '%' : '壞了') + '</span></div><button class="btn ' + (f ? 'green' : 'grey') + '" style="width:auto;margin:0;padding:8px 12px" onclick="sellFish(' + i + ')">' + (f ? '賣 ' + money(fishValue(x)) : '丟掉') + '</button></div>';
-    });
-    if (G.hold.length > 1) h += '<button class="btn green" onclick="sellAll()">全部賣出</button>';
-  }
+  S.mq = S.mq || {}; S.bq = S.bq || {};
+  let h = (msg ? '<div class="panel"><p class="good" style="color:#2e7d4a">' + msg + '</p></div>' : '') + '<div class="panel"><h3>賣漁獲</h3><p class="small">現有 ' + money(G.money) + '。魚越放越不新鮮；同一種魚這個月賣越多，價格越低。同一種魚會先賣最不新鮮的。</p>';
+  const ids = []; G.hold.forEach(x => { if (ids.indexOf(x.id) < 0) ids.push(x.id); });
+  if (!ids.length) h += '<p class="muted">漁獲艙是空的。</p>';
+  ids.forEach(id => {
+    const s = SP[id], list = sellOrder(id), n = clamp(S.mq[id] || 1, 1, list.length), cl = guideClass(s.guide);
+    S.mq[id] = n;
+    const est = estSell(id, n);
+    h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><canvas width="96" height="60" data-sp="' + id + '"></canvas><div style="flex:1;min-width:120px"><b>' + esc(s.name) + ' ×' + list.length + '</b>' + (cl ? ' <span class="light ' + cl + '">' + esc(String(s.guide).slice(0, 2)) + '</span>' : '') + '<div class="small muted">' + list.map(i => G.hold[i].len + '公分').join('、') + '</div></div><div class="qty"><button onclick="mqStep(\'' + id + '\',-1)">−</button><b>' + n + '</b><button onclick="mqStep(\'' + id + '\',1)">＋</button></div><button class="btn green" style="width:auto;margin:0 0 0 6px;padding:8px 12px" onclick="sellN(\'' + id + '\',' + n + ')">賣 ' + n + ' 尾 ' + money(est) + '</button></div>';
+  });
+  if (G.hold.length > 1) h += '<button class="btn green" onclick="sellAll()">全部賣出</button>';
   h += '</div><div class="panel"><h3>買東西、修船</h3>';
-  Object.keys(ITEMS).forEach(k => { h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>' + ITEMS[k].n + '</b> ' + money(ITEMS[k].price) + '<br><span class="small muted">' + ITEMS[k].note + '（現有 ' + G.inv[k] + '）</span></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyItem(\'' + k + '\')">買一份</button></div>'; });
+  Object.keys(ITEMS).forEach(k => {
+    const n = Math.max(1, S.bq[k] || 1); S.bq[k] = n;
+    h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><div style="flex:1;min-width:120px"><b>' + ITEMS[k].n + '</b> ' + money(ITEMS[k].price) + '<br><span class="small muted">' + ITEMS[k].note + '（現有 ' + G.inv[k] + '）</span></div><div class="qty"><button onclick="bqStep(\'' + k + '\',-1)">−</button><b>' + n + '</b><button onclick="bqStep(\'' + k + '\',1)">＋</button></div><button class="btn" style="width:auto;margin:0 0 0 6px;padding:8px 12px" onclick="buyN(\'' + k + '\',' + n + ')">買 ' + n + ' 份 ' + money(ITEMS[k].price * n) + '</button></div>';
+  });
   const need = 100 - Math.round(G.boat);
   if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b>（船況 ' + Math.round(G.boat) + '）</div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>';
   h += '</div>';
   $('shoreBody').innerHTML = h;
   $('shoreBody').querySelectorAll('canvas[data-sp]').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, false, 0); });
+}
+function sellOrder(id) { return G.hold.map((h, i) => [h, i]).filter(x => x[0].id === id).sort((a, b) => b[0].age - a[0].age).map(x => x[1]); }
+function estSell(id, n) {
+  const list = sellOrder(id).slice(0, n), sold0 = G.sold[id] || 0;
+  return list.reduce((a, i, k) => { const x = G.hold[i]; return a + Math.round(SP[id].price * PRICEK * fresh(x.age) * Math.pow(.9, sold0 + k) * x.wt); }, 0);
+}
+function mqStep(id, d) { S.mq[id] = (S.mq[id] || 1) + d; openMarket(); }
+function bqStep(k, d) { S.bq[k] = clamp((S.bq[k] || 1) + d, 1, 99); openMarket(); }
+function sellN(id, n) {
+  const ms = [];
+  for (let k = 0; k < n; k++) { const list = sellOrder(id); if (!list.length) break; ms.push(sellOne(list[0])); }
+  S.mq[id] = 1; saveNow(); openMarket(ms.map(esc).join('<br>'));
+}
+function buyN(k, n) {
+  const c = ITEMS[k].price * n;
+  if (G.money < c) return openMarket('錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : ''));
+  G.money -= c; G.inv[k] += n; S.bq[k] = 1; saveNow(); openMarket('買了 ' + n + ' 份' + ITEMS[k].n + '。');
 }
 const REPAIR = 20;
 function sellOne(i) {
@@ -1435,10 +1538,16 @@ function musicWant() {
   if (!MU.on) return null;
   const sc = (document.querySelector('.screen.on') || {}).id;
   if (sc === 's-login') return 'title';
+  if (G && !G.tutDone) return 'calm';
   if (sc === 's-rec' && S.forceTrack) return S.forceTrack;
   if (S.mood) return S.mood;
   if (sc === 's-shore' && $('refl')) return 'reflect';
-  if (sc === 's-sea' && T) return (T.fight || T.aim) ? 'fight' : (WX[T.wx].lv >= 3 ? 'storm' : 'calm');
+  if (sc === 's-sea' && T) {
+    const now = performance.now();
+    if ((T.fight && T.fight.time > 2) || T.aim) S.fightMus = now + 3000;
+    if (S.fightMus && now < S.fightMus) return 'fight';
+    return WX[T.wx].lv >= 3 ? 'storm' : 'calm';
+  }
   if (sc === 's-over') return null;
   return 'port';
 }
@@ -1447,12 +1556,12 @@ function fadeTo(el, v, ms, done) {
   const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); el.volume = clamp(v0 + (v - v0) * k, 0, 1); if (k < 1) requestAnimationFrame(step); else if (done) done(); };
   requestAnimationFrame(step);
 }
-function markTrack(w) { if (G && w) { G.tracks = G.tracks || {}; if (!G.tracks[w]) { G.tracks[w] = true; toast('收集到新音軌：' + MUSIC[w].n); } } }
+function markTrack(w) { if (G && G.tutDone && w) { G.tracks = G.tracks || {}; if (!G.tracks[w]) { G.tracks[w] = true; toast('收集到新音軌：' + MUSIC[w].n); } } }
 function updateMusic() {
   if (MU.blocked) return;
   const w = musicWant();
   if (w === MU.cur) { if (MU.el && !MU.el.paused) markTrack(w); return; }
-  if (MU.cur === 'title' && MU.el && !MU.el.paused) markTrack('title');
+  if (MU.cur === 'title' && MU.el && !MU.el.paused && G) { G.tracks = G.tracks || {}; G.tracks.title = true; }
   const old = MU.el;
   if (old) fadeTo(old, 0, 900, () => { old.pause(); });
   MU.cur = w; MU.el = null;
@@ -1546,6 +1655,7 @@ const NPCX = {
 };
 function monthIdx(d) { return Math.floor((d == null ? G.days : d) / S.days); }
 function dueLabel(d) {
+  if (d == null) return '無期限';
   const m = ((G.month - 1) + monthIdx(d) - monthIdx()) % 12 + 1;
   return m + '月' + ['上旬', '中旬', '下旬'][d % S.days] ;
 }
@@ -1584,26 +1694,71 @@ function makeQuest(g) {
   }
   return null;
 }
-function qActive(g) { return (G.quests || []).find(q => q.g === g); }
+const QLINE = {
+  captain: [
+    { type: 'land', sp: '03', m: 'troll', n: 2, aff: 0, pay: 300, aff2: 10, xpK: 8, item: ['lure', 2], text: '先練基本功：用拖釣抓 2 尾鬼頭刀給我看。', hint: '鬼頭刀春天（3～6 月）和秋冬（9～12 月）最多，1、2 月幾乎看不到。牠們常躲在漂流木或漂浮物底下，也會跟著海鳥。用拖釣最好抓。' },
+    { type: 'land', sp: '05', m: 'hand', n: 1, aff: 20, pay: 400, aff2: 10, xpK: 8, item: ['live', 3], text: '用手釣抓一尾鰹。', hint: '鰹在秋冬（9 月到隔年 2 月）成群在外海游。海面翻騰冒泡、海鳥俯衝的地方就是牠們。手釣要用活餌。' },
+    { type: 'land', sp: '01|02', m: 'harpoon', n: 1, aff: 40, pay: 800, aff2: 15, xpK: 12, item: ['harpoon', 1], text: '是時候上鏢台了。用魚鏢獵一尾旗魚給我看。', hint: '白皮旗魚 10 月到隔年 1 月最多，黑皮旗魚在 1～3 月。東北季風、冷鋒過境，浪越大，牠們越常浮上海面露出尾鰭。往外海黑潮那邊找長長的影子。' },
+    { type: 'bow', sp: '12', n: 1, aff: 60, aff2: 15, xpK: 12, health: 3, text: '帶我出海去看一次海豚吧。', hint: '海豚 3～10 月最常見，喜歡風平浪靜的晴天。牠們會自己游到船頭乘浪：慢慢開、別急轉彎，也別追過去。這次要帶老船長一起出海。' }
+  ],
+  sailor: [
+    { type: 'land', sp: '04', m: 'net', n: 3, aff: 0, pay: 200, aff2: 10, xpK: 6, item: ['live', 4], text: '我想吃飛魚！用手抄網幫我撈 3 尾。', hint: '飛魚在春夏（3～6 月最多）跟著黑潮來，成群躍出水面滑翔。靠近牠們時用手抄網撈。' },
+    { type: 'land', sp: '09', m: '', n: 2, aff: 20, pay: 300, aff2: 10, xpK: 6, item: ['live', 4], text: '幫我抓 2 尾烏賊，我想做烏賊米粉。', hint: '烏賊多在近岸，天氣平靜時比較好找。靠近時牠會噴墨。用活餌手釣最有效。' },
+    { type: 'land', sp: '06', m: '', n: 1, aff: 40, pay: 600, aff2: 10, xpK: 8, item: ['longb', 1], text: '冬天到了，幫我抓一尾土魠。', hint: '土魠在冬天（12 月到隔年 2 月）東北季風起時洄游過來，影子細細長長，游得很快。拖釣或延繩都可以。' },
+    { type: 'line', n: 1, aff: 60, pay: 400, aff2: 15, xpK: 8, health: 2, text: '教你放延繩：放一次，記得收回來。', hint: '延繩放下後要等一陣子再收，浮標會發亮提醒你。沒收回的延繩會變成纏住海龜的幽靈漁具。' }
+  ],
+  researcher: [
+    { type: 'larva', n: 1, pay: 300, xpK: 10, text: '我在做吻仔魚的調查。借你一張細目網，到近岸那片閃著銀光的海面撈一網回來，我們一起用顯微鏡看看。', hint: '吻仔魚群在近岸，海面上會有一片細碎的銀光。' },
+    { type: 'observe', sp: '11', n: 2, pay: 400, xpK: 8, health: 2, text: '幫我在海上觀察海龜 2 次。只看就好，不要靠近打擾。', hint: '海龜全年都可能遇到，風平浪靜時、靠近岸邊比較容易看見。牠是保育類，只能看，不能撈。' },
+    { type: 'release', n: 3, pay: 500, xpK: 8, health: 3, text: '幫我記錄放流：把 3 尾該放的魚放回海裡。', hint: '未滿規定體長的魚（例如 50 公分以下的鬼頭刀）、鯊魚，或延繩誤捕的海龜，都要放回海裡。' },
+    { type: 'observe', sp: '10', n: 1, pay: 300, xpK: 6, text: '最近有人被僧帽水母螫傷，幫我確認一下牠們的位置。', hint: '僧帽水母是漂在海面上的藍色氣囊，常被風吹到近岸。遠遠看就好，千萬別碰。' }
+  ]
+};
+function lineDone(g) { return !QLINE[g] || ((G.line || {})[g] || 0) >= QLINE[g].length; }
+function lineOffer(g) {
+  if (lineDone(g)) return null;
+  const st = QLINE[g][(G.line || {})[g] || 0];
+  if (G.aff[g] != null && G.aff[g] < st.aff) return null;
+  let sp = st.sp || '';
+  if (sp === '01|02') sp = seasonOk('02') && !seasonOk('01') ? '02' : '01';
+  return { g: g, line: true, type: st.type, sp: sp, sp2: st.sp === '01|02' ? '02' : '', m: st.m || '', n: st.n, got: 0, due: null, pay: st.pay || 0, aff: st.aff2 || 0, xpK: st.xpK || 0, health: st.health || 0, item: st.item || null, text: st.text, hint: st.hint };
+}
+function healthQ() { return { g: 'researcher', type: 'health', n: 80, got: 0, due: (monthIdx() + 3) * S.days - 1, pay: 1000, xpK: 12, text: '東部的魚越來越少了，海洋健康只剩 ' + Math.round(G.health) + '。三個月內，讓海洋健康回到 80 以上。', hint: '帶走漁獲、偷留小魚、留下幽靈漁具會讓海變差；放流、觀察海洋生物、收回延繩、到研究員這裡捐款支持保育，都能讓海慢慢恢復。每個月海也會自己恢復一點。' }; }
+function getOffer(g) {
+  if (g === 'researcher' && G.health < 60 && !(G.quests || []).some(q => q.type === 'health')) return healthQ();
+  if (!lineDone(g)) return lineOffer(g);
+  return G.offers && G.offers[g];
+}
+function learn(q) {
+  if (!q.hint) return [];
+  G.learned = G.learned || [];
+  if (!G.learned.some(x => x.t === q.hint)) G.learned.push({ g: q.g, t: q.hint });
+  const rv = [];
+  C.species.forEach(sp => { const nm = sp.name.replace(/（.*）/, ''); if (nm.length > 1 && q.hint.indexOf(nm) >= 0 && !G.reveal[sp.id]) { G.reveal[sp.id] = true; rv.push(sp.id); } });
+  return rv;
+}
+function qActive(g) { const qs = (G.quests || []).filter(q => q.g === g); return qs.find(q => qDone(q)) || qs.find(q => q.type !== 'health') || qs[0]; }
 function refreshOffers() {
-  G.quests = G.quests || []; G.offers = G.offers || {};
+  G.quests = G.quests || []; G.offers = G.offers || {}; G.line = G.line || {};
   if (G.qIdx === monthIdx()) return;
   G.qIdx = monthIdx();
-  ['monger', 'researcher', 'captain', 'sailor'].forEach(g => { if (!qActive(g)) G.offers[g] = makeQuest(g); });
+  ['monger', 'researcher', 'captain', 'sailor'].forEach(g => { if (!qActive(g) && lineDone(g)) G.offers[g] = makeQuest(g); });
 }
 function qDone(q) {
+  if (q.type === 'health') return G.health >= 80;
   if (q.type === 'deliver') return qMatch(q).length >= q.n;
   return q.got >= q.n;
 }
 function qMatch(q) { return G.hold.map((h, i) => [h, i]).filter(x => x[0].id === q.sp && x[0].len >= (q.minLen || 0) && !x[0].illegal && fresh(x[0].age) > 0); }
-function qProg(q) { return (q.type === 'deliver' ? Math.min(q.n, qMatch(q).length) : q.got) + '/' + q.n; }
+function qProg(q) { if (q.type === 'health') return Math.round(G.health) + '/80'; return (q.type === 'deliver' ? Math.min(q.n, qMatch(q).length) : q.got) + '/' + q.n; }
 function questEv(ev, sp, m) {
   G.ach = G.ach || {};
   if (ev === 'release') G.ach.rel = (G.ach.rel || 0) + 1;
   (G.quests || []).forEach(q => {
     if (q.got >= q.n) return;
     let ok = false;
-    if (ev === 'land' && q.type === 'land' && q.sp === sp && (!q.m || q.m === m)) ok = true;
+    if (ev === 'land' && q.type === 'land' && (q.sp === sp || (q.sp2 && q.sp2 === sp)) && (!q.m || q.m === m)) ok = true;
+    if (ev === 'bow' && q.type === 'bow') { if (T && T.crew.captain) ok = true; else if (T) seaLog('老船長不在船上，下次帶他一起來看。', 'hl'); }
     if (ev === 'observe' && q.type === 'observe' && q.sp === sp) ok = true;
     if (ev === 'release' && q.type === 'release') ok = true;
     if (ev === 'line' && q.type === 'line') ok = true;
@@ -1615,13 +1770,15 @@ function questEv(ev, sp, m) {
   if (T) hudHold();
 }
 function questExpire() {
-  (G.quests || []).forEach(q => { if (G.days > q.due && !qDone(q)) { q.dead = true; addLog(WHO[q.g] + '的任務逾期了'); if (G.aff[q.g] != null) G.aff[q.g] = Math.max(0, G.aff[q.g] - 3); } });
+  (G.quests || []).forEach(q => { if (q.due != null && G.days > q.due && !qDone(q)) { q.dead = true; addLog(WHO[q.g] + '的任務逾期了'); if (G.aff[q.g] != null) G.aff[q.g] = Math.max(0, G.aff[q.g] - 3); } });
   G.quests = (G.quests || []).filter(q => !q.dead);
 }
 function questMark(g) {
   const q = qActive(g);
-  if (q) return qDone(q) ? 'done' : '';
-  return G.offers && G.offers[g] && (G.quests || []).length < 3 ? 'new' : '';
+  if (q && qDone(q)) return 'done';
+  const o = getOffer(g);
+  if (o && (o.type === 'health' || (!q && (G.quests || []).length < 3))) return 'new';
+  return '';
 }
 async function questTalk(g, head) {
   const q = qActive(g);
@@ -1635,6 +1792,7 @@ async function questTalk(g, head) {
     if (q.health) { G.health = clamp(G.health + q.health, 0, 100); r.push('海洋健康 +' + q.health); }
     if (q.item) { G.inv[q.item[0]] += q.item[1]; r.push(ITEMS[q.item[0]].n + ' ×' + q.item[1]); }
     G.quests = G.quests.filter(x => x !== q); G.qDone = (G.qDone || 0) + 1;
+    if (q.line) { G.line = G.line || {}; G.line[g] = (G.line[g] || 0) + 1; }
     G.ach = G.ach || {}; G.ach.by = G.ach.by || {}; G.ach.by[g] = (G.ach.by[g] || 0) + 1;
     if (q.type === 'larva' && !G.dex['13']) { G.dex['13'] = { n: 1, first: dayLabel(), maxLen: 0, maxWt: 0 }; G.xpK += 6; addLog('收錄 吻仔魚'); checkAllDone(); S.larvaCard = true; }
     addLog('完成' + WHO[g] + '的任務');
@@ -1643,35 +1801,41 @@ async function questTalk(g, head) {
     if (S.larvaCard) { S.larvaCard = false; await cardPopup('13'); }
     return true;
   }
-  if (q) { await modalAsk(head + '<div class="bubble">「' + esc(q.text) + '」</div><p class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</p>', [{ t: '好' }]); return true; }
-  const o = G.offers && G.offers[g];
-  if (o) {
-    if (G.quests.length >= 3) return false;
-    const c = await modalAsk(head + '<div class="bubble">「' + esc(o.text) + '」</div><p class="small">期限 ' + dueLabel(o.due) + '</p>', [{ t: '接下任務', c: 'green' }, { t: '先不要', c: 'grey' }]);
-    if (c === 0) { G.quests.push(o); G.offers[g] = null; addLog('接下' + WHO[g] + '的任務'); saveNow(); toast('已記在上方的「任務」裡'); }
+  const o = getOffer(g);
+  if (o && (o.type === 'health' || (!q && G.quests.length < 3))) {
+    const c = await modalAsk(head + '<div class="bubble">「' + esc(o.text) + '」</div>' + (o.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(o.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(o.due) + '</p>', [{ t: '接下任務', c: 'green' }, { t: '先不要', c: 'grey' }]);
+    if (c === 0) { G.quests.push(o); if (!o.line && o.type !== 'health') G.offers[g] = null; const rv = learn(o); addLog('接下' + WHO[g] + '的任務'); saveNow(); toast('已記在上方的「任務」裡' + (rv.length ? '；圖鑑多了筆記' : '')); }
     return true;
   }
+  if (q) { await modalAsk(head + '<div class="bubble">「' + esc(q.text) + '」</div>' + (q.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(q.hint) + '</p></div>' : '') + '<p class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</p>', [{ t: '好' }]); return true; }
   return false;
 }
 function qShort(q) {
-  const nm = q.sp ? SP[q.sp].name.replace(/（.*）/, '') : '';
-  const t = { deliver: '送' + nm, land: (q.m === 'harpoon' ? '鏢' : (q.m === 'net' ? '撈' : (q.m === 'hand' ? '手釣' : '抓'))) + nm, observe: '觀察' + nm, line: '收回延繩', release: '放流', larva: '撈吻仔魚' }[q.type] || '';
+  const nm = q.sp ? (q.sp2 ? '旗魚' : SP[q.sp].name.replace(/（.*）/, '')) : '';
+  const t = { health: '海洋健康', bow: '海豚乘浪', deliver: '送' + nm.replace(/（.*）/, ''), land: (q.m === 'harpoon' ? '鏢' : (q.m === 'net' ? '撈' : (q.m === 'hand' ? '手釣' : '抓'))) + nm, observe: '觀察' + nm, line: '收回延繩', release: '放流', larva: '撈吻仔魚' }[q.type] || '';
   return t + ' ' + qProg(q);
 }
 function openQuests() {
   refreshOffers();
   show('s-bag');
   let h = '<h3>進行中的任務</h3>';
-  h += (G.quests || []).length ? G.quests.map(q => '<div class="bagItem" style="cursor:default"><div><b>' + WHO[q.g] + '</b>　<span class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</span>' + (qDone(q) ? ' <b style="color:#2e7d4a">✔ 回去找' + WHO[q.g] + '回報</b>' : '') + '<div class="small">' + esc(q.text) + '</div></div></div>').join('') : '<p class="muted">還沒有接任務。</p>';
-  const offers = Object.keys(G.offers || {}).filter(g => G.offers[g] && !qActive(g));
+  h += (G.quests || []).length ? G.quests.map(q => '<div class="bagItem" style="cursor:default"><div><b>' + WHO[q.g] + '</b>　<span class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</span>' + (qDone(q) ? ' <b style="color:#2e7d4a">✔ 回去找' + WHO[q.g] + '回報</b>' : '') + '<div class="small">' + esc(q.text) + '</div>' + (q.hint ? '<div class="small muted">線索：' + esc(q.hint) + '</div>' : '') + '</div></div>').join('') : '<p class="muted">還沒有接任務。</p>';
+  const offers = ['captain', 'sailor', 'monger', 'researcher'].filter(g => { const o = getOffer(g); return o && (o.type === 'health' || !qActive(g)); });
   h += '<h3 style="margin-top:12px">誰有事找你</h3>';
-  h += offers.length ? offers.map(g => '<div class="bagItem" style="cursor:default"><div><b>' + WHO[g] + '</b>　<span class="small">期限 ' + dueLabel(G.offers[g].due) + '</span><div class="small">' + esc(G.offers[g].text) + '</div></div></div>').join('') + '<p class="small muted">走到他旁邊、按中間的按鈕就能接任務。' + ((G.quests || []).length >= 3 ? '你手上已經有 3 個任務了，先完成一些吧。' : '') + '</p>' : '<p class="muted">這個月沒有新的委託了。</p>';
+  const lock = ['captain', 'sailor'].filter(g => !lineDone(g) && !getOffer(g) && !qActive(g));
+  h += lock.map(g => '<p class="small muted">' + WHO[g] + '還在觀察你。多找他聊聊，混熟了才會把事情交給你。</p>').join('');
+  h += offers.length ? offers.map(g => '<div class="bagItem" style="cursor:default"><div><b>' + WHO[g] + '</b>　<span class="small">期限 ' + dueLabel(getOffer(g).due) + '</span><div class="small">' + esc(getOffer(g).text) + '</div></div></div>').join('') + '<p class="small muted">走到他旁邊、按中間的按鈕就能接任務。' + ((G.quests || []).length >= 3 ? '你手上已經有 3 個任務了，先完成一些吧。' : '') + '</p>' : '<p class="muted">這個月沒有新的委託了。</p>';
   $('bagBody').innerHTML = h;
 }
 async function talkNPC(g) {
   refreshOffers();
   const head = '<h3>' + WHO[g] + '</h3>';
   if (await questTalk(g, head)) { renderPort(); return; }
+  if (g === 'researcher') {
+    const c = await modalAsk(head + '<div class="bubble">「' + esc(pick(NPCX[g])) + '」</div><p class="small">研究員的團隊在做淨灘、清除海底廢棄漁網和海龜救傷。捐 NT$1,000，海洋健康 +3。</p>', [{ t: '捐 NT$1,000', c: 'green', dis: G.money < 1000 }, { t: '好', c: 'grey' }]);
+    if (c === 0 && G.money >= 1000) { G.money -= 1000; G.health = clamp(G.health + 3, 0, 100); G.ach = G.ach || {}; G.ach.don = (G.ach.don || 0) + 1000; addLog('捐款 NT$1,000 支持海洋保育'); saveNow(); await modalAsk(head + '<div class="bubble">「謝謝你！這筆錢會用在海裡。」</div><p style="color:#2e7d4a">海洋健康 +3</p>', [{ t: '好' }]); }
+    renderPort(); return;
+  }
   await modalAsk(head + '<div class="bubble">「' + esc(pick(NPCX[g])) + '」</div>', [{ t: '好' }]);
   renderPort();
 }
@@ -1721,9 +1885,10 @@ function openBag() {
     return '<div class="bagItem" onclick="openCard(\'' + f.id + '\')"><canvas width="96" height="60" data-sp="' + f.id + '"></canvas><div><b>' + esc(s.name) + '</b> <span class="small">' + f.len + ' 公分・' + f.wt + ' 公斤</span><br><span class="small">新鮮度 ' + Math.round(fr * 100) + '%' + (f.illegal ? '・<span class="bad">未滿規定體長</span>' : '') + '</span>' + (s.guide ? ' <span class="light ' + cl + '">' + esc(s.guide) + '</span>' : '') + '<div class="small muted">' + esc(one) + (one ? '。' : '') + '</div></div></div>';
   }).join('');
   h += '<h3 style="margin-top:12px">漁具</h3><div class="stats">' + Object.keys(ITEMS).map(k => '<span class="chip">' + ITEMS[k].n + ' ' + (G.inv[k] || 0) + '</span>').join('') + '</div>';
-  h += '<h3 style="margin-top:12px">老船長和水手說過的話</h3>';
-  const heard = C.books.filter(b => G.books[b.id] || (G.tl || {})[b.id]);
-  h += heard.length ? heard.map(b => '<button class="btn white" onclick="showTale(\'' + b.id + '\')">' + esc(b.title) + '<span class="sub">' + WHO[tellerOf(b.id)] + (G.books[b.id] ? '' : '・還沒說完') + '</span></button>').join('') : '<p class="muted">還沒有聽過。多找他們聊天吧。</p>';
+  h += '<h3 style="margin-top:12px">學到的事</h3>' + ((G.learned || []).length ? G.learned.map(x => '<div class="book"><p class="small"><b>' + WHO[x.g] + '</b>：' + esc(x.t) + '</p></div>').join('') : '<p class="muted">接任務時，大家會告訴你找魚的訣竅。</p>');
+  if (false) h += '<h3 style="margin-top:12px">老船長和水手說過的話</h3>';
+  const heard = [];
+  if (heard.length) h += heard.length ? heard.map(b => '<button class="btn white" onclick="showTale(\'' + b.id + '\')">' + esc(b.title) + '<span class="sub">' + WHO[tellerOf(b.id)] + (G.books[b.id] ? '' : '・還沒說完') + '</span></button>').join('') : '<p class="muted">還沒有聽過。多找他們聊天吧。</p>';
   $('bagBody').innerHTML = h;
   $('bagBody').querySelectorAll('canvas[data-sp]').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, false, 0); });
 }
@@ -1825,7 +1990,10 @@ function achList() {
     ['港口的每個人', '魚販、研究員、老船長、水手的任務都完成過', ['monger', 'researcher', 'captain', 'sailor'].filter(g => by[g]).length, 4],
     ['老船長的知己', '和老船長的好感到最高', G.aff.captain >= 90 ? 1 : 0, 1],
     ['水手的好兄弟', '和水手的好感到最高', G.aff.sailor >= 90 ? 1 : 0, 1],
-    ['聽完所有故事', '聽完老船長和水手說的每一段話', tales, C.books.length],
+    ['港口的任務線', '完成老船長、水手、研究員交付的所有任務', ['captain', 'sailor', 'researcher'].reduce((a, g) => a + Math.min(QLINE[g].length, (G.line || {})[g] || 0), 0), QLINE.captain.length + QLINE.sailor.length + QLINE.researcher.length],
+    ['與海豚同行', '讓海豚在船頭乘浪，陪你航行一段', A.bow ? 1 : 0, 1],
+    ['漁港新面貌', '完成造船廠的所有升級與建設', Object.keys(UPG).filter(k => (G.up || {})[k]).length, Object.keys(UPG).length],
+    ['海洋的守護金', '累計捐款 NT$10,000 支持海洋保育', Math.min(10000, A.don || 0), 10000],
     ['海洋守護者', '第一年結束時，海洋健康在 70 以上', A.guard ? 1 : 0, 1],
     ['放流十次', '把未滿規定體長的小魚、鯊魚或誤捕的海龜放回海裡 10 次', Math.min(10, A.rel || 0), 10],
     ['丁挽', '用魚鏢獵到一尾旗魚', A.harpoon ? 1 : 0, 1],
@@ -1992,9 +2160,14 @@ function drawPort(c, t) {
   x.fillStyle = '#b5473a'; x.beginPath(); x.moveTo(28, gY - 90); x.lineTo(105, gY - 132); x.lineTo(182, gY - 90); x.fill();
   x.fillStyle = '#7a4b2a'; x.fillRect(92, gY - 48, 24, 48);
   x.fillStyle = '#ffe9a6'; x.fillRect(56, gY - 70, 22, 18); x.fillRect(132, gY - 70, 22, 18);
+  if (G && G.up && G.up.school) {
+    x.fillStyle = '#e8f1f6'; x.fillRect(190, gY - 70, 62, 70); x.fillStyle = '#2f78b0'; x.beginPath(); x.moveTo(184, gY - 68); x.lineTo(221, gY - 92); x.lineTo(258, gY - 68); x.fill();
+    x.fillStyle = '#7a4b2a'; x.fillRect(214, gY - 30, 14, 30); x.fillStyle = '#9fd3ff'; x.fillRect(196, gY - 56, 12, 12); x.fillRect(234, gY - 56, 12, 12);
+    x.fillStyle = '#2f78b0'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText('海洋教室', 221, gY - 96);
+  }
   x.textAlign = 'center';
   x.save(); x.translate(-140, 0);
-  [330, 590].forEach(lx => { x.fillStyle = '#39434d'; x.fillRect(lx, gY - 74, 4, 74); x.fillStyle = '#ffe7a0'; oval(x, lx + 2, gY - 78, 6, 5); x.fill(); });
+  [590].forEach(lx => { x.fillStyle = '#39434d'; x.fillRect(lx, gY - 74, 4, 74); x.fillStyle = '#ffe7a0'; oval(x, lx + 2, gY - 78, 6, 5); x.fill(); });
   [380, 545].forEach(bx => { x.fillStyle = '#4a4f55'; rrect(x, bx, gY - 14, 12, 14, 3); x.fill(); });
   x.fillStyle = '#9b7a52'; x.fillRect(560, gY - 22, 26, 22); x.fillStyle = '#6e5235'; x.fillRect(560, gY - 22, 26, 3);
   x.fillStyle = '#e9eef2'; x.fillRect(612, gY - 84, 186, 84);
@@ -2003,6 +2176,10 @@ function drawPort(c, t) {
   x.fillStyle = '#fff'; x.font = 'bold 14px sans-serif'; x.fillText('魚市場', 706, gY - 105);
   x.fillStyle = '#a8865c'; x.fillRect(632, gY - 30, 60, 30); x.fillRect(720, gY - 30, 60, 30);
   if (SP['03']) { drawSpecies(x, SP['03'], 660, gY - 36, .9, false, t); drawSpecies(x, SP['05'], 750, gY - 36, .9, false, t); }
+  x.fillStyle = '#8d99a6'; x.fillRect(1062, gY - 100, 140, 100); x.fillStyle = '#6f7b88'; x.beginPath(); x.moveTo(1052, gY - 98); x.lineTo(1132, gY - 132); x.lineTo(1212, gY - 98); x.fill();
+  x.fillStyle = '#4a545e'; x.fillRect(1100, gY - 64, 60, 64);
+  x.fillStyle = '#c0392b'; rrect(x, 1084, gY - 126, 96, 22, 5); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText('造船廠', 1132, gY - 110);
+  x.strokeStyle = '#e0b341'; x.lineWidth = 4; x.beginPath(); x.moveTo(1210, gY); x.lineTo(1210, gY - 150); x.lineTo(1150, gY - 150); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.moveTo(1160, gY - 150); x.lineTo(1160, gY - 120 + Math.sin(t) * 4); x.stroke();
   drawBoatSide(x, 960, gY + 18, t, .9);
   x.fillStyle = '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 955, gY - 86);
   x.restore();
@@ -2094,7 +2271,7 @@ function drawSea(c, t) {
   x.fillStyle = '#8a6a46'; x.fillRect(coastX(P.y) - 4, P.y - 12, 60, 18);
   x.fillStyle = 'rgba(255,255,255,.85)'; x.font = 'bold 14px sans-serif'; x.textAlign = 'center'; x.fillText('港口', P.x - 20, P.y - 26);
   T.wake.forEach(wk => { x.strokeStyle = 'rgba(255,255,255,' + (wk.life / 1.6 * .5).toFixed(3) + ')'; x.lineWidth = 1.5; oval(x, wk.x, wk.y, wk.r, wk.r * .6); x.stroke(); });
-  const vis = { calm: .5, cloudy: .45, rain: .3, monsoon: .38, coldfront: .28, typhoon: .2 }[T.wx];
+  const vis = { calm: .5, cloudy: .45, rain: .3, monsoon: .38, coldfront: .28, typhoon: .2 }[T.wx] + (G.up && G.up.sonar ? .2 : 0);
   T.ents.forEach(e => { if (e.x > cx - 80 && e.x < cx + w + 80 && e.y > cy - 80 && e.y < cy + h + 80) drawEnt(x, e, t, vis); });
   if (T.fight) {
     const F = T.fight, ang = b.a, dd = 40 + F.d * 1.8;
@@ -2120,8 +2297,41 @@ function drawSea(c, t) {
   x.stroke();
   x.fillStyle = '#ffd36b'; oval(x, mx + P.x * sx, my + P.y * sy, 2.5, 2.5); x.fill();
   if (T.line) { x.fillStyle = '#ff9a3c'; oval(x, mx + T.line.x * sx, my + T.line.y * sy, 2.5, 2.5); x.fill(); }
+  if (G.up && G.up.sonar) { x.fillStyle = '#7ee0ff'; T.ents.forEach(e => { if (e.kind !== 'buoy' && dist(b, e) < 900) { oval(x, mx + e.x * sx, my + e.y * sy, 1.6, 1.6); x.fill(); } }); }
   x.fillStyle = '#fff'; oval(x, mx + b.x * sx, my + b.y * sy, 3, 3); x.fill();
   x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1; x.strokeRect(mx + cx * sx, my + cy * sy, w * sx, h * sy);
+}
+function fishShape(x, id, px, py, ang, L, a) {
+  const c = 'rgba(3,16,30,' + a.toFixed(3) + ')';
+  x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = c; x.strokeStyle = c;
+  if (id === '01' || id === '02') {
+    oval(x, 0, 0, L * .5, L * .12); x.fill();
+    x.lineWidth = Math.max(1.5, L * .03); x.beginPath(); x.moveTo(L * .45, 0); x.lineTo(L * .85, 0); x.stroke();
+    x.beginPath(); x.moveTo(L * .3, -L * .08); x.quadraticCurveTo(L * .05, -L * .42, -L * .15, -L * .1); x.fill();
+    x.beginPath(); x.moveTo(-L * .45, 0); x.quadraticCurveTo(-L * .62, -L * .1, -L * .72, -L * .3); x.lineTo(-L * .58, 0); x.lineTo(-L * .72, L * .3); x.quadraticCurveTo(-L * .62, L * .1, -L * .45, 0); x.fill();
+  } else if (id === '03') {
+    x.beginPath(); x.moveTo(L * .5, -L * .14); x.lineTo(L * .5, L * .12); x.quadraticCurveTo(L * .1, L * .2, -L * .45, L * .04); x.lineTo(-L * .45, -L * .04); x.quadraticCurveTo(L * .1, -L * .22, L * .5, -L * .14); x.fill();
+    x.beginPath(); x.moveTo(-L * .42, 0); x.lineTo(-L * .66, -L * .2); x.lineTo(-L * .55, 0); x.lineTo(-L * .66, L * .2); x.fill();
+  } else if (id === '06') {
+    oval(x, 0, 0, L * .58, L * .07); x.fill();
+    x.beginPath(); x.moveTo(-L * .55, 0); x.lineTo(-L * .72, -L * .14); x.lineTo(-L * .64, 0); x.lineTo(-L * .72, L * .14); x.fill();
+  } else if (id === '09') {
+    oval(x, L * .1, 0, L * .32, L * .12); x.fill();
+    x.lineWidth = 1.2; for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(-L * .2, i * L * .03); x.quadraticCurveTo(-L * .38, i * L * .06, -L * .5, i * L * .08); x.stroke(); }
+  } else {
+    x.restore(); return fishShadow(x, px, py, ang, L, a);
+  }
+  x.restore();
+}
+function fishLabel(x, e, L, t) {
+  if (!T || dist(T.boat, e) > 320) return;
+  const k = lv(G.xpK);
+  if (!(k >= 5 || (k >= 3 && G.dex[e.id]))) return;
+  const nm = SP[e.id].name.replace(/（.*）/, '');
+  x.font = 'bold 12px sans-serif'; x.textAlign = 'center';
+  const w = x.measureText('可能是' + nm).width + 10, yy = e.y - L * .5 - 16;
+  x.fillStyle = 'rgba(255,248,225,.9)'; rrect(x, e.x - w / 2, yy - 12, w, 17, 6); x.fill();
+  x.fillStyle = '#14202e'; x.fillText('可能是' + nm, e.x, yy + 1);
 }
 function fishShadow(x, px, py, ang, L, a) {
   x.save(); x.translate(px, py); x.rotate(ang);
@@ -2152,7 +2362,11 @@ function drawEnt(x, e, t, vis) {
   }
   const L = clamp(e.size * .16, 16, 64);
   if (e.kind === 'shadow' || e.kind === 'billfish') {
-    fishShadow(x, e.x, e.y, ang + wob, L, vis);
+    if (e.debris) { x.save(); x.translate(e.x + 10, e.y - 6); x.rotate(e.seed); x.fillStyle = '#7a5a3a'; rrect(x, -L * .35, -3, L * .7, 6, 3); x.fill(); x.fillStyle = '#5c4329'; x.fillRect(-L * .2, -1, 3, 2); x.restore(); }
+    fishShape(x, e.id, e.x, e.y, ang + wob, L, vis);
+    if (e.id === '03' && T && dist(T.boat, e) < 220 && Math.sin(t * 3 + e.seed) > .7) { x.save(); x.translate(e.x, e.y); x.rotate(ang); x.fillStyle = 'rgba(230,220,80,.35)'; oval(x, 0, 0, L * .4, L * .1); x.fill(); x.restore(); }
+    if (e.id === '09' && T && dist(T.boat, e) < 150) { x.fillStyle = 'rgba(10,10,20,.45)'; oval(x, e.x - Math.cos(ang) * L * .5, e.y - Math.sin(ang) * L * .5, L * .35, L * .25); x.fill(); }
+    fishLabel(x, e, L, t);
     if (e.kind === 'billfish' && e.surf) {
       x.save(); x.translate(e.x, e.y); x.rotate(ang);
       x.fillStyle = '#1e3f66'; x.beginPath(); x.moveTo(-L * .1, 0); x.quadraticCurveTo(L * .05, -L * .45, L * .22, -L * .05); x.closePath(); x.fill();
@@ -2166,10 +2380,12 @@ function drawEnt(x, e, t, vis) {
   if (e.kind === 'school') {
     for (let i = 0; i < 8; i++) { const a = t * .8 + i * .8, r = 10 + (i % 3) * 8; fishShadow(x, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, a + Math.PI / 2, clamp(e.size * .12, 10, 22), vis * .9); }
     if (e.birds) drawBirds(x, e.x, e.y, t, 6);
+    fishLabel(x, e, 40, t);
     for (let i = 0; i < 3; i++) { const ph = (t * 1.7 + i * 1.3 + e.seed) % 2; if (ph < .3) { x.fillStyle = 'rgba(255,255,255,.8)'; oval(x, e.x + (i - 1) * 12, e.y + (i % 2) * 8, 3, 1.5); x.fill(); } }
     return;
   }
   if (e.kind === 'flyers') {
+    fishLabel(x, e, 36, t);
     for (let i = 0; i < 4; i++) fishShadow(x, e.x + (i - 1.5) * 9, e.y + (i % 2) * 7, ang, 12, vis * .8);
     for (let i = 0; i < 4; i++) {
       const ph = (t * 1.2 + i * .9 + e.seed) % 3;
@@ -2217,6 +2433,7 @@ function drawEnt(x, e, t, vis) {
     return;
   }
   if (e.kind === 'shark') {
+    fishLabel(x, e, 40, t);
     x.save(); x.translate(e.x, e.y); x.rotate(ang);
     fishShadow(x, 0, 0, 0, clamp(e.size * .12, 24, 44), vis * .8);
     x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(6, 0); x.lineTo(-14, -8); x.moveTo(6, 0); x.lineTo(-14, 8); x.stroke();
