@@ -77,7 +77,21 @@ textarea{min-height:160px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:16px 10px}
 .modal.on{display:flex}
 .modal .panel{max-width:560px;width:100%;margin-top:10px}
-.photo{width:100%;border-radius:10px;background:#173a5c;min-height:120px;display:block}
+.photo{width:100%;border-radius:10px;background:#173a5c;height:min(26vh,190px);object-fit:contain;display:block}
+.msgs{position:absolute;left:8px;right:76px;top:92px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:5}
+.msg{background:rgba(8,24,40,.84);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.45;border-left:4px solid #8fb0c9;animation:msgIn .25s ease-out;transition:opacity .6s,transform .6s;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.msg.hl{border-left-color:#ffd36b}.msg.good{border-left-color:#6cc47f}.msg.bad{border-left-color:#ff7a68}
+.msg.out{opacity:0;transform:translateY(-6px)}
+.msg .muted{color:#a9c3d6}
+@keyframes msgIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.cardHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tabs2{display:flex;gap:4px;margin-top:8px}
+.tabs2 button{flex:1;padding:7px 2px;border:0;border-radius:8px;background:#e6edf2;color:#14202e;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
+.tabs2 button.on{background:#2f78b0;color:#fff}
+.tabBody{height:min(30vh,240px);overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 4px 4px;border-bottom:1px solid #e3e3e3;margin-bottom:6px}
+.tabBody h4{margin:6px 0 2px;font-size:15px}
+.tabBody p{margin:4px 0}
+.fcCard{text-align:center}.fcCard .ico{font-size:46px;line-height:1.2}.fcCard .wx{font-size:22px;font-weight:900}
 .credit{font-size:11px;color:#666;word-break:break-all}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:6px 0}
 .months div{text-align:center;font-size:11px;border-radius:4px;padding:2px 0;background:#ddd}
@@ -154,6 +168,7 @@ textarea{min-height:160px}
 <div class="screen" id="s-sea">
   <div class="stage" id="seaStage"><canvas id="cvSea"></canvas>
     <div class="hud"><span class="tag" id="seaInfo"></span><span class="tag" id="seaHold"></span><span class="tag">天色<div class="timeBar"><i id="seaTime"></i></div></span></div>
+    <div class="msgs" id="seaMsgs"></div>
     <div class="overlay" id="seaOverlay"></div>
     <div class="overlay fightUI" id="fightUI">
       <div class="barRow"><span>魚線張力</span><div class="bar"><i id="fT"></i></div></div>
@@ -174,7 +189,6 @@ textarea{min-height:160px}
     <button class="btn" id="bHome" onclick="askReturn()">返航</button>
   </div>
   <p class="muted" style="color:#9fc1da;text-align:center;margin:6px 0 0">手指按住海面拖曳開船（電腦可用方向鍵）。碰到魚影、水花或海鳥，再決定怎麼抓。</p>
-  <div class="log" id="seaLog"></div>
   <p class="mini">設計者 © Hugh.J</p>
 </div>
 
@@ -416,15 +430,14 @@ function animFor(id) {
 
 /* ---------- 港口 ---------- */
 const PORT = {
-  W: 1320,
+  W: 1180,
   spots: [
     { id: 'home', x: 100, label: '回家休息' },
-    { id: 'board', x: 255, label: '看氣象預報' },
-    { id: 'captain', x: 420, label: '和老船長聊天' },
-    { id: 'sailor', x: 505, label: '和水手聊天' },
-    { id: 'market', x: 700, label: '進入魚市場' },
-    { id: 'library', x: 935, label: '進入圖書館' },
-    { id: 'boat', x: 1195, label: '上船出海' }
+    { id: 'captain', x: 280, label: '和老船長聊天' },
+    { id: 'sailor', x: 365, label: '和水手聊天' },
+    { id: 'market', x: 560, label: '進入魚市場' },
+    { id: 'library', x: 795, label: '進入圖書館' },
+    { id: 'boat', x: 1055, label: '上船出海' }
   ]
 };
 function nearSpot() { let b = null, bd = 56; PORT.spots.forEach(s => { const d = Math.abs(s.x - S.px); if (d < bd) { bd = d; b = s; } }); return b; }
@@ -453,7 +466,6 @@ function portAct() {
   if (!sp) { toast('用左右鍵走到建築物或人旁邊'); return; }
   S.keys.left = S.keys.right = false;
   if (sp.id === 'home') restDay();
-  if (sp.id === 'board') showForecast();
   if (sp.id === 'captain' || sp.id === 'sailor') chatNPC(sp.id);
   if (sp.id === 'market') openMarket();
   if (sp.id === 'library') openLibrary();
@@ -464,7 +476,12 @@ function goPort() {
   S.lastSpot = null;
   show('s-port');
   renderPort();
-  if (G.yearEnd && !G.reflected && !S.yePrompted) { S.yePrompted = true; setTimeout(yearEndPrompt, 300); }
+  if (G.fcSeen !== G.days) whenFree(() => { if (G.fcSeen === G.days) return; G.fcSeen = G.days; showForecast(); });
+  if (G.yearEnd && !G.reflected && !S.yePrompted) { S.yePrompted = true; whenFree(yearEndPrompt); }
+}
+function whenFree(fn) {
+  const tryIt = () => { if (!G) return; if ($('s-port').classList.contains('on') && !$('mdl').classList.contains('on')) fn(); else setTimeout(tryIt, 300); };
+  setTimeout(tryIt, 350);
 }
 function backPort() { goPort(); }
 function renderPort() {
@@ -491,9 +508,10 @@ function lineFor(who, ctx) {
   const L = C.lines.filter(l => l.who === who && l.ctx === ctx && l.aff <= a);
   return L.length ? pick(L) : null;
 }
+const WXICO = { calm: '☀️', cloudy: '⛅', rain: '🌧️', monsoon: '🌬️', coldfront: '❄️', typhoon: '🌀' };
 function showForecast() {
   const w = WX[G.fc];
-  modal('<h3>氣象預報・' + esc(dayLabel()) + '</h3><p><b>' + esc(w.n) + '</b>：' + esc(w.wave) + '。</p><p class="muted">海上的天氣，有時和預報不一樣。</p><button class="btn" onclick="closeModal()">知道了</button>');
+  modal('<div class="fcCard"><h3>今日氣象預報</h3><div class="muted">' + esc(dayLabel()) + '</div><div class="ico">' + (WXICO[G.fc] || '') + '</div><div class="wx">' + esc(w.n) + '</div><p>' + esc(w.wave) + '</p>' + (G.fc === 'typhoon' ? '<p class="mark">颱風警報，今天漁港封港。</p>' : '') + '<p class="muted">海上的天氣，有時和預報不一樣。</p></div><button class="btn" onclick="closeModal()">知道了</button>');
 }
 function restDay() {
   modal('<h3>回家休息</h3><p>今天不出海，也不去別的地方，在家休息一天。</p><button class="btn" onclick="closeModal();addLog(\'休息了一天\');endDay();goPort()">休息一天</button><button class="btn grey" onclick="closeModal()">再想想</button>');
@@ -544,7 +562,7 @@ async function prologue() {
 }
 const TUT = [
   '<h3>一天只做一件事</h3><p>每個月有 %D% 天。每一天，你可以<b>出海</b>，或在港口做一件事：去圖書館讀書、去魚市場、找碼頭上的人聊天，或回家休息。</p><p>在港口按左右鍵走動，走到建築物或人旁邊就能互動。遊戲從現實的這個月開始，走完一整年就是第一輪。</p>',
-  '<h3>看天出海</h3><p>港口的告示牌有今天的氣象預報，但海上的天氣有時和預報不一樣。颱風天會封港。</p><p>哪種天氣、哪個季節會遇到哪種魚，遊戲不會直接告訴你。想知道，就去圖書館讀書，或收錄那種魚的圖鑑卡。</p>',
+  '<h3>看天出海</h3><p>每天一開始會先看到氣象預報，但海上的天氣有時和預報不一樣。颱風天會封港。</p><p>哪種天氣、哪個季節會遇到哪種魚，遊戲不會直接告訴你。想知道，就去圖書館讀書，或收錄那種魚的圖鑑卡。</p>',
   '<h3>開船找魚</h3><p>出海後，手指按住海面拖曳就能開船（電腦用方向鍵）。留意海面上的魚影、水花和盤旋的海鳥，開過去碰到牠們，再決定怎麼抓：拖釣、手釣、出鏢，或放牠走。</p><p>天色會慢慢變暗，天黑前要回港。</p>',
   '<h3>拉扯</h3><p>魚上鉤後，<b>按住</b>按鈕收線，<b>放開</b>就放線。張力太高會斷線，線太鬆魚鉤會脫落，放太多線魚會跑掉。等魚累了、靠近船邊，再按「起魚」。</p>',
   '<h3>海技、海識與夥伴</h3><p><b>海技</b>靠出海拉扯累積，讓你更會釣魚。<b>海識</b>靠讀書與圖鑑累積，讓你更會判斷天氣與魚的動向。</p><p>碼頭上的老船長和水手，跟你熟了以後會願意陪你出海。</p>',
@@ -603,10 +621,10 @@ async function startSea() {
   T = {
     wx: wx, crew: cr, time: 0, limit: 150, pause: false, ended: false,
     boat: { x: SEA.port.x + 40, y: SEA.port.y - 60, vx: 0, vy: -20, a: -Math.PI / 2 },
-    ents: [], wake: [], line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
+    ents: [], wake: [], logs: [], line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
   };
   for (let i = 0; i < 10; i++) maintainSpawn(true);
-  $('seaLog').innerHTML = '';
+  $('seaMsgs').innerHTML = '';
   hideOv();
   $('seaInfo').textContent = dayLabel() + '・' + WX[wx].n + (cr.captain ? '・老船長' : '') + (cr.sailor ? '・水手' : '');
   show('s-sea');
@@ -700,7 +718,16 @@ function updateSea(dt) {
   }
   if (T.time >= T.limit && !T.night) { T.night = true; T.pause = true; nightfall(); }
 }
-function seaLog(t, cls) { const p = document.createElement('p'); if (cls) p.className = cls; p.innerHTML = t; const L = $('seaLog'); L.appendChild(p); L.scrollTop = L.scrollHeight; T && (T.msg = p.textContent, T.msgT = 3); }
+function seaLog(t, cls) {
+  if (T) T.logs.push({ t: t, c: cls || '' });
+  const box = $('seaMsgs'); if (!box) return;
+  const d = document.createElement('div');
+  d.className = 'msg' + (cls ? ' ' + cls : ''); d.innerHTML = t;
+  box.appendChild(d);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  const life = 3200 + d.textContent.length * 70;
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 650); }, life);
+}
 function hideOv() { ['seaOverlay', 'fightUI', 'aimUI'].forEach(id => $(id).classList.remove('on')); }
 function choose(opts, html) {
   return new Promise(ok => {
@@ -1107,7 +1134,8 @@ async function endTrip(reason) {
     T = null; goPort(); return;
   }
   const got = T.landed.map(h => SP[h.id].name + ' ' + h.wt + ' 公斤');
-  await modalAsk('<h3>回到港口</h3><p>防波堤把洶湧的浪隔在港外。</p>' + notes.map(n => '<p class="bad">' + esc(n) + '</p>').join('') + '<p>今天的漁獲：' + (got.length ? esc(got.join('、')) : '沒有') + '</p>', [{ t: '回到港口' }]);
+  const rev = T.logs.map(l => '<p class="' + l.c + '">' + l.t + '</p>').join('');
+  await modalAsk('<h3>回到港口</h3><p>防波堤把洶湧的浪隔在港外。</p>' + notes.map(n => '<p class="bad">' + esc(n) + '</p>').join('') + '<p>今天的漁獲：' + (got.length ? esc(got.join('、')) : '沒有') + '</p><h3>今日回顧</h3><div class="log" style="max-height:200px">' + (rev || '<p>平靜的一天。</p>') + '</div>', [{ t: '回到港口' }]);
   endDay();
   T = null;
   goPort();
@@ -1274,20 +1302,31 @@ function openCard(id, intro) {
     modal('<h3>No.' + id + '　？？？</h3><p>還沒有收錄。</p>' + (G.reveal[id] ? '<div class="book"><p><b>圖書館筆記：</b>' + esc(s.seasonNote) + '</p></div>' : '<p class="muted">去圖書館讀書，也許能找到線索。</p>') + '<button class="btn" onclick="closeModal()">關閉</button>');
     return;
   }
-  const cl = guideClass(s.guide);
-  let h = '<h3>No.' + id + '　' + esc(s.name) + '</h3><div class="muted"><i>' + esc(s.sci) + '</i></div>';
+  const pro = s.type === 'prologue';
+  let h = '<div class="cardHead"><h3 style="margin:0">No.' + id + '　' + esc(s.name) + '</h3><i class="muted">' + esc(s.sci) + '</i></div>';
   h += '<img class="photo" id="cardPhoto" alt=""><div class="credit" id="cardCredit">照片載入中……</div>';
-  h += '<h3 style="margin-top:10px">文學出處：' + esc(s.litSrc) + '</h3><p>' + esc(s.lit) + '</p>';
-  if (s.quote) h += '<p><b>「' + esc(s.quote) + '」</b></p>';
-  h += '<h3>真實資料</h3><p>' + esc(s.fact) + '</p>';
-  h += '<h3>保育與規範</h3><p class="small">IUCN 紅皮書：' + esc(s.iucn || '—') + (s.guide ? '<br>臺灣海鮮選擇指南：<span class="light ' + cl + '">' + esc(s.guide) + '</span>' : '') + (s.law ? '<br>' + esc(s.law) : '') + '</p>';
-  if (s.type !== 'prologue') h += '<h3>季節與天氣</h3>' + seasonStrip(s) + '<p class="small">' + esc(s.seasonNote) + '</p>';
-  else h += '<h3>牠在哪裡</h3><p class="small">' + esc(s.seasonNote) + '</p>';
-  if (s.type !== 'prologue') h += '<h3>你的紀錄</h3><p class="small">首次收錄：' + esc(d.first || '') + '　遇到次數：' + (d.n || 0) + (d.maxLen ? '<br>最大體長：' + d.maxLen + ' 公分　最重：' + d.maxWt + ' 公斤' : '') + (d.note ? '<br>' + esc(d.note) : '') + '</p>';
-  if (d.mark) h += '<p class="mark">' + esc(d.mark) + '</p>';
+  if (!pro) h += seasonStrip(s);
+  if (d.mark) h += '<p class="mark" style="margin:2px 0">' + esc(d.mark) + '</p>';
+  const tabs = [['lit', '文學'], ['fact', '真實資料'], ['law', '保育'], ['me', '我的紀錄']];
+  h += '<div class="tabs2">' + tabs.map((t, i) => '<button class="' + (i ? '' : 'on') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div class="tabBody" id="cardTab"></div>';
   h += '<button class="btn" onclick="closeModal()' + (intro ? ';openTut(0)' : '') + '">' + (intro ? '看遊戲說明' : '關閉') + '</button>';
   modal(h);
+  S.cardId = id;
+  $('mdlBody').querySelectorAll('.tabs2 button').forEach(b => b.onclick = () => { $('mdlBody').querySelectorAll('.tabs2 button').forEach(x => x.classList.toggle('on', x === b)); cardTab(b.dataset.t); });
+  cardTab('lit');
   loadPhoto(s);
+}
+function cardTab(k) {
+  const s = SP[S.cardId], d = G.dex[S.cardId] || {}, pro = s.type === 'prologue';
+  let h = '';
+  if (k === 'lit') { h = '<h4>' + esc(s.litSrc) + '</h4><p>' + esc(s.lit) + '</p>' + (s.quote ? '<p><b>「' + esc(s.quote) + '」</b></p>' : ''); }
+  if (k === 'fact') { h = '<p>' + esc(s.fact) + '</p><h4>' + (pro ? '牠在哪裡' : '季節與天氣') + '</h4><p class="small">' + esc(s.seasonNote) + '</p>'; }
+  if (k === 'law') { const cl = guideClass(s.guide); h = '<p>IUCN 紅皮書：' + esc(s.iucn || '—') + '</p>' + (s.guide ? '<p>臺灣海鮮選擇指南：<span class="light ' + cl + '">' + esc(s.guide) + '</span></p>' : '') + (s.law ? '<p>' + esc(s.law) + '</p>' : '') + (!s.guide && !s.law ? '<p class="muted">沒有其他規範資料。</p>' : ''); }
+  if (k === 'me') {
+    if (pro) h = '<p>這是序章收錄的範例卡。之後在海上遇到、捕到或觀察到的生命，都會像這樣收進圖鑑。</p>';
+    else h = '<p>首次收錄：' + esc(d.first || '') + '</p><p>遇到次數：' + (d.n || 0) + '</p>' + (d.maxLen ? '<p>最大體長：' + d.maxLen + ' 公分　最重：' + d.maxWt + ' 公斤</p>' : '') + (d.note ? '<p>' + esc(d.note) + '</p>' : '') + (d.mark ? '<p class="mark">' + esc(d.mark) + '</p>' : '');
+  }
+  const b = $('cardTab'); b.innerHTML = h; b.scrollTop = 0;
 }
 async function loadPhoto(s) {
   const img = $('cardPhoto'), cr = $('cardCredit');
@@ -1464,7 +1503,7 @@ function drawPort(c, t) {
   waterBand(x, h * .5, gY, w, t, lvw, cam);
   for (let i = 0; i < 2; i++) { const bx = ((i * 260 + t * 8) % (w + 120)) - 60; drawBoatSide(x, bx, h * .55 + i * 6, t + i, .22); }
   x.save(); x.translate(-cam, 0);
-  const pierX = 1090;
+  const pierX = 950;
   const gg = x.createLinearGradient(0, gY, 0, h); gg.addColorStop(0, '#d8c39b'); gg.addColorStop(1, '#bfa77c');
   x.fillStyle = gg; x.fillRect(0, gY, pierX, h - gY);
   x.fillStyle = '#a88f66'; x.fillRect(0, gY, pierX, 3);
@@ -1476,10 +1515,8 @@ function drawPort(c, t) {
   x.fillStyle = '#b5473a'; x.beginPath(); x.moveTo(28, gY - 90); x.lineTo(105, gY - 132); x.lineTo(182, gY - 90); x.fill();
   x.fillStyle = '#7a4b2a'; x.fillRect(92, gY - 48, 24, 48);
   x.fillStyle = '#ffe9a6'; x.fillRect(56, gY - 70, 22, 18); x.fillRect(132, gY - 70, 22, 18);
-  x.fillStyle = '#7a4b2a'; x.fillRect(252, gY - 60, 6, 60);
-  x.fillStyle = '#8a5a35'; rrect(x, 228, gY - 92, 54, 38, 5); x.fill();
-  x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText('氣象', 255, gY - 69);
-  x.fillStyle = WX[wx].lv >= 3 ? '#ff9b8a' : '#ffe27a'; oval(x, 255, gY - 84, 4, 4); x.fill();
+  x.textAlign = 'center';
+  x.save(); x.translate(-140, 0);
   [330, 590, 1040].forEach(lx => { x.fillStyle = '#39434d'; x.fillRect(lx, gY - 74, 4, 74); x.fillStyle = '#ffe7a0'; oval(x, lx + 2, gY - 78, 6, 5); x.fill(); });
   [380, 545].forEach(bx => { x.fillStyle = '#4a4f55'; rrect(x, bx, gY - 14, 12, 14, 3); x.fill(); });
   x.fillStyle = '#9b7a52'; x.fillRect(560, gY - 22, 26, 22); x.fillStyle = '#6e5235'; x.fillRect(560, gY - 22, 26, 3);
@@ -1496,7 +1533,8 @@ function drawPort(c, t) {
   x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText('圖書館', 937, gY - 117);
   drawBoatSide(x, 1195, gY + 18, t, .9);
   x.fillStyle = '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 1190, gY - 86);
-  const npc = [{ id: 'captain', x: 420, pal: { shirt: '#2f4a63', pants: '#3b3b3b', hat: '#20303f', beard: true } }, { id: 'sailor', x: 505, pal: { shirt: '#c0392b', pants: '#2b4f73', hat: '#f2f2f2' } }];
+  x.restore();
+  const npc = [{ id: 'captain', x: 280, pal: { shirt: '#2f4a63', pants: '#3b3b3b', hat: '#20303f', beard: true } }, { id: 'sailor', x: 365, pal: { shirt: '#c0392b', pants: '#2b4f73', hat: '#f2f2f2' } }];
   npc.forEach(n => {
     drawPersonSide(x, n.x, gY, n.pal, Math.sin(t * 1.5) * .3, n.x > S.px ? -1 : 1, 1.3);
     const a = G ? G.aff[n.id] : 0, f = Math.round(clamp(a, 0, 100) / 20);
