@@ -91,6 +91,9 @@ textarea{min-height:160px}
 .tabBody{height:min(30vh,240px);overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 4px 4px;border-bottom:1px solid #e3e3e3;margin-bottom:6px}
 .tabBody h4{margin:6px 0 2px;font-size:15px}
 .tabBody p{margin:4px 0}
+.coach{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,248,225,.96);color:#14202e;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.35);display:none;z-index:1;pointer-events:none;border-left:5px solid #f0b429}
+.coach.on{display:block}
+.tipBox{border-left:5px solid #f0b429;padding-left:8px}
 .fcCard{text-align:center}.fcCard .ico{font-size:46px;line-height:1.2}.fcCard .wx{font-size:22px;font-weight:900}
 .credit{font-size:11px;color:#666;word-break:break-all}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:6px 0}
@@ -169,6 +172,7 @@ textarea{min-height:160px}
   <div class="stage" id="seaStage"><canvas id="cvSea"></canvas>
     <div class="hud"><span class="tag" id="seaInfo"></span><span class="tag" id="seaHold"></span><span class="tag">天色<div class="timeBar"><i id="seaTime"></i></div></span></div>
     <div class="msgs" id="seaMsgs"></div>
+    <div class="coach" id="seaCoach"></div>
     <div class="overlay" id="seaOverlay"></div>
     <div class="overlay fightUI" id="fightUI">
       <div class="barRow"><span>魚線張力</span><div class="bar"><i id="fT"></i></div></div>
@@ -188,7 +192,7 @@ textarea{min-height:160px}
     <button class="btn blue" id="bLine" onclick="dropLine()">放延繩</button>
     <button class="btn" id="bHome" onclick="askReturn()">返航</button>
   </div>
-  <p class="muted" style="color:#9fc1da;text-align:center;margin:6px 0 0">手指按住海面拖曳開船（電腦可用方向鍵）。碰到魚影、水花或海鳥，再決定怎麼抓。</p>
+  
   <p class="mini">設計者 © Hugh.J</p>
 </div>
 
@@ -201,7 +205,7 @@ textarea{min-height:160px}
 
 <div class="screen" id="s-dex">
   <div class="topbar"><button onclick="backPort()">回港口</button></div>
-  <div class="panel"><h3>黑潮圖鑑 <span id="dexHead" class="muted"></span></h3><div class="muted">點卡片看內容。灰色的卡還沒收錄；在圖書館讀過相關的書，會留下筆記。</div></div>
+  <div class="panel"><h3>黑潮圖鑑 <span id="dexHead" class="muted"></span></h3><div class="muted">灰色的卡還沒收錄。</div></div>
   <div class="cards" id="dexGrid"></div>
   <p class="mini">設計者 © Hugh.J</p>
 </div>
@@ -312,8 +316,8 @@ async function enter(r) {
   G = st && st.v ? fixState(st) : newGame();
   saveAuth();
   if (G.over) { showOver(); return; }
+  if (!G.tutDone) { prologue(); return; }
   goPort();
-  if (!G.intro) { G.intro = true; prologue(); }
 }
 function saveAuth() { try { sessionStorage.setItem('oceanAuth', JSON.stringify({ a: S.auth, t: Date.now() })); } catch (e) {} }
 function clearAuth() { try { sessionStorage.removeItem('oceanAuth'); } catch (e) {} }
@@ -346,6 +350,7 @@ function fixState(s) {
   const d = newGame();
   for (const k in d) if (s[k] === undefined) s[k] = d[k];
   for (const k in d.inv) if (s.inv[k] === undefined) s.inv[k] = 0;
+  if (s.tutDone === undefined) s.tutDone = !!s.intro && s.days > 0;
   return s;
 }
 function dexCount() { return cardIds().filter(id => G.dex[id]).length; }
@@ -518,17 +523,18 @@ function restDay() {
 }
 function hearts(a) { const n = Math.round(clamp(a, 0, 100) / 20); return '♥'.repeat(n) + '♡'.repeat(5 - n); }
 async function chatNPC(who) {
-  const before = G.aff[who];
-  G.aff[who] = Math.min(100, before + (who === 'captain' ? 9 : 13));
+  G.chat = G.chat || {};
+  const before = G.aff[who], today = G.chat[who] !== G.days;
+  if (today) { G.aff[who] = Math.min(100, before + (who === 'captain' ? 9 : 13)); G.chat[who] = G.days; }
   const L = C.lines.filter(l => l.who === who && l.ctx === 'idle' && l.aff <= G.aff[who]);
   const fresh2 = L.filter(l => l.aff > before - 15);
   const l = pick(fresh2.length ? fresh2 : L);
   let extra = '';
   if (before < 50 && G.aff[who] >= 50) extra = '<div class="bubble">「下次出海，叫我一聲。」</div>';
-  addLog('和' + WHO[who] + '聊天');
-  endDay();
+  if (today) addLog('和' + WHO[who] + '聊天');
+  saveNow();
   await modalAsk('<h3>' + WHO[who] + ' <span class="hearts">' + hearts(G.aff[who]) + '</span></h3><div class="bubble">' + (l ? '「' + esc(l.text) + '」' + (l.src ? ' <span class="src">——' + esc(l.src) + '</span>' : '') : '……') + '</div>' + extra, [{ t: '好' }]);
-  goPort();
+  renderPort();
 }
 function openSail() {
   let why = '';
@@ -557,17 +563,26 @@ function modalAsk(html, opts) {
 
 /* ---------- 序章與說明 ---------- */
 async function prologue() {
-  await modalAsk('<h3>序章：聖地牙哥的大魚</h3><p>你在圖書館讀到一本舊書。古巴老漁夫聖地牙哥一連八十四天沒有漁獲，第八十五天獨自出海，和一條比小船還長的大魚搏鬥了三天。</p><p>回航時，大魚被鯊魚吃掉，他只帶回一副骨架。</p><p>闔上書，你決定回到黑潮，當一個討海人，去認識這片海，還有海裡的魚。</p><p class="muted">《老人與海》的大魚已經收進你的圖鑑，它是一張範例卡，你可以先打開看看。</p>', [{ t: '翻開圖鑑' }]);
-  openCard('00', true);
+  ensureForecast();
+  show('s-port');
+  renderPort();
+  await modalAsk('<h3>序章</h3><p>《老人與海》的聖地牙哥出海八十五天，最後只帶回一副大魚的骨架。</p><p>讀完這個故事，你決定回到黑潮，當一個討海人。</p><div class="bubble">老船長：「先跟我出海一趟，我教你。」</div>', [{ t: '上船' }]);
+  G.intro = true;
+  startSea({ tut: true });
+}
+function coach(t) { const c = $('seaCoach'); if (!c) return; c.innerHTML = t || ''; c.classList.toggle('on', !!t); }
+function tutSpawn() {
+  const b = T.boat;
+  const e = newEnt('03', b.x + 90, b.y - 190); e.birds = true; e.spd = 6; e.vx *= .3; e.vy *= .3; e.tut = true;
+  T.ents.push(e);
+}
+async function portIntro() {
+  await modalAsk('<h3>回到港口</h3><p>按左右鍵（或點畫面左右兩邊）走動，走到人或建築旁邊，再按中間的按鈕。</p><p>出海、去魚市場、去圖書館、回家休息，<b>每一件都會花掉一天</b>，一個月有 ' + S.days + ' 天。和老船長、水手聊天不花時間。</p><p class="muted">隨時可以按上方的「說明」再看一次。</p>', [{ t: '開始討海' }]);
 }
 const TUT = [
-  '<h3>一天只做一件事</h3><p>每個月有 %D% 天。每一天，你可以<b>出海</b>，或在港口做一件事：去圖書館讀書、去魚市場、找碼頭上的人聊天，或回家休息。</p><p>在港口按左右鍵走動，走到建築物或人旁邊就能互動。遊戲從現實的這個月開始，走完一整年就是第一輪。</p>',
-  '<h3>看天出海</h3><p>每天一開始會先看到氣象預報，但海上的天氣有時和預報不一樣。颱風天會封港。</p><p>哪種天氣、哪個季節會遇到哪種魚，遊戲不會直接告訴你。想知道，就去圖書館讀書，或收錄那種魚的圖鑑卡。</p>',
-  '<h3>開船找魚</h3><p>出海後，手指按住海面拖曳就能開船（電腦用方向鍵）。留意海面上的魚影、水花和盤旋的海鳥，開過去碰到牠們，再決定怎麼抓：拖釣、手釣、出鏢，或放牠走。</p><p>天色會慢慢變暗，天黑前要回港。</p>',
-  '<h3>拉扯</h3><p>魚上鉤後，<b>按住</b>按鈕收線，<b>放開</b>就放線。張力太高會斷線，線太鬆魚鉤會脫落，放太多線魚會跑掉。等魚累了、靠近船邊，再按「起魚」。</p>',
-  '<h3>海技、海識與夥伴</h3><p><b>海技</b>靠出海拉扯累積，讓你更會釣魚。<b>海識</b>靠讀書與圖鑑累積，讓你更會判斷天氣與魚的動向。</p><p>碼頭上的老船長和水手，跟你熟了以後會願意陪你出海。</p>',
-  '<h3>海洋健康</h3><p>海洋健康越低，越難遇到魚。濫捕、賣紅燈魚種、留下太小的魚，都會讓它下降；放生和友善的漁法會讓它回升。</p><p>臺灣海域的鯨豚和海龜都是保育類。海上的選擇，都會留下紀錄。</p>',
-  '<h3>圖鑑</h3><p>收錄魚種就能打開圖鑑卡，上面有文學出處、真實資料和保育狀態。</p><p>魚不好捕，第一輪很可能收不齊。走完一年後，會開啟「海洋日誌」，讓你選月份出海、補齊圖鑑。</p>'
+  '<h3>港口</h3><p>按左右鍵或點畫面左右兩邊走動，走到人或建築旁邊按中間的按鈕。</p><p>出海、魚市場、圖書館、回家休息，每件事花一天；一個月有 %D% 天。聊天不花時間。</p>',
+  '<h3>海上</h3><p>按住海面拖曳開船（電腦用方向鍵），碰到魚影、海鳥或水花，再決定怎麼抓。</p><p>拉扯時按住收線、放開放線；張力變紅就放開。天黑前要回港。</p>',
+  '<h3>海洋與圖鑑</h3><p>海洋健康越低，越難遇到魚。鯨豚和海龜是保育類，不能傷害。</p><p>收錄新的生物，圖鑑卡會直接打開。走完一年、寫下心得後，會開啟「海洋日誌」。</p>'
 ];
 function openTut(i) {
   i = i || 0;
@@ -614,24 +629,27 @@ function newEnt(id, x, y) {
   };
 }
 function okWater(x, y, margin) { return x > coastX(y) + (margin || 60) && x < SEA.W - 40 && y > 40 && y < SEA.H - 40; }
-async function startSea() {
-  const cr = { captain: !!($('wC') && $('wC').checked), sailor: !!($('wS') && $('wS').checked) };
+async function startSea(o) {
+  o = o || {};
+  const cr = { captain: !!o.tut || !!($('wC') && $('wC').checked), sailor: !!($('wS') && $('wS').checked) };
   closeModal();
-  const wx = actualWeather();
+  if (o.tut && (G.fc === 'typhoon' || WX[G.fc].lv >= 3)) G.fc = 'cloudy';
+  const wx = o.tut ? G.fc : actualWeather();
   T = {
     wx: wx, crew: cr, time: 0, limit: 150, pause: false, ended: false,
     boat: { x: SEA.port.x + 40, y: SEA.port.y - 60, vx: 0, vy: -20, a: -Math.PI / 2 },
-    ents: [], wake: [], logs: [], line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
+    ents: [], wake: [], logs: [], newCards: [], tips: {}, tip: '', tut: o.tut ? 1 : 0, line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
   };
-  for (let i = 0; i < 10; i++) maintainSpawn(true);
+  if (T.tut) tutSpawn(); else for (let i = 0; i < 10; i++) maintainSpawn(true);
   $('seaMsgs').innerHTML = '';
+  coach(T.tut ? '按住海面拖曳開船（電腦用方向鍵），開到前方海鳥盤旋的地方。' : '');
   hideOv();
   $('seaInfo').textContent = dayLabel() + '・' + WX[wx].n + (cr.captain ? '・老船長' : '') + (cr.sailor ? '・水手' : '');
   show('s-sea');
   seaLog('漁船的引擎聲響徹港灣，你出海了。');
   if (wx !== G.fc) seaLog('海上的天氣和預報不一樣：' + WX[wx].n + '，' + WX[wx].wave + '。', 'hl');
   else seaLog('海上天氣：' + WX[wx].n + '，' + WX[wx].wave + '。');
-  if (wx === 'coldfront' && Math.random() < .25 || wx === 'monsoon' && Math.random() < .1) {
+  if (!T.tut && wx === 'coldfront' && Math.random() < .25 || wx === 'monsoon' && Math.random() < .1) {
     const d = wx === 'coldfront' ? ri(8, 18) : ri(5, 10);
     G.boat = clamp(G.boat - d, 0, 100);
     seaLog('一陣大浪打上甲板，船身受損。', 'bad');
@@ -664,6 +682,7 @@ function seaInput() {
   return { x: x, y: y };
 }
 function updateSea(dt) {
+  const cv = T.pause ? 'hidden' : 'visible'; if (S.coachV !== cv) { S.coachV = cv; $('seaCoach').style.visibility = cv; }
   const b = T.boat, lvw = WX[T.wx].lv;
   T.ents.forEach(e => { e.age += dt; });
   T.wake.forEach(w => { w.life -= dt; w.r += dt * 16; });
@@ -710,7 +729,7 @@ function updateSea(dt) {
     return true;
   });
   T.spawnT -= dt;
-  if (T.spawnT <= 0) { T.spawnT = .8; maintainSpawn(); }
+  if (T.spawnT <= 0) { T.spawnT = .8; if (T.tut !== 1) maintainSpawn(); }
   if (T.line && !T.line.ready && T.time - T.line.t > 35) { T.line.ready = true; seaLog('延繩放得夠久了，可以回去收了。', 'hl'); }
   for (const e of T.ents) {
     if (e.cd > 0) continue;
@@ -755,12 +774,23 @@ async function encounterEnt(e) {
     else await fishMeet(s, e);
   } catch (err) { console.error(err); }
   if (!T) return;
+  if (!T.ended) {
+    while (T.newCards.length) { const id = T.newCards.shift(); await cardPopup(id); }
+    if (T.tip) { const t = T.tip; T.tip = ''; await choose([{ t: '知道了', c: 'white' }], '<div class="tipBox"><b>💡 小指引</b><p>' + t + '</p></div>'); }
+    if (T.tut === 1) {
+      if (T.landed.length || G.dex['03']) { T.tut = 2; coach('做得好！天黑前把船開回左下角的港口，或按下方的「返航」。'); }
+      else if (!T.ents.some(x => x.tut && !x.done)) tutSpawn();
+    }
+  }
   if (!e.done) { e.cd = e.noFlee ? 2.5 : 6; if (e.kind !== 'buoy' && !e.noFlee) e.flee = true; e.noFlee = false; }
   updateLineBtn();
   hideOv();
   saveLocal();
-  if (!T.ended && !G.over && !T.night) T.pause = false;
+  if (T && !T.ended && !G.over && !T.night) T.pause = false;
 }
+function cardPopup(id) { return new Promise(ok => { S.cardCb = ok; openCard(id, false, true); }); }
+function cardClose() { closeModal(); const f = S.cardCb; S.cardCb = null; if (f) f(); }
+function tipOnce(k, t) { if (!T || T.tips[k]) return; T.tips[k] = 1; T.tip = t; }
 function saveLocal() { try { localStorage.setItem('oceanBak_' + S.key, JSON.stringify(G)); } catch (e) {} }
 function sizeWord(s) { return s.lenMax >= 250 ? '很大的' : (s.lenMax >= 100 ? '' : '小小的'); }
 async function fishMeet(s, e) {
@@ -779,12 +809,13 @@ async function fishMeet(s, e) {
     { t: '出鏢', s: '魚鏢 ' + G.inv.harpoon, dis: G.inv.harpoon < 1, m: 'harpoon' },
     { t: '放牠走', c: 'grey', m: 'leave' }
   ];
+  if (T.tut === 1 && e.tut) { opts.forEach(o2 => { if (o2.m !== 'troll') o2.dis = true; }); guess += '<p class="hl">老船長：「放假餌，拖釣看看。」</p>'; }
   const c = await choose(opts, '<p>' + d + '</p>' + guess);
   const m = opts[c].m;
   if (m === 'leave') { seaLog('你讓牠游走了。'); return; }
   if (m === 'harpoon') {
-    if (e.kind !== 'billfish') { seaLog('鏢魚只挑浮上海面的大魚。牠在水裡，鏢不到，一下子就游遠了。'); return; }
-    if (!e.surf) { seaLog('牠在深處，鏢不到。等牠浮上海面再試。'); e.cd = 2.5; e.noFlee = true; return; }
+    if (e.kind !== 'billfish') { seaLog('鏢魚只挑浮上海面的大魚。牠在水裡，鏢不到，一下子就游遠了。'); tipOnce('hk', '魚鏢是用來鏢浮上海面的大型旗魚。水面下的魚影，試試拖釣或手釣。'); return; }
+    if (!e.surf) { seaLog('牠在深處，鏢不到。等牠浮上海面再試。'); tipOnce('hs', '旗魚浮上來、尾鰭露出海面的時候才鏢得到。看到尾鰭再靠過去。'); e.cd = 2.5; e.noFlee = true; return; }
     e.done = true;
     await harpoonRT(s);
     return;
@@ -792,12 +823,18 @@ async function fishMeet(s, e) {
   if (m === 'hand') G.inv.live--;
   const p = .1 + .6 * Math.min(1, s.methodW[m] || 0);
   seaLog(m === 'troll' ? '你在船尾放出假餌，繞著那片水域拖行。' : '你把活餌掛上魚鉤，慢慢放下釣線。');
-  if (Math.random() > p) { seaLog('等了一會兒，牠沒有咬餌，游走了。'); return; }
+  if (!(T.tut === 1 && e.tut) && Math.random() > p) {
+    seaLog('等了一會兒，牠沒有咬餌，游走了。');
+    if (!G.dex[e.id] && !G.reveal[e.id]) tipOnce('nb', '牠沒有咬餌。也許牠不愛這種釣法。去圖書館認識海裡的魚吧，書裡會寫牠們怎麼抓。');
+    else tipOnce('nb', '牠沒有咬餌。打開圖鑑看看這種魚的「真實資料」，換個釣法試試。');
+    return;
+  }
   e.done = true;
   const fi = makeFish(s);
+  if (T.tut === 1 && e.tut) { fi.f = .1; fi.sex = 'M'; fi.len = 90; fi.wt = 4.2; }
   seaLog('釣線一沉——咬鉤了！' + (s.type === 'shark' ? '是鯊魚！' : ''), 'hl');
   shout('captain', 'fish:' + s.id); shout('sailor', 'fish:' + s.id);
-  const r = await fightRT(s, fi, { method: m });
+  const r = await fightRT(s, fi, { method: m, sta: T.tut === 1 && e.tut ? .6 : 1 });
   if (r === 'win') await landed(s, fi, m);
   else if (r !== 'twin') lost(s, r, m);
 }
@@ -821,6 +858,17 @@ function lost(s, why, m) {
   shout('captain', 'escape'); shout('sailor', 'escape');
   G.xpS += 3;
   addLog(s.name + '跑了');
+  const capt = !T.crew.captain && lv(G.xpK) < 4 ? '跟老船長混熟、請他同行，他會提早告訴你魚要衝了。' : '';
+  const TIP = {
+    snap: '張力條變黃、變紅時要放開按鈕，讓魚衝一下，再慢慢收。' + capt,
+    hook: '大魚的力氣很大，張力變紅前就要先鬆手。' + capt,
+    out: '線放太多了。魚沒在衝的時候，要按住收線，把距離拉近。',
+    time: '拉扯太久了。魚放慢、喘氣的時候，正是收線的好時機。',
+    jump: '魚跳出水面時，張力不要太鬆也不要太緊，保持在綠色。',
+    slack: '一直不收線，線太鬆，魚鉤就會滑掉。'
+  };
+  if (TIP[why]) T.tip = TIP[why];
+  else if (m === 'harpoon') T.tip = '鏢台會隨浪起伏，等白線進到黃色區再按。浪越大越難鏢；有水手、老船長同行時，黃色區會變寬。';
 }
 
 /* 即時拉扯 */
@@ -890,6 +938,7 @@ function fightStep(dt) {
   else if (F.t > 85) h = '張力太高了！';
   else if (F.t < 8) h = '線太鬆了！';
   else if (act === 'rush') h = '魚猛然往前衝！';
+  if (!h && T.tut === 1) h = F.d <= 8 ? '魚靠近了，按「起魚」！' : '按住按鈕收線；張力變紅就放開。';
   $('fHint').textContent = h;
   $('gaffBtn').style.display = F.d <= 8 ? 'block' : 'none';
 }
@@ -1137,8 +1186,10 @@ async function endTrip(reason) {
   const rev = T.logs.map(l => '<p class="' + l.c + '">' + l.t + '</p>').join('');
   await modalAsk('<h3>回到港口</h3><p>防波堤把洶湧的浪隔在港外。</p>' + notes.map(n => '<p class="bad">' + esc(n) + '</p>').join('') + '<p>今天的漁獲：' + (got.length ? esc(got.join('、')) : '沒有') + '</p><h3>今日回顧</h3><div class="log" style="max-height:200px">' + (rev || '<p>平靜的一天。</p>') + '</div>', [{ t: '回到港口' }]);
   endDay();
-  T = null;
+  const wasTut = T.tut; T = null; coach('');
+  if (wasTut) { G.tutDone = true; saveNow(); }
   goPort();
+  if (wasTut) await portIntro();
   const q = S.afterTrip || []; S.afterTrip = [];
   for (const f of q) await f();
 }
@@ -1153,7 +1204,7 @@ function unlock(id, extra) {
     if (extra.note) e.note = extra.note;
     if (extra.mark) e.mark = extra.mark;
   }
-  if (first) { seaLog('圖鑑收錄：<b>' + esc(s.name) + '</b>！', 'good'); addLog('收錄 ' + s.name); checkAllDone(); }
+  if (first) { seaLog('圖鑑收錄：<b>' + esc(s.name) + '</b>！', 'good'); addLog('收錄 ' + s.name); if (T && !T.ended) T.newCards.push(id); checkAllDone(); }
 }
 function checkAllDone() {
   if (G.allDone || dexCount() < C.species.length) return;
@@ -1213,7 +1264,7 @@ function unitPrice(h) { const s = SP[h.id]; const n = G.sold[h.id] || 0; return 
 function guideClass(g) { g = String(g || ''); return g.indexOf('綠') === 0 ? 'g' : (g.indexOf('黃') === 0 ? 'y' : (g.indexOf('紅') === 0 ? 'r' : '')); }
 function openMarket() {
   show('s-shore'); drawShore('market');
-  let h = '<div class="panel"><h3>魚市場</h3><p class="small">今天上岸到魚市場，會花掉一天。漁獲放越久越不新鮮，價格越低；同一種魚這個月賣越多，價格也會下跌。</p>';
+  let h = '<div class="panel"><h3>魚市場</h3><p class="small">漁獲越久越不新鮮；同一種魚這個月賣越多，價格越低。</p>';
   if (!G.hold.length) h += '<p>漁獲艙是空的。</p>';
   else {
     h += '<table class="sell"><tr><th>漁獲</th><th>大小</th><th>新鮮度</th><th>估價</th></tr>';
@@ -1262,7 +1313,7 @@ async function doMarket() {
 function openLibrary() {
   show('s-shore'); drawShore('library');
   if (G.yearEnd && !G.reflected) { reflectForm(); return; }
-  let h = '<div class="panel"><h3>圖書館</h3><p class="small">所有的書都免費，但讀一本要花一天。讀過的書會在圖鑑留下筆記。</p></div>';
+  let h = '<div class="panel"><h3>圖書館</h3><p class="small">讀過的書會在圖鑑留下筆記。</p></div>';
   C.books.forEach(b => { h += '<button class="btn ' + (G.books[b.id] ? 'grey' : 'green') + '" onclick="readBook(\'' + b.id + '\')">' + esc(b.title) + (G.books[b.id] ? '<span class="sub">讀過了</span>' : '') + '</button>'; });
   if (G.reflected) h += '<button class="btn white" onclick="reflectForm()">再寫一次心得</button>';
   $('shoreBody').innerHTML = h;
@@ -1296,7 +1347,7 @@ function openDex() {
   $('dexGrid').querySelectorAll('canvas').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, cv.dataset.lock === '1', 0); });
 }
 function seasonStrip(s) { return '<div class="months">' + s.seasonArr.map((v, i) => '<div class="m' + v + '">' + (i + 1) + '</div>').join('') + '</div>'; }
-function openCard(id, intro) {
+function openCard(id, intro, popup) {
   const s = SP[id], d = G.dex[id];
   if (!d) {
     modal('<h3>No.' + id + '　？？？</h3><p>還沒有收錄。</p>' + (G.reveal[id] ? '<div class="book"><p><b>圖書館筆記：</b>' + esc(s.seasonNote) + '</p></div>' : '<p class="muted">去圖書館讀書，也許能找到線索。</p>') + '<button class="btn" onclick="closeModal()">關閉</button>');
@@ -1309,8 +1360,8 @@ function openCard(id, intro) {
   if (d.mark) h += '<p class="mark" style="margin:2px 0">' + esc(d.mark) + '</p>';
   const tabs = [['lit', '文學'], ['fact', '真實資料'], ['law', '保育'], ['me', '我的紀錄']];
   h += '<div class="tabs2">' + tabs.map((t, i) => '<button class="' + (i ? '' : 'on') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div class="tabBody" id="cardTab"></div>';
-  h += '<button class="btn" onclick="closeModal()' + (intro ? ';openTut(0)' : '') + '">' + (intro ? '看遊戲說明' : '關閉') + '</button>';
-  modal(h);
+  h += popup ? '<button class="btn" onclick="cardClose()">繼續</button>' : '<button class="btn" onclick="closeModal()">關閉</button>';
+  modal((popup ? '<div class="muted" style="text-align:center">✦ 圖鑑收錄 ✦</div>' : '') + h);
   S.cardId = id;
   $('mdlBody').querySelectorAll('.tabs2 button').forEach(b => b.onclick = () => { $('mdlBody').querySelectorAll('.tabs2 button').forEach(x => x.classList.toggle('on', x === b)); cardTab(b.dataset.t); });
   cardTab('lit');
@@ -1386,7 +1437,7 @@ function drawHist() {
 }
 function restartGame(b) {
   if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = '再按一次確定重新開始'; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('warn'); b.textContent = '重新開始一輪（目前進度會清除）'; }, 3000); return; }
-  G = newGame(); saveNow(); goPort(); G.intro = true; prologue();
+  G = newGame(); saveNow(); prologue();
 }
 function yearEndPrompt() {
   modalAsk('<h3>一年過去了</h3><p>從 ' + G.startMonth + ' 月出發，你在黑潮上走過了四季。</p><p>到圖書館，把這一年寫下來吧。寫完心得後，會開啟「海洋日誌」：你可以選擇任何月份出海，補齊圖鑑。</p>', [{ t: '到圖書館寫心得' }]).then(() => { openLibrary(); });
@@ -1414,7 +1465,7 @@ function showOver() {
 }
 function restartFromOver(b) {
   if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = '再按一次確定重新開始'; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('warn'); b.textContent = '重新開始'; }, 3000); return; }
-  G = newGame(); G.intro = true; saveNow(); goPort(); prologue();
+  G = newGame(); saveNow(); prologue();
 }
 
 
