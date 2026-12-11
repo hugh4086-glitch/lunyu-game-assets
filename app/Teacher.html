@@ -74,6 +74,8 @@ td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left}
   <span class="stat" id="tStat">線上 <b id="online">0</b>・參與 <b id="active">0</b>・選擇 <b id="answers">0</b>・君子 <b id="junzi">0</b></span>
   <span class="muted" id="time" style="color:#cfc6b6"></span>
   <span id="livePill" onclick="openLive()"></span>
+  <select id="fCls" onchange="setCls(this.value)" style="font:inherit;font-size:15px;padding:4px 8px;border-radius:8px"><option value="">全部班級</option></select>
+  <button class="dark" id="hideBtn" style="border:1px solid #6d655c" onclick="toggleHide()">🙈 隱藏姓名</button>
   <button class="dark" style="border:1px solid #6d655c" onclick="tour()">功能導覽</button>
   <button onclick="load()">更新</button>
 </header>
@@ -141,18 +143,23 @@ function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 const STAMP={'最佳':'善','部分':'可','誤用':'誤','無關':'疑'};
 async function start(){PW=$('pw').value;try{await load();$('login').style.display='none';$('main').style.display='block';timer=setInterval(()=>load().catch(()=>{}),10000);}catch(e){$('err').textContent=e.message||e;}}
+let TF='',HIDE=false;
+function nm(name,i){return HIDE?'同學'+(i!=null?' '+(i+1):''):name;}
+function setCls(v){TF=v;lastFeed='';load().catch(e=>alert(e.message||e));}
+function toggleHide(){HIDE=!HIDE;$('hideBtn').textContent=HIDE?'👀 顯示姓名':'🙈 隱藏姓名';lastFeed='';if(D)load().catch(()=>{});if(LV)renderLive();}
 async function load(){
-  D=await call('teacherData',PW);
+  D=await call('teacherData',PW,TF);
+  if(D.classes&&!$('fCls').dataset.ok){$('fCls').innerHTML='<option value="">全部班級</option>'+D.classes.map(c=>`<option value="${esc(c)}">${esc(c)} 班</option>`).join('');$('fCls').value=TF;$('fCls').dataset.ok=1;}
   $('online').textContent=D.online;$('active').textContent=D.active;$('answers').textContent=D.answers;$('junzi').textContent=D.junzi;$('time').textContent='更新於 '+D.time;
   $('board').innerHTML='<tr><th>姓名</th><th>組</th><th>進度</th><th>七德</th><th>側寫</th></tr>'+
-    (D.board.map((b,i)=>`<tr style="cursor:pointer" onclick="showStu(${i})"><td>${b.junzi?'🌸':''}${esc(b.name)}</td><td>${esc(b.group)}</td><td>${b.done}／${b.total}<div class="muted">${b.week==='完成'?'完成':'第'+b.week+'週'}</div></td><td><b>${b.sum}</b>${D.virtues.some(v=>b.vir[v]<0)?' <span class="muted" style="color:#a23b2a">有負</span>':''}</td><td class="muted">${esc(b.profile)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">尚無學生資料</td></tr>');
+    (D.board.map((b,i)=>`<tr style="cursor:pointer" onclick="showStu(${i})"><td>${b.junzi?'🌸':''}${esc(nm(b.name,i))}</td><td>${esc(b.group)}</td><td>${b.done}／${b.total}<div class="muted">${b.week==='完成'?'完成':'第'+b.week+'週'}</div></td><td><b>${b.sum}</b>${D.virtues.some(v=>b.vir[v]<0)?' <span class="muted" style="color:#a23b2a">有負</span>':''}</td><td class="muted">${esc(b.profile)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">尚無學生資料</td></tr>');
   $('dissent').innerHTML=disHtml(15);
   const mx=Math.max(3,...D.virtues.map(v=>Math.abs(D.avgVir[v])));
   $('vir').innerHTML=D.virtues.map(v=>{const x=D.avgVir[v];return `<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><b style="width:1.4em">${v}</b><span style="flex:1;position:relative;height:16px;background:#ece4d4;border-radius:4px"><i style="position:absolute;left:50%;top:0;bottom:0;${x>=0?'':'right:50%;left:auto;'}width:${Math.abs(x)/mx*50}%;background:${x>=0?'#3f7d4e':'#a23b2a'};border-radius:4px"></i></span><b style="width:2.6em;text-align:right">${x}</b></div>`;}).join('');
   $('prof').innerHTML=Object.entries(D.profiles).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div>${esc(k)}　<b>${n}</b> 人</div>`).join('')||'<span class="muted">尚無資料</span>';
   const fk=JSON.stringify(D.feed.slice(0,3));
   if(fk!==lastFeed){lastFeed=fk;$('feed').innerHTML=D.feed.map(f=>`<div class="fi"><span class="t">${f.time}</span>
-    <div><b>${esc(f.name)}</b> <span class="muted">${f.guest?'來賓・':''}第${esc(f.week)}週・${esc(f.npc)}</span><br>${esc(f.title)}　<span class="muted">${esc(f.fav)} ${esc(f.vir)}</span>${f.ok==='是'?' 📜':''}
+    <div><b>${esc(nm(f.name))}</b> <span class="muted">${f.guest?'來賓・':''}第${esc(f.week)}週・${esc(f.npc)}</span><br>${esc(f.title)}　<span class="muted">${esc(f.fav)} ${esc(f.vir)}</span>${f.ok==='是'?' 📜':''}
     ${f.dissent?`<div class="dis" style="margin:4px 0 0">💬 ${esc(f.dissent)}</div>`:''}</div></div>`).join('')||'<span class="muted">等待學生開始……</span>';}
   if(D.url&&(!QR||QR.u!==D.url)){$('qr').innerHTML='';try{new QRCode($('qr'),{text:D.url,width:360,height:360,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent='（QR 產生失敗）';}QR={u:D.url};$('url').textContent=D.url;}
   if(!D.url){$('url').textContent='部署成網頁應用程式後，這裡會出現網址與 QR code';}
@@ -162,10 +169,10 @@ async function load(){
   $('guestInfo').textContent='已登入來賓 '+D.guestN+' 人'+(D.incGuest?'（已納入統計）':'（未納入統計）');
   renderEv();
 }
-function showStu(i){const b=D.board[i];$('focusBox').innerHTML=`<h2>${esc(b.name)}　<span class="muted">${esc(b.profile)}${b.junzi?'・君子':''}</span></h2>
+function showStu(i){const b=D.board[i];$('focusBox').innerHTML=`<h2>${esc(nm(b.name,i))}　<span class="muted">${esc(b.profile)}${b.junzi?'・君子':''}</span></h2>
   <div style="display:flex;gap:10px;flex-wrap:wrap">${D.virtues.map(v=>`<div style="text-align:center;min-width:56px"><div style="font-size:30px;font-weight:900;color:${b.vir[v]<0?'#a23b2a':'#2b2622'}">${b.vir[v]}</div>${v}</div>`).join('')}</div>
   <h3>好感</h3>${Object.entries(b.fav).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join(' ')}<p class="muted">點任意處關閉</p>`;$('focus').classList.add('on');}
-function disHtml(n){return D.dissents.slice(0,n).map(d=>`<div class="dis"><b>${esc(d.title)}</b> <span class="muted">${esc(d.name)} 選 ${d.option}（${esc(d.vir)}）</span><br>${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有</span>';}
+function disHtml(n){return D.dissents.slice(0,n).map(d=>`<div class="dis"><b>${esc(d.title)}</b> <span class="muted">${esc(nm(d.name))} 選 ${d.option}（${esc(d.vir)}）</span><br>${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有</span>';}
 function bigDis(){$('focusBox').innerHTML='<h2>💬 不同的看法</h2>'+disHtml(30)+'<p class="muted">點任意處關閉</p>';$('focus').classList.add('on');}
 function bigQR(){if(!D||!D.url){alert('尚未取得網址，請確認已部署為網頁應用程式');return;}$('qrBig').innerHTML='';new QRCode($('qrBig'),{text:D.url,width:520,height:520,correctLevel:QRCode.CorrectLevel.M});
   $('qrCode').innerHTML=(D.codes||[]).filter(x=>x.valid&&x.type==='學生').slice(0,3).map(x=>`<span style="font-size:24px;color:#2b2622;letter-spacing:2px">${esc(x.cls)} 班</span> ${x.code}`).join('<br>');$('qrFocus').classList.add('on');}
@@ -219,7 +226,7 @@ function renderEv(){
 }
 function focusEv(code){const e=D.evStats.find(x=>x.code===code);$('focusBox').innerHTML=evHtml(e,true)+`<p><button class="red" style="font-size:18px" onclick="event.stopPropagation();startLive('${code}')">📣 對全班發起這一題</button></p><p class="muted">全班同題的作答不會影響學生自己的故事進度・點任意處關閉</p>`;$('focus').classList.add('on');}
 let LV=null,lvTimer=null,lvShowTop=false;
-async function startLive(id){if(!confirm('要讓全班同時作答這一題嗎？'))return;try{LV=await call('liveStart',PW,id);$('focus').classList.remove('on');openLive();load().catch(()=>{});}catch(e){alert(e.message||e);}}
+async function startLive(id){if(!confirm('要讓全班同時作答這一題嗎？'))return;try{LV=await call('liveStart',PW,id,TF);$('focus').classList.remove('on');openLive();load().catch(()=>{});}catch(e){alert(e.message||e);}}
 function openLive(){$('liveFocus').classList.add('on');refreshLive();clearInterval(lvTimer);lvTimer=setInterval(refreshLive,3000);}
 function closeLive(){$('liveFocus').classList.remove('on');clearInterval(lvTimer);}
 async function stopLive(){if(!confirm('結束後學生就不會再收到這一題，確定嗎？'))return;try{await call('liveStop',PW);}catch(e){}closeLive();LV=null;load().catch(()=>{});}
@@ -230,7 +237,7 @@ function renderLive(){if(!LV)return;$('lvTitle').textContent=LV.title+'（'+LV.n
   const W=Math.min(520,innerWidth*.45);
   $('lvDist').innerHTML=LV.dist.map(d=>`<div style="margin:8px 0;font-size:19px"><span class="bar" style="width:${LV.n?Math.max(6,d.n/LV.n*W):6}px"></span> <b>${d.n}</b>　${esc(d.text)}${lvShowTop?`<span class="muted" style="font-size:15px">　${esc(d.fav)} ${esc(d.vir)}</span>`:''}</div>`).join('');
   $('lvMore').textContent=`已挑論語 ${LV.explained} 人・夫子贊同 ${LV.correct} 人`;
-  $('lvDis').innerHTML=(LV.dissents||[]).map(d=>`<div class="dis">${esc(d.name)}（選 ${d.option}，${esc(d.vir)}）：${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有人提出異議</span>';}
+  $('lvDis').innerHTML=(LV.dissents||[]).map(d=>`<div class="dis">${esc(nm(d.name))}（選 ${d.option}，${esc(d.vir)}）：${esc(d.text)}</div>`).join('')||'<span class="muted">目前沒有人提出異議</span>';}
 const TOUR=[
  ['bQR','學生入口','學生用手機掃描這個 QR code，就能進入遊戲。學生選班級、輸入座號與班級驗證碼；訪客用訪客驗證碼並自填資料。'],
  ['bCode','驗證碼','學生碼每班一組、訪客碼可分給其他老師或朋友，都能設定有效時間、一鍵停用或延長。訪客輸入同樣的資料就能接續進度。'],

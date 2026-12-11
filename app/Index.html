@@ -134,6 +134,12 @@ textarea{border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;fon
 .quote{font-family:"LXGW WenKai TC",serif;font-size:16px;color:var(--ink2);border-left:3px solid var(--line);padding-left:10px;margin:6px 0}
 .overlay{position:fixed;inset:0;background:rgba(20,15,10,.75);z-index:60;display:none;align-items:center;justify-content:center;text-align:center;color:#f7f1e3}
 .overlay.on{display:flex}
+.qBox{background:#fffdf6;color:var(--ink);border-radius:16px;padding:20px 18px;width:min(92vw,420px);max-height:86vh;overflow:auto;text-align:left}
+.qBox h2{margin:0 0 4px;text-align:center}.qBox>.muted{text-align:center}
+.qItem{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;border:1.5px solid #e0d4bf;background:#fff;font:inherit;font-size:16px;cursor:pointer}
+.qItem b{color:var(--red)}
+.midFav{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #e3d8c3;font-size:15px}
+.negNote{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fbeee9;border:1px dashed var(--red);font-size:15px;line-height:1.7}
 .overlay .seal{font-size:46px;padding:14px 22px;animation:stamp .6s cubic-bezier(.2,1.6,.4,1) both}
 .toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;z-index:70;display:none;font-size:15px}
 
@@ -229,7 +235,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
 <div class="toast" id="toast"></div>
 <div class="sheet" id="colOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="paper">
   <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1">📜 論語卡圖鑑</h2><span class="seal sm" id="colHead"></span></div>
-  <p class="muted" style="margin:6px 0 0">你挑過、用來說明自己的論語，都會收進圖鑑。</p>
+  <p class="muted" style="margin:6px 0 0">你挑過、點開聽過夫子說明的論語，都會收進圖鑑。</p>
   <div id="colBody"></div>
   <button class="btn" onclick="$('colOv').classList.remove('on')">關　閉</button></div></div>
 <div class="sheet" id="tutOv"><div class="paper tut">
@@ -248,6 +254,10 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
   <button class="btn red" id="liveGo" onclick="startLive()">開始作答</button></div></div>
 <div id="evBack"></div>
 <div id="loginBg"><img alt="" src="https://cdn.jsdelivr.net/gh/hugh4086-glitch/lunyu-game-assets@main/scenes/L14.webp" onerror="this.remove()"></div>
+<div class="overlay" id="quickOv" onclick="if(event.target===this)this.classList.remove('on')"><div class="qBox">
+  <h2>🚶 直接去找人</h2><p class="muted">不用走路，直接進入劇情</p><div id="quickL"></div>
+  <button class="btn ghost" onclick="$('quickOv').classList.remove('on')">關閉</button></div></div>
+<div class="overlay" id="midOv"><div class="qBox" id="midBox"></div></div>
 <div class="overlay" id="lvUp" onclick="this.classList.remove('on')"><div>
   <div class="muted" style="color:#d8ccb4;letter-spacing:4px">成　德</div>
   <div class="seal" id="lvSeal"></div>
@@ -282,19 +292,20 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
       <button class="btn red" id="guestBtn" onclick="doGuest()">進　入</button>
       <div class="err" id="guestErr"></div>
     </div>
-    <div class="news" id="news"><button onclick="newsToggle()">📢 最新更新（12/09）・點我看說明</button><ul>
+    <div class="news" id="news"><button onclick="newsToggle()">📢 訪客登入新增個人密碼，點我看說明</button><ul>
       <li><b>訪客登入新增「個人密碼」</b>：請自己設定 4 位數字並記住它。<br>以前玩過的訪客，第一次輸入的密碼會綁定你原本的存檔；之後都要用同一組密碼登入。<br>訪客可以分次遊玩、接續進度，但訪客資料會在每週一清除；需要保留進度的老師或玩家，請事先告知作者。<br>如果畫面說「這個訪客資料已經有人使用」，代表有別人用了同樣的名稱，請在名稱後面加上學校或班級座號。</li>
       <li><b>論語卡的玩法改了</b>：做完選擇後，挑一章最能說出你想法的論語，夫子會點頭或搖頭，並告訴你為什麼。沒有標準答案，挑過的論語都會收進圖鑑，可依此與其他玩家或學校老師討論。</li>
     </ul></div>
     <div class="gmail" id="gmail"></div>
   </div>
   <p class="privacy">本遊戲只記錄登入資料與遊戲中的選擇，用於存檔、教學與討論，不作其他用途。若無特別要求，作者會於每週一刪除訪客資料。</p>
-  <p class="muted" style="margin-top:24px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v31</span></p>
+  <p class="muted" style="margin-top:24px">陽明高中國文科 江和育<br><span style="font-size:11px;opacity:.6">雲端版 v32</span></p>
 </div>
 
 <div class="screen" id="s-zones">
   <h2>擇地而行</h2>
   <div class="zoneWrap" id="zoneWrap"><canvas id="zone3d"></canvas><div class="tip">點選一塊版圖，飛進去挑戰</div></div>
+  <button class="btn red" id="quickZ" onclick="quickList()">🚶 直接去找人</button>
   <div id="zoneList"></div>
   <button class="btn ghost" onclick="showRecord()">修行紀錄</button>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
@@ -308,6 +319,7 @@ select.sel{width:100%;font-size:18px;padding:10px 8px;border:none;border-bottom:
     <div id="w3load"><div>水墨暈染中……</div><div class="bar"><i id="w3bar"></i></div></div>
     <div id="guide"><i id="guideI">➤</i></div><div id="joy"><i id="joyK"></i></div><button id="talkBtn"></button><button id="skinBtn" onclick="nextSkin()">👤 換角色</button><button id="handBtn" onclick="nextHand()"></button></div>
   <p class="muted" style="text-align:center" id="mapTip">點選地點，走過去看看會發生什麼事</p>
+  <button class="btn red" onclick="quickList()">🚶 直接去找人</button>
   <button class="btn ghost" onclick="showRecord()">修行紀錄</button>
   <button class="btn ghost" onclick="showCollection()">📜 論語卡圖鑑</button>
   <button class="btn ghost" onclick="showZones()">切換區域</button>
@@ -385,7 +397,6 @@ async function doLogin(){
 }
 function loginTab(t){$('tabStu').classList.toggle('on',t==='stu');$('tabGst').classList.toggle('on',t==='gst');$('stuBox').style.display=t==='stu'?'block':'none';$('guestBox').style.display=t==='gst'?'block':'none';}
 function newsToggle(){$('news').classList.toggle('open');try{localStorage.setItem('lunyuNews','1209');}catch(e){}}
-(function(){let v=null;try{v=localStorage.getItem('lunyuNews');}catch(e){}if(v!=='1209'){const n=document.getElementById('news');if(n)n.classList.add('open');}})();
 async function doGuest(){
   if(auPref())soundOn(true);
   const btn=$('guestBtn'); $('guestErr').textContent='';
@@ -428,6 +439,41 @@ function showZones(){
   if(S.d.settings.map3d && initZ3()){ try{ startZ3(); }catch(e){ Z3.use=false; $('zoneWrap').style.display='none'; } }
 }
 function enterZone(z){S.zone=z;S.avPos=null;updHud();showMap();}
+function quickList(){
+  const av=(S.state.avail||[]);
+  $('quickL').innerHTML=av.length?av.map(a=>{const l=S.d.locs.find(x=>x.id===a.loc)||{};
+    return `<button class="qItem" onclick="quickGo('${a.loc}')"><b>${esc(a.npc)}</b> 在 ${esc(l.icon||'')}${esc(l.name||'')}<div class="muted">${esc(l.zone||'')}區</div></button>`;}).join('')
+    :'<p class="muted" style="text-align:center">目前沒有人在等你。</p>';
+  $('quickOv').classList.add('on');
+}
+async function quickGo(locId){
+  if(S.busy)return; S.busy=true;
+  const l=S.d.locs.find(x=>x.id===locId);
+  try{const ev=await call('drawStory',S.seat,S.code,locId);
+    $('quickOv').classList.remove('on');
+    if(!ev){toast('這裡現在沒有人在等你');}else{S.quick=true;S.zone=l.zone;W.use=false;hideW3UI();openEvent(ev,l);}
+  }catch(e){toast(e.message||e);}
+  S.busy=false;
+}
+const MID_WEEK=10;
+function favWord(v){return v>=8?'很親近':v>=6?'關係不錯':v>=4?'普通':v>=2?'有點疏遠':'關係緊張';}
+function negNote(vir){
+  const neg=VIRTUES_L().filter(v=>vir[v]<0); if(!neg.length)return '';
+  const xiao=neg.indexOf('孝')>=0;
+  return `<div class="negNote">目前「${neg.join('、')}」是負的，七德有一德為負，就還不能成為君子。`+
+    (xiao?'<br>夫子說：「孝弟也者，其為仁之本與！」孝順長輩、敬重兄長，是行仁的根本。往後遇到家人與長輩的事，不妨多想一想。':'往後的選擇，還有機會補回來。')+`</div>`;
+}
+function showMid(st){
+  const p=st.profile||{};
+  $('midBox').innerHTML=`<h2>📜 期中結算</h2><p class="muted">高一上學期過了一半，看看你走到哪裡</p>
+    <div class="prof" style="margin:10px 0"><div class="pn">${esc(p.name||'修行中')}</div><div class="kai">${esc(p.quote||'')}</div><div class="muted">${esc(p.desc||'')}</div></div>
+    <div class="muted" style="margin-bottom:4px">七德總和 <b>${st.total}</b>${st.junzi?'・已是君子':''}</div>
+    <div class="fbLabel" style="margin-top:8px">你和他們的關係</div>
+    ${(S.d.npcs||[]).map(n=>`<div class="midFav"><span>${esc(n.name)}<span class="muted">（${esc(n.role||'')}）</span></span><b>${favWord(st.fav[n.name])}</b></div>`).join('')}
+    ${negNote(st.vir)}
+    <button class="btn red" onclick="$('midOv').classList.remove('on')">繼續下半學期</button>`;
+  $('midOv').classList.add('on');
+}
 function availAt(locId){return (S.state.avail||[]).find(a=>a.loc===locId);}
 function npcInfo(name){return (S.d.npcs||[]).find(n=>n.name===name)||{};}
 
@@ -508,7 +554,7 @@ async function doSubmit(){
   try{
     const r=S.ev.replay?await call('replayChoose',S.seat,S.code,S.ev.code,S.opt):await call('chooseStory',S.seat,S.code,{code:S.ev.code,option:S.opt,live:S.ev.live||''});
     if(S.ev.live){S.liveDone=S.ev.live;}
-    if(!r.live&&!r.replay){S.state=r.state; updHud();}
+    if(!r.live&&!r.replay){S.state=r.state; updHud(); if(before&&before.week<=MID_WEEK&&r.state.week>MID_WEEK&&!r.state.finished)S.midPending=true;}
     S.fb=r; S.picked=false; showFb(r, before);
   }catch(e){$('evErr').textContent=e.message||e;$('subBtn').disabled=false;}
 }
@@ -537,7 +583,7 @@ async function pickExplain(b){
   if(S.explaining)return; S.explaining=true;
   document.querySelectorAll('#fbCards .slip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
   try{
-    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,0,!!S.ev.replay||!!S.picked);
+    const r=await call('explainStory',S.seat,S.code,S.ev.code,S.opt,b.dataset.c,0,!!S.ev.replay||!!S.picked,S.ev.live||'');
     const img=assetBase()+'fuzi/'+(r.ok?'yes':'no')+'.webp';
     $('fuziImg').innerHTML=`<img alt="" src="${img}" onerror="this.parentNode.textContent='${r.ok?'😊':'😏'}'">`;
     $('fuziSay').innerHTML=(r.ok?'<b>夫子微微一笑，點了點頭。</b>':'<b>夫子笑了笑，搖搖頭。</b>')+'<br>'+esc(r.line)
@@ -554,9 +600,9 @@ async function pickExplain(b){
 function toggleDissent(){$('disBox').style.display=$('disBox').style.display==='none'?'block':'none';}
 async function sendDissent(){
   const t=$('disText').value.trim(); if(!t)return;
-  try{await call('sendDissent',S.seat,S.code,S.ev.code,t);toast('已送出你的看法');$('disBox').style.display='none';$('disBtn').disabled=true;$('disBtn').textContent='💬 已送出';}catch(e){toast(e.message||e);}
+  try{await call('sendDissent',S.seat,S.code,S.ev.code,t,S.ev.live||'');toast('已送出你的看法');$('disBox').style.display='none';$('disBtn').disabled=true;$('disBtn').textContent='💬 已送出';}catch(e){toast(e.message||e);}
 }
-function afterFb(){ if(S.ev&&S.ev.replay){showRecord();return;} if(S.state.finished){showRecord();return;} const a=availAt((S.loc||{}).id); if(S.zone&&!(S.state.remainZone||{})[S.zone]){showZones();return;} showMap(); }
+function afterFb(){ if(S.midPending){S.midPending=false;setTimeout(()=>showMid(S.state),300);} if(S.ev&&S.ev.replay){showRecord();return;} if(S.quick&&!S.ev.live){S.quick=false;if(S.state.finished){showRecord();return;}showZones();return;} if(S.state.finished){showRecord();return;} const a=availAt((S.loc||{}).id); if(S.zone&&!(S.state.remainZone||{})[S.zone]){showZones();return;} showMap(); }
 
 const VCOL={'義':'#2f6b57','禮':'#6a4c93','智':'#2b6cb0','信':'#b8892d','勇':'#b3261e','忠':'#8a5a2b','孝':'#c0645a'};
 async function showRecord(){
@@ -567,7 +613,7 @@ async function showRecord(){
     $('recSum').innerHTML=`<div class="recTop"><span class="seal">${st.junzi?'君子':'修行'}</span><div><b style="font-size:19px">${esc(r.student.name)}</b>
       <div class="muted">${st.finished?'高一上學期・故事完結':'高一上・'+MON(st.week)}　已走過 ${st.nDone}／${st.nBases} 段劇情</div></div></div>
       <div class="prof"><div class="pn">${esc(p.name||'')}</div><div class="kai">${esc(p.quote||'')}</div><div class="muted">${esc(p.desc||'')}</div></div>`;
-    $('radar').innerHTML=flowerSvg(st.vir,st.junzi,r.junziLine,st.total);
+    $('radar').innerHTML=flowerSvg(st.vir,st.junzi,r.junziLine,st.total)+negNote(st.vir);
     $('recFav').innerHTML=(r.npcs||[]).map(n=>{const v=st.fav[n.name];const w=Math.max(0,Math.min(10,v))*10;
       return `<div class="favRow"><span class="fn">${esc(n.name)}</span><span class="fb"><i style="width:${w}%"></i></span><b>${v}</b><span class="muted">${esc(n.role)}</span></div>`;}).join('');
     if(r.endings){$('recEnd').style.display='block';$('recEndList').innerHTML=r.endings.map(e=>`<div class="endC"><b>${esc(e.npc)}｜${esc(e.title)}</b><div>${esc(e.text)}</div></div>`).join('');}
