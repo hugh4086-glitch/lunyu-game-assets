@@ -461,7 +461,7 @@ function negNote(vir){
   const neg=VIRTUES_L().filter(v=>vir[v]<0); if(!neg.length)return '';
   const xiao=neg.indexOf('孝')>=0;
   return `<div class="negNote">目前「${neg.join('、')}」是負的，七德有一德為負，就還不能成為君子。`+
-    (xiao?'<br>夫子說：「孝弟也者，其為仁之本與！」孝順長輩、敬重兄長，是行仁的根本。往後遇到家人與長輩的事，不妨多想一想。':'往後的選擇，還有機會補回來。')+`</div>`;
+    (xiao?'<br>夫子說：「君子務本，本立而道生。孝弟也者，其為仁之本與！」家庭是人與人相處最小的單位，根本立穩了，待人處世的道理才會跟著長出來。':'往後的選擇，還有機會補回來。')+`</div>`;
 }
 function showMid(st){
   const p=st.profile||{};
