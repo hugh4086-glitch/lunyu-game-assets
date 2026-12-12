@@ -170,7 +170,7 @@ function importLesson_(lesson, folder, qFile, sFile) {
   const old = rows_(SH.BANK);
   for (let i = old.length - 1; i >= 0; i--) if (String(old[i][0]) === lesson) bank.deleteRow(i + 2);
   const out = items.map(it => [lesson, it.id, it.type, it.stem || '', JSON.stringify(it.options || []), it.answer, it.expl,
-    it.sentence, it.wrong || '', it.point || '', it.clue || '', JSON.stringify({ errPos: it.errPos, fine: it.fine, choices: it.choices, clueRanges: it.clueRanges })]);
+    it.sentence, it.wrong || '', it.point || '', it.clue || '', JSON.stringify({ errPos: it.errPos, fine: it.fine, choices: it.choices, clueRanges: it.clueRanges, sentence2: it.sentence2, errPos2: it.errPos2, clueRanges2: it.clueRanges2 })]);
   if (out.length) bank.getRange(bank.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
 
   const ls = sheet_(SH.LESSON);
@@ -240,7 +240,9 @@ function parseScript_(text) {
   const map = {};
   String(text).split(/\r?\n/).forEach(line => {
     const m = line.trim().match(/^Q(\d+)\s*[｜|]\s*(.+)$/);
-    if (m) map['Q' + ('0' + Number(m[1])).slice(-2)] = m[2].trim();
+    if (!m) return;
+    const parts = m[2].split(/[｜|]/).map(x => x.trim()).filter(String);
+    map['Q' + ('0' + Number(m[1])).slice(-2)] = [parts[0] || '', parts[1] || ''];
   });
   return map;
 }
@@ -260,16 +262,29 @@ function buildItems_(list, sents) {
     if (q.type !== '字形' || q.fine || !q.wrong || !q.correct) return;
     pool.push(q.correct, q.wrong[errIndex_(q.point, q.wrong, q.correct)]);
   });
+  const clueOf = (q, sen) => {
+    const out = [];
+    String(q.clue || '').split(/[、，,]/).map(s => s.trim()).filter(String).forEach(part => {
+      const at = sen.indexOf(part);
+      if (at >= 0) out.push([at, at + part.length]);
+    });
+    return out;
+  };
   return list.map(q => {
     const it = Object.assign({}, q);
-    it.sentence = sents[q.id] || '';
+    const pair = sents[q.id] || ['', ''];
+    it.sentence = pair[0];
+    it.sentence2 = pair[1];
     if (q.type === '字形') {
       it.errPos = -1;
+      it.errPos2 = -1;
       it.choices = [];
       if (!q.fine && q.wrong && q.correct) {
         const k = errIndex_(q.point, q.wrong, q.correct);
         const at = it.sentence.indexOf(q.wrong);
         it.errPos = at >= 0 ? at + k : -1;
+        const at2 = it.sentence2.indexOf(q.wrong);
+        it.errPos2 = at2 >= 0 ? at2 + k : -1;
         const wc = q.wrong[k];
         const set = [q.correct, wc];
         const others = pool.filter(c => set.indexOf(c) < 0 && /[一-鿿]/.test(c) && q.point.indexOf(c) < 0);
@@ -279,11 +294,8 @@ function buildItems_(list, sents) {
       it.answer = q.fine ? '確認無誤' : q.correct;
     }
     if (q.type === '成語') {
-      it.clueRanges = [];
-      String(q.clue || '').split(/[、，,]/).map(s => s.trim()).filter(String).forEach(part => {
-        const at = it.sentence.indexOf(part);
-        if (at >= 0) it.clueRanges.push([at, at + part.length]);
-      });
+      it.clueRanges = clueOf(q, it.sentence);
+      it.clueRanges2 = clueOf(q, it.sentence2);
     }
     return it;
   });
@@ -300,6 +312,10 @@ function autoCheck_(list, items, sents) {
     }
     if (it.type === '成語' && !it.clueRanges.length) out.push(it.id + '：稿件句找不到線索「' + it.clue + '」，遊戲會略過點線索的步驟');
     if ((it.type === '字音' || it.type === '字義') && (it.answer < 0 || it.options.length !== 4)) out.push(it.id + '：選項或答案格式無法辨識');
+    if (!it.sentence2) { out.push(it.id + '：沒有換情境句，總校會沿用原句'); return; }
+    if (it.type === '字形' && it.fine && it.sentence2.indexOf(it.wrong) < 0) out.push(it.id + '：換情境句沒有出現「' + it.wrong + '」');
+    if (it.type === '字形' && !it.fine && it.errPos2 < 0) out.push(it.id + '：換情境句沒有出現錯字版「' + it.wrong + '」');
+    if (it.type === '成語' && !it.clueRanges2.length) out.push(it.id + '：換情境句找不到線索「' + it.clue + '」');
   });
   Object.keys(sents).forEach(id => { if (!items.some(it => it.id === id)) out.push(id + '：稿件多出這一句，題目沒有對應'); });
   return out;
@@ -312,11 +328,11 @@ function geminiReview_(qText, sText) {
   if (!key) return { ok: false, text: '尚未設定 GEMINI_API_KEY，未審稿。' };
   const model = String(getSetting_('GEMINI_MODEL') || 'gemini-flash-latest').trim();
   const prompt = [
-    '你是高中國文教材的審稿員。以下是一份「題目」與一份「稿件」。稿件每一句對應一題，用在古代書坊校書情境的遊戲中。',
+    '你是高中國文教材的審稿員。以下是一份「題目」與一份「稿件」。稿件每題有兩句（用「｜」分開）：第一句用於練習，第二句是換情境的複習句，都用在古代書坊校書情境的遊戲中。',
     '請逐題檢查：',
-    '1. 字形題：稿件句是否確實出現題目指定的錯字版（或「確認無誤」題的正確寫法）。',
-    '2. 成語題：稿件句是否含有題目指定的線索，且情境符合該成語。',
-    '3. 稿件句是否通順、有無常識或史實錯誤、是否不當洩漏該題答案。',
+    '1. 字形題：兩句是否都確實出現題目指定的錯字版（或「確認無誤」題的正確寫法）。',
+    '2. 成語題：兩句是否都含有題目指定的線索，且情境符合該成語。',
+    '3. 兩句是否通順、第二句是否真的換了情境而非改寫第一句、有無常識或史實錯誤、是否不當洩漏該題答案。',
     '4. 題目本身：字音、字形依教育部標準是否正確；答案與詳解是否有誤。',
     '只列出有問題的題目。用繁體中文、臺灣用語。',
     '只輸出 JSON：{"summary":"一句總評","issues":[{"q":"Q01","level":"高或低","issue":"問題與建議改法"}]}',
@@ -402,7 +418,8 @@ function itemsOf_(lessons) {
     if (type === '字音' || type === '字義') answer = Number(answer);
     return { lesson: String(r[0]), id: String(r[1]), type: type, stem: String(r[3]), options: options, answer: answer, expl: String(r[6]),
       sentence: String(r[7]), wrong: String(r[8]), point: String(r[9]), clue: String(r[10]),
-      errPos: extra.errPos, fine: !!extra.fine, choices: extra.choices || [], clueRanges: extra.clueRanges || [] };
+      errPos: extra.errPos, fine: !!extra.fine, choices: extra.choices || [], clueRanges: extra.clueRanges || [],
+      sentence2: extra.sentence2 || '', errPos2: extra.errPos2, clueRanges2: extra.clueRanges2 || [] };
   });
 }
 
