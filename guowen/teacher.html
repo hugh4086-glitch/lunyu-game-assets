@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<title>國文基本功・教師看板</title>
+<style>
+:root{--paper:#f3ecdd;--paper2:#faf6ec;--ink:#262320;--ink2:#5f574d;--line:#d8ccb5;--red:#a8322a;--green:#2f5d3a;--kai:"DFKai-SB","BiauKai","Kaiti TC","STKaiti","KaiTi",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+#app{max-width:980px;margin:0 auto;padding:16px 14px 40px}
+h1,h2{font-family:var(--kai);font-weight:normal;letter-spacing:.1em}
+h1{font-size:1.8em;margin:.2em 0}
+h2{font-size:1.35em;margin:.2em 0 .5em}
+.card{background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:16px;margin:12px 0}
+.btn{padding:8px 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;font:inherit;cursor:pointer;margin:3px 4px 3px 0}
+.btn.ink{background:var(--ink);color:var(--paper2)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.tag{font-size:.82em;border:1px solid var(--ink2);color:var(--ink2);padding:1px 9px;border-radius:999px;margin-left:6px}
+.tag.on{border-color:var(--green);color:var(--green)}
+.tag.wait{border-color:var(--red);color:var(--red)}
+pre{white-space:pre-wrap;background:#fffdf7;border:1px solid var(--line);padding:10px;border-radius:4px;font-family:inherit;font-size:.92em;line-height:1.6;max-height:280px;overflow:auto;margin:6px 0}
+input,select{padding:7px;border:1px solid var(--line);border-radius:4px;font:inherit;background:#fffdf7}
+table{border-collapse:collapse;width:100%;font-size:.9em;background:#fffdf7}
+th,td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#efe6d3}
+.wrap{overflow:auto}
+.muted{color:var(--ink2);font-size:.9em}
+.lesson{border-top:1px dashed var(--line);padding:12px 0}
+.ok{color:var(--green)}
+.no{color:var(--red)}
+#busy{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(243,236,221,.6);display:none;align-items:center;justify-content:center;z-index:9;font-family:var(--kai);font-size:1.3em;letter-spacing:.3em}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);opacity:0;background:var(--ink);color:var(--paper2);padding:11px 16px;border-radius:4px;transition:.3s;max-width:90%;z-index:10}
+#toast.show{transform:translate(-50%,0);opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="busy">處理中</div>
+<div id="toast"></div>
+<script>
+var T = { pw: '', d: null, cls: '', exam: '', arm: '' };
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.className = ''; }, 5000); }
+function call(fn, args, ok) {
+  $('busy').style.display = 'flex';
+  var r = google.script.run.withSuccessHandler(function (x) {
+    $('busy').style.display = 'none';
+    if (!x || x.error) { toast(x ? x.error : '發生錯誤'); return; }
+    ok(x);
+  }).withFailureHandler(function (e) { $('busy').style.display = 'none'; toast('連線失敗：' + (e && e.message ? e.message : e)); });
+  r[fn].apply(r, [T.pw].concat(args || []));
+}
+
+function viewLogin() {
+  $('app').innerHTML = '<div class="card" style="max-width:360px;margin:60px auto"><h1>教師看板</h1><p class="muted">國文基本功・書坊校書記</p><p><input id="pw" type="password" placeholder="教師密碼" style="width:100%"></p><button class="btn ink" onclick="login()">進入</button></div>';
+}
+function login() { T.pw = $('pw').value.trim(); load(); }
+function load() { call('t_overview', [], function (d) { T.d = d; if (!T.cls && d.roster.length) T.cls = d.roster[0].cls; if (!T.exam && d.exams.length) T.exam = d.exams[0].exam; render(); }); }
+
+function render() {
+  var d = T.d;
+  var h = '<h1>教師看板</h1><div><button class="btn ink" onclick="runCheck()">立即檢查新課</button><button class="btn" onclick="clearCache()">清除網頁快取</button><button class="btn" onclick="load()">重新整理</button></div>';
+  h += '<div class="card"><h2>課次</h2>';
+  if (!d.lessons.length) h += '<p class="muted">還沒有匯入的課次。L○ 資料夾裡有「01 題目」與「02 稿件」後，每小時會自動匯入，也可以按「立即檢查新課」。</p>';
+  d.lessons.forEach(function (l) {
+    var pub = l.status === '已發布';
+    var k = esc(l.lesson);
+    h += '<div class="lesson"><b>' + k + '〈' + esc(l.name) + '〉</b><span class="tag ' + (pub ? 'on' : 'wait') + '">' + esc(l.status) + '</span><span class="muted">　匯入：' + esc(l.at) + '</span>';
+    h += '<div style="margin:8px 0">段考：<input id="ex_' + k + '" value="' + esc(l.exam) + '" placeholder="例如 第三次段考" style="width:170px"> <button class="btn" data-k="' + k + '" onclick="setExam(this.dataset.k)">儲存</button></div>';
+    h += '<div class="muted">自動檢查</div><pre>' + esc(l.check) + '</pre><div class="muted">Gemini 審稿（標「？」的請留意）</div><pre>' + esc(l.review) + '</pre>';
+    h += '<button class="btn" data-k="' + k + '" onclick="preview(this.dataset.k)">預覽題目</button>';
+    h += pub ? '<button class="btn" data-k="' + k + '" onclick="publish(this.dataset.k,false)">取消發布</button>' : '<button class="btn red" data-k="' + k + '" onclick="publish(this.dataset.k,true)">確認發布</button>';
+    h += '<button class="btn" data-k="' + k + '" onclick="reimport(this.dataset.k)">' + (T.arm === 're_' + l.lesson ? '再按一次確認重新匯入' : '重新匯入') + '</button>';
+    h += '<div id="pv_' + k + '"></div></div>';
+  });
+  h += '</div>';
+
+  var classes = [];
+  d.roster.forEach(function (r) { if (classes.indexOf(r.cls) < 0) classes.push(r.cls); });
+  var pubs = d.lessons.filter(function (l) { return l.status === '已發布'; });
+  h += '<div class="card"><h2>學生進度</h2>';
+  if (!classes.length) h += '<p class="muted">「名單」分頁還沒有資料。</p>';
+  else {
+    h += '<p>班級：<select onchange="T.cls=this.value;render()">' + classes.map(function (c) { return '<option' + (c === T.cls ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></p>';
+    h += '<div class="wrap"><table><tr><th>座號</th>' + pubs.map(function (l) { return '<th>' + esc(l.lesson) + '</th>'; }).join('') + '</tr>';
+    d.roster.filter(function (r) { return r.cls === T.cls; }).sort(function (a, b) { return a.seat - b.seat; }).forEach(function (r) {
+      h += '<tr><td>' + r.seat + '</td>' + pubs.map(function (l) {
+        var p = d.prog[r.cls + '-' + r.seat + '-' + l.lesson];
+        return '<td>' + (p ? (p.done ? '<span class="ok">校畢 ' + Math.round(p.boss * 100) + '%</span>' : '進行中') : '<span class="muted">未開始</span>') + '</td>';
+      }).join('') + '</tr>';
+    });
+    h += '</table></div>';
+  }
+  h += '</div>';
+
+  h += '<div class="card"><h2>統整考</h2><p class="muted">段考名稱要和上方課次的「段考」一致，題目會從這些已發布課次隨機抽。</p>';
+  d.exams.forEach(function (e, i) {
+    h += '<div style="margin:6px 0"><b>' + esc(e.exam) + '</b>　題數 <input id="en_' + i + '" type="number" value="' + e.n + '" style="width:70px"> <label><input id="eo_' + i + '" type="checkbox"' + (e.open ? ' checked' : '') + '> 開放</label> <button class="btn" onclick="saveExam(' + i + ')">儲存</button></div>';
+  });
+  h += '<div style="margin:10px 0">新增：<input id="ne" placeholder="例如 第三次段考" style="width:170px"> 題數 <input id="nn" type="number" value="30" style="width:70px"> <button class="btn" onclick="addExam()">新增</button></div>';
+  if (d.exams.length && classes.length) {
+    h += '<p>成績（最高分）：<select onchange="T.exam=this.value;render()">' + d.exams.map(function (e) { return '<option' + (e.exam === T.exam ? ' selected' : '') + '>' + esc(e.exam) + '</option>'; }).join('') + '</select>　班級 ' + esc(T.cls) + '</p>';
+    h += '<div class="wrap"><table><tr><th>座號</th><th>最高分</th></tr>';
+    d.roster.filter(function (r) { return r.cls === T.cls; }).sort(function (a, b) { return a.seat - b.seat; }).forEach(function (r) {
+      var b = d.best[T.exam + '-' + r.cls + '-' + r.seat];
+      h += '<tr><td>' + r.seat + '</td><td>' + (b == null ? '<span class="muted">未考</span>' : b) + '</td></tr>';
+    });
+    h += '</table></div>';
+  }
+  h += '</div>';
+  if (d.url) h += '<p class="muted">學生網址：' + esc(d.url) + '</p>';
+  $('app').innerHTML = h;
+}
+
+function runCheck() { call('t_check', [], function (x) { toast(x.msg); load(); }); }
+function clearCache() { call('t_clearCache', [], function (x) { toast(x.msg); }); }
+function setExam(k) { call('t_setExam', [k, $('ex_' + k).value], function () { toast('已儲存 ' + k + ' 的段考。'); load(); }); }
+function publish(k, on) { call('t_publish', [k, on], function () { toast(on ? k + ' 已發布，學生登入後就看得到。' : k + ' 已取消發布。'); load(); }); }
+function reimport(k) {
+  if (T.arm !== 're_' + k) { T.arm = 're_' + k; render(); setTimeout(function () { if (T.arm === 're_' + k) { T.arm = ''; render(); } }, 4000); return; }
+  T.arm = '';
+  call('t_reimport', [k], function (x) { toast(x.msg); load(); });
+}
+function saveExam(i) { var e = T.d.exams[i]; call('t_saveExam', [e.exam, $('en_' + i).value, $('eo_' + i).checked], function () { toast('已儲存。'); load(); }); }
+function addExam() { call('t_saveExam', [$('ne').value, $('nn').value, false], function () { toast('已新增，記得勾選「開放」。'); load(); }); }
+function preview(k) {
+  var box = $('pv_' + k);
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  call('t_preview', [k], function (x) {
+    var h = '<div class="wrap"><table><tr><th>題號</th><th>題型</th><th>稿件句</th><th>題目</th><th>答案</th><th>詳解</th></tr>';
+    x.items.forEach(function (it) {
+      var q = it.type === '字形' ? (it.fine ? '確認無誤題：' + it.wrong : '錯字版「' + it.wrong + '」・改正選項 ' + it.choices.join('、')) : (it.type === '成語' ? '選項：' + it.options.join('、') + '・線索：' + it.clue : esc(it.stem) + '<br>' + it.options.map(function (o, i) { return 'ABCD'.charAt(i) + '　' + esc(o); }).join('<br>'));
+      var a = it.type === '字音' || it.type === '字義' ? 'ABCD'.charAt(it.answer) : it.answer;
+      h += '<tr><td>' + esc(it.id) + '</td><td>' + esc(it.type) + '</td><td>' + esc(it.sentence) + '</td><td>' + (it.type === '字音' || it.type === '字義' ? q : esc(q)) + '</td><td>' + esc(a) + '</td><td>' + esc(it.expl) + '</td></tr>';
+    });
+    box.innerHTML = h + '</table></div>';
+  });
+}
+viewLogin();
+</script>
+</body>
+</html>

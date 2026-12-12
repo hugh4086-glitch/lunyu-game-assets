@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<title>國文基本功・書坊校書記</title>
+<style>
+:root{--paper:#f3ecdd;--paper2:#faf6ec;--ink:#262320;--ink2:#5f574d;--line:#d8ccb5;--red:#a8322a;--green:#2f5d3a;--wash:rgba(38,35,32,.07);--kai:"DFKai-SB","BiauKai","Kaiti TC","STKaiti","KaiTi","TW-Kai",serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);background:var(--paper);background-image:radial-gradient(ellipse at 12% 8%,rgba(60,50,40,.08),transparent 45%),radial-gradient(ellipse at 92% 88%,rgba(60,50,40,.09),transparent 50%),radial-gradient(ellipse at 75% 18%,rgba(120,100,70,.06),transparent 40%);background-attachment:fixed;font-family:"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1,h2,h3{font-family:var(--kai);font-weight:normal}
+h1{font-size:2.1em;letter-spacing:.25em;margin:.3em 0 .1em}
+h2{font-size:1.45em;letter-spacing:.12em;margin:.2em 0 .4em}
+.card{background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:18px 16px;margin:12px 0;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 20px -14px rgba(0,0,0,.3)}
+.card:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,transparent,rgba(38,35,32,.6) 10%,rgba(38,35,32,.22) 65%,transparent)}
+.center{text-align:center}
+.muted{color:var(--ink2)}
+.btn{display:block;width:100%;padding:13px;border-radius:4px;font:inherit;font-size:1.08em;letter-spacing:.1em;margin:10px 0;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink)}
+.btn.ink{background:var(--ink);color:var(--paper2)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:14px 2px;font:inherit;color:inherit;cursor:pointer}
+.tag{font-size:.8em;border:1px solid var(--ink2);color:var(--ink2);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tag.done{border-color:var(--red);color:var(--red)}
+.tag.new{background:var(--ink);border-color:var(--ink);color:var(--paper2)}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--ink2);font-size:.95em}
+.link{background:none;border:0;color:var(--ink2);font:inherit;text-decoration:underline;cursor:pointer;padding:6px}
+.bar{height:4px;background:var(--line);margin:4px 0 0}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.scroll{background:#fffdf7;border:1px solid var(--line);border-left:7px solid #3b3631;border-right:7px solid #3b3631;padding:16px 12px;font-family:var(--kai);font-size:1.4em;line-height:2.1;letter-spacing:.05em;margin:12px 0}
+.scroll .ch{display:inline-block;padding:0 1px;border-radius:3px}
+.scroll.tap .ch{cursor:pointer}
+.scroll.tap .ch:active{background:var(--wash)}
+.ch.hl{background:rgba(168,50,42,.12);box-shadow:inset 0 -2px 0 var(--red)}
+.ch.pick{background:var(--ink);color:var(--paper2)}
+.fix{color:var(--red);font-weight:bold}
+.ask{font-size:1.06em;margin:10px 0 6px}
+.opts{display:grid;gap:8px;margin:8px 0}
+.opts.four{grid-template-columns:repeat(4,1fr)}
+.opt{padding:12px;border:1px solid var(--line);background:#fffdf7;border-radius:4px;font:inherit;font-size:1.05em;text-align:left;cursor:pointer;color:var(--ink)}
+.opt:active{background:var(--wash)}
+.opt.big{font-family:var(--kai);font-size:1.9em;text-align:center;padding:8px}
+.hintline{color:var(--red);margin:6px 0}
+.fb{border-top:2px solid var(--ink);margin-top:14px;padding-top:10px;line-height:1.8}
+.fb .ok{color:var(--green);font-weight:bold;font-size:1.1em}
+.fb .no{color:var(--red);font-weight:bold;font-size:1.1em}
+.seal{display:inline-flex;align-items:center;justify-content:center;width:70px;height:70px;border:3px solid var(--red);color:var(--red);font-family:var(--kai);font-size:1.35em;line-height:1.15;letter-spacing:.08em;transform:rotate(-8deg);border-radius:4px;text-align:center;background:rgba(168,50,42,.04)}
+.seal.sm{width:54px;height:54px;font-size:1.9em}
+label.f{display:block;text-align:left;margin:10px 0;color:var(--ink2)}
+label.f input{display:block;width:100%;padding:11px;border:1px solid var(--line);background:#fffdf7;font-size:1.1em;border-radius:4px;margin-top:4px;font-family:inherit;color:var(--ink)}
+.note{font-size:.85em;color:var(--ink2);line-height:1.6}
+.copy{font-size:.8em;color:var(--ink2);margin-top:16px}
+.foot{text-align:center;font-size:.75em;color:var(--ink2);margin-top:22px}
+.stats{display:flex;gap:8px;margin:10px 0}
+.stats div{flex:1;text-align:center;border:1px solid var(--line);padding:8px 4px;border-radius:4px;font-size:.88em;background:#fffdf7}
+.stats b{display:block;font-size:1.5em;font-family:var(--kai)}
+.book h2{text-align:center}
+.book p{font-family:var(--kai);font-size:1.18em;line-height:2;margin:.15em 0;text-indent:2em}
+.stage{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px dashed var(--line)}
+.tut p{line-height:1.9}
+#busy{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(243,236,221,.65);display:none;align-items:center;justify-content:center;z-index:9}
+#busy span{font-family:var(--kai);font-size:1.4em;letter-spacing:.35em}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);opacity:0;background:var(--ink);color:var(--paper2);padding:11px 16px;border-radius:4px;transition:.3s;max-width:90%;z-index:10;line-height:1.5}
+#toast.show{transform:translate(-50%,0);opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="busy"><span>研墨中</span></div>
+<div id="toast"></div>
+<script>
+var TYPES = ['字形', '字音', '字義', '成語'];
+var NAME = { '字形': '校字形', '字音': '辨字音', '字義': '釋字義', '成語': '題成語' };
+var TIP = {
+  '字形': '刻本裡藏著錯字。點出錯字，再選出正確的字；整句都沒錯，就按「確認無誤」。',
+  '字音': '坊主要你唸給學徒聽。選出正確的讀音。',
+  '字義': '學徒來問字義。選出「」內字詞在句中的意思。',
+  '成語': '替刻本題名。先選出最適合的成語，再點出句中支持答案的線索。'
+};
+var S = { cred: null, home: null, L: null, stages: [], prog: null, run: null, quit: 0 };
+var FOOT = '<div class="foot">設計者 © Hugh.J</div>';
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function busy(on) { $('busy').style.display = on ? 'flex' : 'none'; }
+function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.className = ''; }, 4500); }
+function view(h) { $('app').innerHTML = h; window.scrollTo(0, 0); }
+function call(fn, args, ok) {
+  busy(true);
+  var r = google.script.run.withSuccessHandler(function (x) {
+    busy(false);
+    if (!x || x.error) { toast(x ? x.error : '發生錯誤，請再試一次。'); if (x && /登入|末四碼/.test(x.error) && fn !== 'api_login') viewLogin(); return; }
+    ok(x);
+  }).withFailureHandler(function () { busy(false); toast('連線失敗，請再試一次。'); });
+  r[fn].apply(r, args);
+}
+function today() { var d = new Date(); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); }
+
+/* 登入 */
+function viewLogin() {
+  S.cred = null;
+  view('<div class="card center"><div class="seal sm">校</div><h1>書坊校書記</h1><p class="muted">國文基本功・形音義與成語</p>' +
+    '<label class="f">班級<input id="cls" inputmode="numeric" autocomplete="off" value="' + esc(store('gw_cls') || '') + '"></label>' +
+    '<label class="f">座號<input id="seat" inputmode="numeric" autocomplete="off" value="' + esc(store('gw_seat') || '') + '"></label>' +
+    '<label class="f">身分證末四碼<input id="pin" inputmode="numeric" maxlength="4" type="password" autocomplete="off"></label>' +
+    '<button class="btn ink" onclick="doLogin()">入坊</button>' +
+    '<p class="note">只記錄登入資料與遊戲中的作答，用於存檔、教學與討論，不作其他用途。</p>' +
+    '<p class="copy">陽明高中國文科 江和育</p></div>' + FOOT);
+}
+function doLogin() {
+  var c = { cls: $('cls').value.trim(), seat: $('seat').value.trim(), pin: $('pin').value.trim() };
+  if (!c.cls || !c.seat || c.pin.length !== 4) { toast('請填好班級、座號與身分證末四碼。'); return; }
+  call('api_login', [c], function (d) {
+    S.cred = c; S.home = d; store('gw_cls', c.cls); store('gw_seat', c.seat);
+    if (!store('gw_tut')) viewTutorial(0); else viewHome();
+  });
+}
+function logout() { S.cred = null; S.home = null; viewLogin(); }
+
+/* 新手教學 */
+var TUT = [
+  ['入坊', '你是書坊新來的校書人。坊主每次交下一部刻本，請你逐字校勘，校完才能付印。'],
+  ['四道工序', '一、校字形：點出錯字，再選正確的字；整句沒錯就按「確認無誤」。<br>二、辨字音：選出正確讀音。<br>三、釋字義：選出字詞在句中的意思。<br>四、題成語：先選成語，再點出句中的線索。'],
+  ['提示與重來', '卡住時可以按「提示」，共三層：先指出位置，再縮小範圍，最後給答案與說明。答錯也沒關係，那一題會稍後再出現，全部答對才算過關。'],
+  ['總校與校畢', '四道工序都完成後是「總校」：一次作答、沒有提示，答對八成就「校畢」，得到完成的刻本頁面，可以截圖交作業。每完成一道工序都會自動存檔。']
+];
+function viewTutorial(i) {
+  i = i || 0;
+  var last = i === TUT.length - 1;
+  view('<div class="card tut"><div class="top"><span>新手教學 ' + (i + 1) + '／' + TUT.length + '</span></div><h2>' + TUT[i][0] + '</h2><p>' + TUT[i][1] + '</p>' +
+    '<button class="btn ink" onclick="' + (last ? 'endTutorial()' : 'viewTutorial(' + (i + 1) + ')') + '">' + (last ? '開始校書' : '下一頁') + '</button>' +
+    (i > 0 ? '<button class="btn" onclick="viewTutorial(' + (i - 1) + ')">上一頁</button>' : '') + '</div>' + FOOT);
+}
+function endTutorial() { store('gw_tut', '1'); if (S.home) viewHome(); else viewLogin(); }
+
+/* 書坊首頁 */
+function refreshHome() { call('api_login', [S.cred], function (d) { S.home = d; viewHome(); }); }
+function viewHome() {
+  var d = S.home;
+  var h = '<div class="top"><span>' + esc(d.cls) + ' 班 ' + esc(d.seat) + ' 號</span><span><button class="link" onclick="viewTutorial(0)">教學</button><button class="link" onclick="logout()">登出</button></span></div>';
+  h += '<div class="card"><h2>書坊案頭</h2><p class="muted">坊主交下的刻本，逐一校完。</p>';
+  if (!d.lessons.length) h += '<p>目前還沒有開放的刻本。</p>';
+  d.lessons.forEach(function (l) {
+    var st = l.done ? '<span class="tag done">校畢・總校 ' + Math.round(l.boss * 100) + '%</span>' : (l.started ? '<span class="tag">校勘中</span>' : '<span class="tag new">未開卷</span>');
+    h += '<button class="row" data-k="' + esc(l.lesson) + '" onclick="openLesson(this.dataset.k)"><b>' + esc(l.lesson) + '〈' + esc(l.name) + '〉</b>' + st + '</button>';
+  });
+  h += '</div>';
+  if (d.exams.length) {
+    h += '<div class="card"><h2>大考校勘</h2><p class="muted">跨課統整考，一次作答、沒有提示。</p>';
+    d.exams.forEach(function (e) { h += '<button class="row" data-k="' + esc(e.exam) + '" onclick="openExam(this.dataset.k)"><b>' + esc(e.exam) + ' 統整考</b><span class="tag">' + e.n + ' 題</span></button>'; });
+    h += '</div>';
+  }
+  view(h + FOOT);
+}
+
+/* 一課 */
+function openLesson(k) {
+  call('api_lesson', [S.cred, k], function (d) {
+    S.L = d;
+    S.stages = TYPES.filter(function (t) { return d.items.some(function (i) { return i.type === t; }); });
+    S.prog = d.prog || { stage: 0, st: {}, done: false, boss: 0 };
+    if (!S.prog.st) S.prog.st = {};
+    lessonMenu();
+  });
+}
+function learningItems() { return S.L.items.filter(function (i) { return S.prog.st[i.id] === 'learning'; }); }
+function lessonMenu() {
+  var p = S.prog, L = S.L;
+  var h = '<div class="top"><button class="link" onclick="refreshHome()">回書坊</button><span>' + esc(L.lesson) + '</span></div>';
+  h += '<div class="card"><h2>〈' + esc(L.name) + '〉刻本</h2>';
+  S.stages.forEach(function (t, i) {
+    var n = L.items.filter(function (x) { return x.type === t; }).length;
+    h += '<div class="stage"><span>' + (i + 1) + '・' + NAME[t] + '（' + n + ' 題）</span><span>' + (p.stage > i ? '<span class="tag done">完成</span>' : (p.stage === i && !p.done ? '<span class="tag new">進行中</span>' : '')) + '</span></div>';
+  });
+  h += '<div class="stage"><span>總校</span><span>' + (p.done ? '<span class="tag done">校畢 ' + Math.round(p.boss * 100) + '%</span>' : (p.stage >= S.stages.length ? '<span class="tag new">進行中</span>' : '')) + '</span></div>';
+  if (p.done) {
+    var n = learningItems().length;
+    h += '<button class="btn ink" onclick="viewBook()">看完成的刻本</button>';
+    h += '<button class="btn" onclick="startReview()"' + (n ? '' : ' disabled') + '>溫習還不熟的題目（' + n + ' 題）</button>';
+    h += '<button class="btn" onclick="startBoss()">再總校一次</button>';
+  } else {
+    h += '<button class="btn ink" onclick="startNext()">' + (p.stage === 0 ? '開卷' : '繼續校勘') + '</button>';
+  }
+  view(h + '</div>' + FOOT);
+}
+function startNext() { if (S.prog.stage < S.stages.length) startStage(S.stages[S.prog.stage]); else startBoss(); }
+function intro(title, text, btn) {
+  view('<div class="card center"><h2>' + title + '</h2><p>' + text + '</p><button class="btn ink" onclick="nextItem()">' + (btn || '開始') + '</button><button class="btn" onclick="backFromRun()">返回</button></div>' + FOOT);
+}
+function backFromRun() { if (S.run && S.run.mode === 'exam') viewHome(); else lessonMenu(); }
+function startStage(t) {
+  var items = S.L.items.filter(function (i) { return i.type === t; });
+  S.run = { mode: 'stage', type: t, queue: items.slice(), total: items.length, cleared: 0, right: 0 };
+  intro('第' + '一二三四'.charAt(S.stages.indexOf(t)) + '道工序・' + NAME[t], TIP[t]);
+}
+function startBoss() {
+  var learn = shuffle(learningItems());
+  var rest = shuffle(S.L.items.filter(function (i) { return learn.indexOf(i) < 0; }));
+  var pick = shuffle(learn.concat(rest).slice(0, Math.min(S.L.bossN || 12, S.L.items.length)));
+  S.run = { mode: 'boss', queue: pick, total: pick.length, cleared: 0, right: 0, noHint: true };
+  intro('總校', '共 ' + pick.length + ' 題，一次作答、沒有提示。答對 ' + Math.round((S.L.pass || 0.8) * 100) + '% 以上就校畢。');
+}
+function startReview() {
+  var items = learningItems();
+  if (!items.length) { toast('沒有需要溫習的題目。'); return; }
+  S.run = { mode: 'review', queue: shuffle(items), total: items.length, cleared: 0, right: 0 };
+  intro('溫習', '這些是你曾經答錯或用過提示的題目。不看提示答對，就會記為「已記住」。');
+}
+function openExam(e) {
+  call('api_exam', [S.cred, e], function (d) {
+    S.L = null;
+    S.run = { mode: 'exam', exam: e, queue: d.items.slice(), total: d.items.length, cleared: 0, right: 0, noHint: true };
+    intro(esc(e) + ' 統整考', '範圍：' + d.lessons.join('、') + '，共 ' + d.items.length + ' 題。一次作答、沒有提示，交卷後成績會送給老師。');
+  });
+}
+
+/* 出題 */
+function nextItem() {
+  var r = S.run;
+  if (!r.queue.length) { finishRun(); return; }
+  r.cur = r.queue[0]; r.wrong = 0; r.hint = 0; r.clean = true; r.locked = false; r.step = 1; r.removed = []; r.picking = false; r.clueWrong = 0; r.revealed = false; r.result = null; r.choices = null;
+  S.quit = 0;
+  renderItem();
+}
+function modeLabel(r) { return r.mode === 'stage' ? NAME[r.type] : (r.mode === 'boss' ? '總校' : (r.mode === 'review' ? '溫習' : '統整考')); }
+function sentenceHTML(it, clickable, marks) {
+  var a = Array.from(it.sentence || '');
+  return '<div class="scroll' + (clickable ? ' tap' : '') + '">' + a.map(function (c, i) {
+    var cls = 'ch' + (marks && marks[i] ? ' ' + marks[i] : '');
+    return '<span class="' + cls + '"' + (clickable ? ' onclick="tapCh(' + i + ')"' : '') + '>' + esc(c) + '</span>';
+  }).join('') + '</div>';
+}
+function wrongChar(it) { return Array.from(it.sentence)[it.errPos] || ''; }
+function renderItem() {
+  var r = S.run, it = r.cur;
+  var h = '<div class="top"><button class="link" onclick="quitRun()">' + (S.quit ? '再按一次離開' : '離開') + '</button><span>' + modeLabel(r) + '　' + r.cleared + '／' + r.total + '</span></div>';
+  h += '<div class="bar"><i style="width:' + Math.round(r.cleared / Math.max(1, r.total) * 100) + '%"></i></div><div class="card">';
+  if (r.mode === 'exam' || r.mode === 'boss') h += '<p class="muted" style="margin:0">' + NAME[it.type] + (it.lesson && r.mode === 'exam' ? '・' + esc(it.lesson) : '') + '</p>';
+  if (it.type === '字形') h += bodyZixing(it, r);
+  else if (it.type === '成語') h += bodyIdiom(it, r);
+  else h += bodyChoice(it, r);
+  if (!r.noHint && !r.locked) h += '<button class="btn" onclick="useHint()">提示（' + Math.min(r.hint, 3) + '／3）</button>';
+  h += '<div id="fb">' + (r.result || '') + '</div></div>' + FOOT;
+  view(h);
+}
+function bodyZixing(it, r) {
+  var marks = {};
+  if (r.hint >= 1 && !r.noHint) { var at = it.sentence.indexOf(it.wrong); for (var i = at; at >= 0 && i < at + it.wrong.length; i++) marks[i] = 'hl'; }
+  if (r.picking) marks[it.errPos] = 'pick';
+  var h = '<p class="ask">' + (r.picking ? '這個字應該改成：' : '點出句中的錯字；整句沒錯就按「確認無誤」。') + '</p>';
+  h += sentenceHTML(it, !r.picking && !r.locked, marks);
+  if (r.locked) return h;
+  if (r.picking) {
+    h += '<div class="opts four">' + r.choices.map(function (c) { return '<button class="opt big" data-v="' + esc(c) + '" onclick="pickCh(this.dataset.v)">' + esc(c) + '</button>'; }).join('') + '</div>';
+  } else {
+    h += '<button class="btn" onclick="confirmFine()">確認無誤</button>';
+  }
+  if (r.hint >= 2 && !r.noHint) h += '<p class="hintline">' + (it.fine ? '提示：這個詞的字形可能完全正確。' : '提示：比較「' + esc(it.answer) + '」與「' + esc(wrongChar(it)) + '」。') + '</p>';
+  else if (r.hint >= 1 && !r.noHint) h += '<p class="hintline">提示：注意畫線的詞。</p>';
+  return h;
+}
+function bodyChoice(it, r) {
+  var h = sentenceHTML(it, false) + '<p class="ask">' + esc(it.stem) + '</p>';
+  if (r.locked) return h;
+  h += '<div class="opts">';
+  it.options.forEach(function (o, i) { if (r.removed.indexOf(i) < 0) h += '<button class="opt" onclick="pickOpt(' + i + ')">' + 'ABCD'.charAt(i) + '　' + esc(o) + '</button>'; });
+  return h + '</div>';
+}
+function bodyIdiom(it, r) {
+  if (r.step === 2) {
+    var marks = {};
+    if (r.clueWrong >= 2) it.clueRanges.forEach(function (g) { for (var i = g[0]; i < g[1]; i++) marks[i] = 'hl'; });
+    return '<p class="ask">選對了，是「' + esc(it.answer) + '」。現在點出句中支持這個答案的線索：</p>' + sentenceHTML(it, !r.locked, marks) + (r.clueWrong >= 2 && !r.locked ? '<p class="hintline">提示：線索在畫線的地方。</p>' : '');
+  }
+  var h = sentenceHTML(it, false) + '<p class="ask">這段情境，最適合用哪一個成語？</p>';
+  if (r.locked) return h;
+  h += '<div class="opts">';
+  it.options.forEach(function (o, i) { if (r.removed.indexOf(i) < 0) h += '<button class="opt" onclick="pickIdiom(' + i + ')">' + esc(o) + '</button>'; });
+  return h + '</div>';
+}
+
+/* 作答 */
+function tapCh(i) {
+  var r = S.run, it = r.cur;
+  if (r.locked) return;
+  if (it.type === '成語') { tapClue(i); return; }
+  if (it.fine || i !== it.errPos) { wrongAns('這個字沒有錯。'); return; }
+  r.picking = true; r.choices = shuffle(it.choices); renderItem();
+}
+function pickCh(v) { var it = S.run.cur; if (v === it.answer) rightAns(); else wrongAns('改的字不對。'); }
+function confirmFine() { if (S.run.cur.fine) rightAns(); else wrongAns('句子裡還有錯字。'); }
+function pickOpt(i) { if (i === S.run.cur.answer) rightAns(); else wrongAns('不是這個。'); }
+function pickIdiom(i) {
+  var r = S.run, it = r.cur;
+  if (it.options[i] !== it.answer) { wrongAns('不是這個成語。'); return; }
+  if (it.clueRanges.length && r.mode !== 'boss' && r.mode !== 'exam') { r.step = 2; renderItem(); return; }
+  rightAns();
+}
+function tapClue(i) {
+  var r = S.run, it = r.cur;
+  var hit = it.clueRanges.some(function (g) { return i >= g[0] && i < g[1]; });
+  if (hit) { rightAns(); return; }
+  r.clueWrong++; r.clean = false; markLearning(it);
+  toast('這裡不是線索，再找找看。'); renderItem();
+}
+function markLearning(it) { if (S.prog && S.run.mode !== 'exam') S.prog.st[it.id] = 'learning'; }
+function removeOne() {
+  var r = S.run, it = r.cur;
+  if (it.type === '字形' || r.step === 2) return;
+  var correct = it.type === '成語' ? it.options.indexOf(it.answer) : it.answer;
+  var cand = [];
+  it.options.forEach(function (o, i) { if (i !== correct && r.removed.indexOf(i) < 0) cand.push(i); });
+  if (cand.length > 1) r.removed.push(cand[Math.floor(Math.random() * cand.length)]);
+}
+function useHint() {
+  var r = S.run;
+  if (r.locked || r.noHint) return;
+  r.hint++; r.clean = false; markLearning(r.cur);
+  if (r.hint >= 3) { reveal(); return; }
+  removeOne(); renderItem();
+}
+function wrongAns(msg) {
+  var r = S.run, it = r.cur;
+  markLearning(it);
+  if (r.mode === 'boss' || r.mode === 'exam') { r.locked = true; r.result = feedbackHTML(false); renderItem(); return; }
+  r.wrong++; r.clean = false;
+  if (r.wrong >= 3) { reveal(); return; }
+  if (r.hint < r.wrong) { r.hint = r.wrong; removeOne(); }
+  toast(msg + '看看提示，再試一次。');
+  renderItem();
+}
+function reveal() {
+  var r = S.run;
+  r.locked = true; r.revealed = true;
+  r.result = feedbackHTML(false) + '<p class="muted">這一題稍後會再出現。</p>';
+  renderItem();
+}
+function rightAns() {
+  var r = S.run, it = r.cur;
+  r.locked = true; r.right++;
+  if (S.prog && r.mode !== 'exam') {
+    var st = S.prog.st;
+    if (r.mode === 'boss' && st[it.id] !== 'learning') st[it.id] = 'recall';
+    else if (r.mode === 'boss' && st[it.id] === 'learning') st[it.id] = 'recall';
+    else if (r.clean && r.mode === 'review') st[it.id] = 'recall';
+    else if (r.clean && !st[it.id]) st[it.id] = 'solo';
+  }
+  r.result = feedbackHTML(true);
+  renderItem();
+}
+function answerText(it) {
+  if (it.type === '字形') return it.fine ? '確認無誤' : '「' + wrongChar(it) + '」應改為「' + it.answer + '」';
+  if (it.type === '成語') return it.answer;
+  return 'ABCD'.charAt(it.answer) + '　' + it.options[it.answer];
+}
+function fixedSentence(it) {
+  var a = Array.from(it.sentence || '');
+  return a.map(function (c, i) { return (it.type === '字形' && !it.fine && i === it.errPos) ? '<span class="fix">' + esc(it.answer) + '</span>' : esc(c); }).join('');
+}
+function feedbackHTML(ok) {
+  var r = S.run, it = r.cur;
+  var h = '<div class="fb">' + (ok ? '<div class="ok">答對了。</div>' : '<div class="no">正確答案：' + esc(answerText(it)) + '</div>');
+  if (it.type === '字形' && !it.fine) h += '<div>校正：' + fixedSentence(it) + '</div>';
+  if (it.type === '成語' && it.clueRanges.length) h += '<div>線索：' + it.clueRanges.map(function (g) { return '「' + esc(Array.from(it.sentence).slice(g[0], g[1]).join('')) + '」'; }).join('、') + '</div>';
+  h += '<div>' + esc(it.expl) + '</div>';
+  return h + '<button class="btn ink" onclick="goNext()">下一題</button></div>';
+}
+function goNext() {
+  var r = S.run;
+  var cur = r.queue.shift();
+  if (r.revealed && (r.mode === 'stage' || r.mode === 'review')) r.queue.splice(Math.min(3, r.queue.length), 0, cur);
+  else r.cleared++;
+  nextItem();
+}
+function quitRun() {
+  if (!S.quit) { S.quit = 1; renderItem(); setTimeout(function () { if (S.quit) { S.quit = 0; if (S.run && S.run.cur) renderItem(); } }, 3000); return; }
+  S.quit = 0;
+  if (S.run.mode === 'exam') viewHome(); else lessonMenu();
+}
+
+/* 結算 */
+function save(cb) { call('api_save', [S.cred, S.L.lesson, S.prog], cb); }
+function counts() {
+  var c = { solo: 0, learning: 0, recall: 0 };
+  S.L.items.forEach(function (i) { var s = S.prog.st[i.id]; if (c[s] != null) c[s]++; });
+  return '<div class="stats"><div><b>' + c.solo + '</b>獨立答對</div><div><b>' + c.learning + '</b>還在練習</div><div><b>' + c.recall + '</b>已記住</div></div>';
+}
+function finishRun() {
+  var r = S.run, p = S.prog;
+  if (r.mode === 'stage') {
+    p.stage = Math.max(p.stage, S.stages.indexOf(r.type) + 1);
+    save(function () {
+      var last = p.stage >= S.stages.length;
+      view('<div class="card center"><div class="seal">' + NAME[r.type].charAt(0) + '<br>畢</div><h2>' + NAME[r.type] + '完成</h2>' + counts() +
+        '<button class="btn ink" onclick="startNext()">' + (last ? '進入總校' : '下一道工序') + '</button><button class="btn" onclick="lessonMenu()">先休息，回目錄</button></div>' + FOOT);
+    });
+  } else if (r.mode === 'boss') {
+    var pct = r.right / Math.max(1, r.total);
+    var pass = pct >= (S.L.pass || 0.8);
+    if (pass) { p.done = true; p.boss = Math.max(p.boss || 0, pct); }
+    save(function () {
+      if (pass) { viewBook(pct); return; }
+      view('<div class="card center"><h2>總校未過</h2><p>答對 ' + r.right + '／' + r.total + '（' + Math.round(pct * 100) + '%），還差一點。</p>' + counts() +
+        '<button class="btn ink" onclick="startBoss()">再總校一次</button><button class="btn" onclick="startReview()">先溫習還不熟的題目</button><button class="btn" onclick="lessonMenu()">回目錄</button></div>' + FOOT);
+    });
+  } else if (r.mode === 'review') {
+    save(function () {
+      view('<div class="card center"><h2>溫習完成</h2>' + counts() + '<button class="btn ink" onclick="lessonMenu()">回目錄</button></div>' + FOOT);
+    });
+  } else {
+    call('api_examSubmit', [S.cred, r.exam, r.right, r.total], function () {
+      var pct = Math.round(r.right / Math.max(1, r.total) * 100);
+      view('<div class="card center"><div class="seal">大考<br>校畢</div><h2>' + esc(r.exam) + ' 統整考</h2><p style="font-size:1.3em">答對 ' + r.right + '／' + r.total + '（' + pct + ' 分）</p><p class="muted">' + esc(S.home.cls) + ' 班 ' + esc(S.home.seat) + ' 號・' + today() + '</p><p class="muted">成績已送出，可以截圖留存；也可以再考一次。</p><button class="btn ink" onclick="refreshHome()">回書坊</button></div>' + FOOT);
+    });
+  }
+}
+function viewBook(pct) {
+  var L = S.L, p = S.prog;
+  var items = L.items.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+  var h = '<div class="card book"><h2>〈' + esc(L.name) + '〉校本</h2>';
+  items.forEach(function (it) { if (it.sentence) h += '<p>' + fixedSentence(it) + '</p>'; });
+  h += '<div class="center" style="margin-top:14px"><div class="seal">校畢</div><p>' + esc(S.home.cls) + ' 班 ' + esc(S.home.seat) + ' 號・總校 ' + Math.round((pct || p.boss) * 100) + '%・' + today() + '</p></div>' + counts();
+  h += '<button class="btn ink" onclick="refreshHome()">回書坊</button><button class="btn" onclick="lessonMenu()">回本課目錄</button></div>';
+  view(h + FOOT);
+}
+
+viewLogin();
+</script>
+</body>
+</html>
