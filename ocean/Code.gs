@@ -12,7 +12,9 @@
  *    學生網址：部署網址；教師看板：部署網址加上 ?page=teacher
  *
  * 網頁（Index、Teacher）與預設內容放在 GitHub，這份程式會自動抓最新版。
- * 魚種、台詞、書籍的文字都在試算表裡，可以直接修改，不用改程式。
+ * 魚種、台詞、書籍、劇情的文字都在試算表裡，可以直接修改，不用改程式。
+ * 劇情分頁（劇情主線、劇情事件、日常台詞、小安提問、結局、圖鑑補文）：
+ *   改「台詞、選項、回應、題目」等文字欄即可；「條件代碼、時機代碼、情境代碼、結局代碼」是程式判斷用的，請不要改。
  */
 
 const CFG = {
@@ -24,7 +26,8 @@ const CFG = {
 
 const SH = {
   SET: '設定', CODE: '驗證碼', GUEST: '訪客', SAVE: '存檔', REFL: '心得',
-  SP: '魚種', LINE: '台詞', BOOK: '書籍'
+  SP: '魚種', LINE: '台詞', BOOK: '書籍',
+  MAIN: '劇情主線', EV: '劇情事件', DAILY: '日常台詞', QUIZ: '小安提問', END: '結局', DEXADD: '圖鑑補文'
 };
 
 const HEAD = {
@@ -47,6 +50,15 @@ const SP_COLS = [
 ];
 const LINE_COLS = [['who', '角色（captain老船長／sailor水手）'], ['ctx', '情境'], ['aff', '好感度門檻'], ['text', '台詞'], ['src', '出處']];
 const BOOK_COLS = [['id', '編號'], ['title', '書名'], ['body', '內容（一行一段）'], ['reveal', '讀完揭露的圖鑑編號']];
+const STORY = {
+  main: [SH => SH.MAIN, [['ch', '章'], ['title', '章名'], ['ver', '版本'], ['cond', '條件代碼（勿改）'], ['condNote', '條件說明'], ['who', '說話者'], ['text', '台詞'], ['src', '出處'], ['opt', '玩家選項'], ['resp', '選項回應']]],
+  events: [SH => SH.EV, [['code', '代號'], ['when', '時機代碼（勿改）'], ['whenNote', '時機說明'], ['who', '說話者'], ['text', '台詞']]],
+  daily: [SH => SH.DAILY, [['who', '角色'], ['ctx', '情境代碼（勿改）'], ['ctxNote', '情境說明'], ['text', '台詞']]],
+  quiz: [SH => SH.QUIZ, [['id', '題號'], ['ch', '章'], ['when', '事件代碼（勿改）'], ['q', '題目'], ['a', '選項A'], ['b', '選項B'], ['c', '選項C'], ['ans', '正解'], ['ok', '答對回應'], ['ng', '答錯回應'], ['dex', '答案所在圖鑑編號'], ['note', '說明']]],
+  endings: [SH => SH.END, [['id', '結局代碼（勿改）'], ['name', '結局名'], ['rule', '判定條件說明'], ['cond', '附加條件代碼（勿改）'], ['who', '說話者'], ['text', '文字']]],
+  dexadd: [SH => SH.DEXADD, [['sp', '物種編號'], ['tab', '分頁（真實資料／保育）'], ['text', '要加的文字'], ['src', '來源']]]
+};
+const STORY_SEND = { main: ['ch', 'title', 'cond', 'who', 'text', 'src', 'opt', 'resp'], events: ['when', 'who', 'text'], daily: ['who', 'ctx', 'text'], quiz: ['id', 'ch', 'when', 'q', 'a', 'b', 'c', 'ans', 'ok', 'ng', 'dex'], endings: ['id', 'name', 'cond', 'who', 'text'], dexadd: ['sp', 'tab', 'text', 'src'] };
 
 /* ========== 部署與網頁 ========== */
 
@@ -115,9 +127,23 @@ function setup() {
   if (sheetEmpty_(SH.SP)) writeTable_(SH.SP, SP_COLS, content.species);
   if (sheetEmpty_(SH.LINE)) writeTable_(SH.LINE, LINE_COLS, content.lines);
   if (sheetEmpty_(SH.BOOK)) writeTable_(SH.BOOK, BOOK_COLS, content.books);
+  if (String(getSetting_('結局金錢門檻')) === '') set.appendRow(['結局金錢門檻', 3000, '「潮水未歇」結局需要的金錢']);
+  if (String(getSetting_('結局海洋健康門檻')) === '') set.appendRow(['結局海洋健康門檻', 65, '「海不只有魚」結局需要的海洋健康']);
+  setupStory_(false);
   clearCache();
   Logger.log('設定完成。教師密碼請看「設定」分頁。');
 }
+
+/** 劇情分頁：空的才寫入；force 為 true 時覆蓋。 */
+function setupStory_(force) {
+  const r = UrlFetchApp.fetch(CFG.RAW + 'story.json?t=' + Date.now(), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('抓不到劇情內容（' + r.getResponseCode() + '）');
+  const st = JSON.parse(r.getContentText('UTF-8'));
+  Object.keys(STORY).forEach(k => { const name = STORY[k][0](SH); if (force || sheetEmpty_(name)) writeTable_(name, STORY[k][1], st[k]); });
+}
+
+/** 想把劇情分頁恢復成 GitHub 上的預設內容時執行（會覆蓋你在試算表改過的劇情文字）。 */
+function resetStoryFromGitHub() { setupStory_(true); clearCache(); }
 
 /** 想把魚種、台詞、書籍恢復成 GitHub 上的預設內容時執行（會覆蓋你在試算表改過的文字）。 */
 function resetContentFromGitHub() {
@@ -251,8 +277,15 @@ function getContent() {
   const c = {
     species: readTable_(SH.SP, SP_COLS),
     lines: readTable_(SH.LINE, LINE_COLS),
-    books: readTable_(SH.BOOK, BOOK_COLS)
+    books: readTable_(SH.BOOK, BOOK_COLS),
+    story: {},
+    ending: { money: Number(getSetting_('結局金錢門檻')) || 3000, health: Number(getSetting_('結局海洋健康門檻')) || 65 }
   };
+  Object.keys(STORY).forEach(k => {
+    const name = STORY[k][0](SH);
+    if (!SpreadsheetApp.getActive().getSheetByName(name)) return;
+    c.story[k] = readTable_(name, STORY[k][1]).map(o => { const x = {}; STORY_SEND[k].forEach(f => { if (o[f] !== '') x[f] = o[f]; }); return x; });
+  });
   const s = JSON.stringify(c);
   if (s.length < 95000) cache.put('content', s, CFG.CONTENT_TTL);
   return c;

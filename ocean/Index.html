@@ -117,6 +117,15 @@ textarea{min-height:160px}
 @keyframes mUp{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
 .talk{position:absolute;left:8px;right:116px;top:74px;display:none;align-items:flex-start;gap:9px;background:rgba(255,250,235,.97);color:#14202e;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.45);z-index:8;cursor:pointer}
 .talk.on{display:flex;animation:talkIn .25s ease-out}
+.talk img.av{object-fit:cover;background:#ddd}
+.sbox{max-height:58vh;overflow-y:auto}
+.sl{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.sav{flex:0 0 52px;width:52px;height:52px;border-radius:50%;object-fit:cover;background:#e8e2d4}
+.sav.me{display:flex;align-items:center;justify-content:center;background:#334e68;color:#fff;font-weight:900}
+.snm{font-size:13px;color:#5f6b74;font-weight:700}
+.stx{font-size:17px;line-height:1.5}
+.stx .src{font-size:12px;color:#7a8690;margin-left:4px}
+.snar{font-size:17px;margin:10px 2px}
 .talk .av{flex:0 0 40px;height:40px;border-radius:50%;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:18px}
 .talk .nm{font-weight:900;font-size:13px;color:#8a6410}
 .talk .tx{font-size:16px;line-height:1.45;font-weight:700}
@@ -303,7 +312,7 @@ const ITEMS = {
   harpoon: { n: '魚鏢', price: 500, note: '鏢魚用；魚帶鏢逃走時可能失去' }
 };
 const LV = [0, 15, 40, 75, 120, 180, 250, 330, 420, 520];
-const WHO = { captain: '老船長', sailor: '水手', monger: '魚販', researcher: '研究員' };
+const WHO = { captain: '阿成伯', sailor: '阿傑', monger: '美玲姨', researcher: '林研究員', kid: '小安' };
 const TUTM = ['troll', 'hand', 'harpoon'];
 function tutOn() { return !!(T && T.tut && T.tut < 5); }
 
@@ -541,11 +550,12 @@ const PORT = {
   W: 1080,
   spots: [
     { id: 'home', x: 100, label: '回家' },
-    { id: 'captain', x: 280, label: '和老船長聊天' },
-    { id: 'sailor', x: 365, label: '和水手聊天' },
-    { id: 'monger', x: 470, label: '和魚販說話' },
+    { id: 'captain', x: 280, label: '和阿成伯聊天' },
+    { id: 'sailor', x: 365, label: '和阿傑聊天' },
+    { id: 'kid', x: 400, label: '和小安說話' },
+    { id: 'monger', x: 470, label: '和美玲姨說話' },
     { id: 'market', x: 560, label: '進入魚市場' },
-    { id: 'researcher', x: 690, label: '和研究員說話' },
+    { id: 'researcher', x: 690, label: '和林研究員說話' },
     { id: 'boat', x: 820, label: '上船出海' },
     { id: 'yard', x: 975, label: '進入造船廠' },
     { id: 'school', x: 195, label: '進入海洋教室' }
@@ -570,6 +580,7 @@ function updatePort(dt) {
     b.textContent = sp ? (sp.id === 'home' && G && G.eve ? '回家休息（進入明天）' : (sp.id === 'boat' && G && G.eve ? (G.up && G.up.lamp && G.nightDone !== G.days ? '上船夜釣' : '天黑了，先回家休息') : sp.label)) : (document.body.classList.contains('onehand') ? '點畫面走過去' : '走近建築物或人');
     b.className = 'btn act' + (sp ? ' green' : ' grey');
     if (sp && (sp.id === 'captain' || sp.id === 'sailor' || sp.id === 'monger' || sp.id === 'researcher')) S.npcSay = { who: sp.id, text: npcLine(sp.id) };
+    else if (sp && sp.id === 'kid' && kidLine()) S.npcSay = { who: 'kid', text: kidLine() };
     else if (!sp) S.npcSay = null;
   }
   if (S.walkAuto) { S.walkAuto = false; if (sp && S.tapSpot === sp.id && !$('mdl').classList.contains('on')) { S.tapSpot = null; portAct(); } }
@@ -585,6 +596,7 @@ function portAct() {
   S.keys.left = S.keys.right = false;
   if (sp.id === 'home') restDay();
   if (sp.id === 'captain' || sp.id === 'sailor') chatNPC(sp.id);
+  if (sp.id === 'kid') kidTalk();
   if (sp.id === 'monger' || sp.id === 'researcher') talkNPC(sp.id);
   if (sp.id === 'yard') openYard();
   if (sp.id === 'school') openSchool();
@@ -601,6 +613,7 @@ function goPort() {
   S.lastSpot = null;
   show('s-port');
   renderPort();
+  if (G.eve && storyOn() && ST().played !== G.days) whenFree(() => { if (G.eve && ST().played !== G.days) storyEvening(); });
   if (G.fcSeen !== G.days) whenFree(() => { if (G.fcSeen === G.days) return; G.fcSeen = G.days; showForecast(); });
   if ((G.yearEnd || G.diaryDue) && !G.reflected) whenFree(() => { if ((G.yearEnd || G.diaryDue) && !G.reflected && $('s-port').classList.contains('on')) yearEndPrompt(); });
   if (G.yearEnd && G.reflected && !G.journal) whenFree(async () => { if (G.journal) return; G.cycle = 2; G.journal = true; addLog('走完一年，開啟海洋日誌'); saveNow(); await modalAsk('<h3>一年過去了</h3><p>你在黑潮上走過了四季。「海洋日誌」開啟了：從現在起，可以在港口選擇要出海的月份，去找錯過的魚。</p>', [{ t: '好' }]); renderPort(); });
@@ -655,12 +668,15 @@ function cantSail() {
   if (G.rest) return '你的手還在痛，今天得休養。';
   return '';
 }
-function restDay() {
+async function restDay() {
+  const due = () => storyOn() && ST().played !== G.days;
   if (G.eve) {
+    if (due()) await storyEvening(true);
     modal('<h3>回家</h3><p>天黑了。你回到家，洗去一身的鹹味。窗外還聽得到防波堤外的浪聲。</p><p class="small muted">休息之後就是新的一天。魚市場、聊天、造船廠今晚都還可以去，不花時間。</p><button class="btn" onclick="sleepNow()">休息，迎接明天</button><button class="btn grey" onclick="closeModal()">再逛一下港口</button>');
     return;
   }
   const why = cantSail();
+  if (why && due()) await storyEvening(true);
   if (why) { modal('<h3>家</h3><p>' + why + '</p><p class="small muted">今天出不了海，可以在家等到明天。</p><button class="btn" onclick="closeModal();addLog(\'在家等了一天\');endDay();goPort()">在家等明天</button><button class="btn grey" onclick="closeModal()">再想想</button>'); return; }
   modal('<h3>家</h3><p>天還亮著，海在等你。到右邊的船上出海吧。</p><p class="small muted">出海回來之後，再回家休息，就會進入下一天。</p><button class="btn" onclick="closeModal()">好</button>');
 }
@@ -701,7 +717,7 @@ async function chatNPC(who) {
   }
   if (today) addLog('和' + WHO[who] + '聊天');
   saveNow();
-  const head = '<h3>' + WHO[who] + ' <span class="hearts">' + hearts(G.aff[who]) + '</span></h3>';
+  const head = '<h3>' + NM[who] + ' <span class="hearts">' + hearts(G.aff[who]) + '</span></h3>';
   await modalAsk(head + '<div class="bubble">' + (say ? '「' + esc(say) + '」' : (l ? '「' + esc(l.text) + '」' + (l.src ? ' <span class="src">——' + esc(l.src) + '</span>' : '') : '……')) + '</div>' + extra, [{ t: '好' }]);
   refreshOffers();
   await questTalk(who, head);
@@ -739,6 +755,205 @@ function modalAsk(html, opts) {
   });
 }
 
+/* ---------- 劇情（V2.1） ---------- */
+const NM = { captain: '老船長 阿成伯', sailor: '水手 阿傑', monger: '魚販 美玲姨', researcher: '林研究員', kid: '漁村孩子 小安', player: '你', inner: '你心裡想' };
+const CNW = { '阿成伯': 'captain', '老船長': 'captain', '阿傑': 'sailor', '水手': 'sailor', '美玲姨': 'monger', '魚販': 'monger', '林研究員': 'researcher', '研究員': 'researcher', '小安': 'kid', '玩家': 'player', '你': 'player', '玩家（內心）': 'inner' };
+const CHEV = { 3: 'ret:larvae', 4: 'ret:bow', 5: 'ret:twin', 6: 'ret:under', 7: 'ret:hairtail', 8: 'ret:line', 10: 'ret:shark', 11: 'ret:harp' };
+function whoId(n) { return CNW[String(n || '').trim()] || ''; }
+function stories() { return (C && C.story) || {}; }
+function ST() { G.st = G.st || { ch: 1, seen: {}, q: {}, ans: {} }; G.st.seen = G.st.seen || {}; G.st.q = G.st.q || {}; G.st.ans = G.st.ans || {}; return G.st; }
+function storyOn() { return !!(G && G.tutDone && !G.over && G.cycle === 1 && (stories().main || []).length); }
+function td() { if (!G.td || G.td.d !== G.days) G.td = { d: G.days, ret: [], h0: G.health }; return G.td; }
+function tdRet(code) { const t = td(); if (t.ret.indexOf(code) < 0) t.ret.push(code); }
+function capMood(text) { return /規矩|違規|沒顧好|含糊|找死/.test(text) ? 'stern' : 'calm'; }
+function avSrc(id, text) {
+  if (id === 'captain') return OASSET + 'p_captain_' + capMood(text || '') + '.jpg';
+  if (NM[id] && id !== 'player' && id !== 'inner') return OASSET + 'p_' + id + '.jpg';
+  return '';
+}
+function avTag(id, text, cls) {
+  const src = avSrc(id, text);
+  if (src) return '<img class="' + (cls || 'sav') + '" src="' + src + '" alt="">';
+  return '<div class="' + (cls || 'sav') + ' me">' + (id === 'inner' ? '…' : '你') + '</div>';
+}
+function lineHtml(l) {
+  const id = whoId(l.who), inner = id === 'inner';
+  const nm = id === 'player' ? '' : (NM[id] || esc(l.who || ''));
+  const tx = inner ? '<i>（' + esc(l.text) + '）</i>' : '「' + esc(l.text) + '」';
+  return '<div class="sl">' + avTag(id, l.text) + '<div><div class="snm">' + nm + '</div><div class="stx">' + tx + (l.src ? '<span class="src">——' + esc(l.src) + '</span>' : '') + '</div></div></div>';
+}
+async function storySeq(title, lines, choices) {
+  lines = (lines || []).filter(l => l.text);
+  let h = '';
+  for (let i = 0; i < lines.length; i++) {
+    h += lineHtml(lines[i]);
+    if (whoId(lines[i].who) === 'kid') ST().kidLast = lines[i].text;
+    const last = i === lines.length - 1;
+    if (last && choices && choices.length) break;
+    await modalAsk('<h3>' + esc(title) + '</h3><div class="sbox">' + h + '</div>', [{ t: last ? '好' : '繼續' }]);
+  }
+  if (!choices || !choices.length) return -1;
+  const c = await modalAsk('<h3>' + esc(title) + '</h3><div class="sbox">' + h + '</div>', choices.map(o => ({ t: esc(o.opt), c: 'blue' })));
+  const o = choices[c];
+  h += lineHtml({ who: '玩家', text: o.opt });
+  if (o.resp) h += lineHtml({ who: o.who, text: o.resp });
+  await modalAsk('<h3>' + esc(title) + '</h3><div class="sbox">' + h + '</div>', [{ t: '好' }]);
+  return c;
+}
+function chRows(n) { return (stories().main || []).filter(r => Number(r.ch) === n); }
+function chTitle(n) { const r = chRows(n)[0]; return '第 ' + n + ' 章' + (r && r.title ? '　' + r.title : ''); }
+function condOk(c) {
+  const t = td();
+  switch (c) {
+    case 'always': case 'else': return true;
+    case 'legal': return !!t.legal;
+    case 'larvae': return !!t.larvae;
+    case 'bow': return !!t.bow;
+    case 'twin': return !!t.twin;
+    case 'under': return !!t.under;
+    case 'night': return !!t.night;
+    case 'lineLost': return !!t.lineLost;
+    case 'lineBack': return !!t.lineBack && !t.lineLost;
+    case 'shark': return !!t.shark;
+    case 'capAboard': return !!t.cap && !t.harp;
+    case 'after': return !!t.ch11A;
+    default: return false;
+  }
+}
+function pickVersion(n) {
+  const rows = chRows(n), groups = [];
+  rows.forEach(r => { const g = groups[groups.length - 1]; if (g && g.cond === r.cond) g.rows.push(r); else groups.push({ cond: r.cond, rows: [r] }); });
+  if (n === 11 && td().ch11A) return groups.find(g => g.cond === 'after') || null;
+  return groups.find(g => g.cond !== 'after' && g.cond.indexOf('sea:') !== 0 && condOk(g.cond)) || null;
+}
+async function playChapter(n) {
+  const g = pickVersion(n);
+  const s = ST();
+  if (g) {
+    const lines = g.rows.filter(r => !r.opt), ch = g.rows.filter(r => r.opt).map(r => ({ opt: r.opt, resp: r.resp, who: r.who }));
+    const c = await storySeq(chTitle(n), lines, ch);
+    if (c >= 0) { s.ans[n] = c; afterChoice(ch[c].opt); }
+  }
+  s.ch = n + 1;
+  addLog('劇情：第 ' + n + ' 章');
+}
+function afterChoice(t) {
+  t = String(t || '');
+  if (t.indexOf('賣魚') >= 0) S.afterStory = 'market';
+  else if (t.indexOf('圖鑑') >= 0 || t.indexOf('指南') >= 0) S.afterStory = 'dex';
+}
+function evRows(when) { return (stories().events || []).filter(r => r.when === when); }
+function evOnce(when) { const s = ST(); if (s.seen[when]) return []; const r = evRows(when); if (r.length) s.seen[when] = true; return r; }
+function seaStory(rows) {
+  (rows || []).forEach(r => { const id = whoId(r.who); if (!r.text) return; if (id === 'inner') say('（你心裡想）', esc(r.text)); else say(NM[id] ? WHO2[id] : r.who, '「' + esc(r.text) + '」' + (r.src ? '<span class="muted">——' + esc(r.src) + '</span>' : '')); });
+}
+const WHO2 = { captain: '阿成伯', sailor: '阿傑', researcher: '林研究員', monger: '美玲姨', kid: '小安', player: '你' };
+function seaEv(when) { if (!T || T.tut || !storyOn()) return; seaStory(evOnce(when)); }
+const DAILYC = {
+  bigCatch: t => !!t.big, noCatch: t => !!t.trip && !t.legal, harpHit: t => t.harp === 'hit', harpMiss: t => t.harp === 'miss',
+  freeLegal: t => !!t.freeLegal, illegalKeep: t => t.under === 'keep', lineBack: t => !!t.lineBack, lineLost: t => !!t.lineLost,
+  boatLow: () => G.boat < 50, sawDolphin: t => !!t.sawDol, sawFlyers: t => !!t.sawFly, sawTurtle: t => !!t.sawTur, donated: t => !!t.don,
+  rqDone: t => !!t.rq, night: t => !!t.night, healthDown: t => G.health < (t.h0 == null ? G.health : t.h0) - 2, ch12: () => ST().ch === 12,
+  legal: t => !!t.legal, sold: t => !!t.sold, illegalAny: () => ((G.ach || {}).illegal || 0) > 0, hLow: () => G.health < 35, hHigh: () => G.health >= 65,
+  releaseAny: () => ((G.ach || {}).rel || 0) > 0
+};
+function dailyPick() {
+  const t = td();
+  const s = ST(); s.dl = s.dl || {};
+  const L = (stories().daily || []).filter(r => r.text && DAILYC[r.ctx] && DAILYC[r.ctx](t) && !(s.dl[r.text] != null && G.days - s.dl[r.text] < 4));
+  if (!L.length) return null;
+  const r = pick(L); s.dl[r.text] = G.days; return r;
+}
+function readable(q) { const id = String(q.dex || '').replace(/\D/g, ''); return !id || !!G.dex[id.length < 2 ? '0' + id : id]; }
+function quizFor(chPlayed) {
+  const s = ST(), Q = (stories().quiz || []).filter(q => q.q && s.q[q.id] !== 'ok' && readable(q));
+  if (chPlayed) {
+    const c = Q.filter(q => Number(q.ch) === chPlayed && !q.when);
+    const b = c.find(q => /-B$/.test(q.id));
+    if (b) return b;
+    if (c.length) return c[0];
+  }
+  const t = td();
+  return Q.find(q => q.when && t.ret.some(r => r.indexOf(q.when) === 0) && !s.q[q.id]) || null;
+}
+async function askQuiz(q) {
+  const s = ST();
+  const opts = [q.a, q.b, q.c].filter(Boolean);
+  const head = '<h3>' + NM.kid + '</h3>';
+  const c = await modalAsk(head + lineHtml({ who: '小安', text: q.q }), opts.map(o => ({ t: esc(o), c: 'white' })));
+  const ok = 'ABC'.charAt(c) === String(q.ans || '').trim().toUpperCase();
+  s.q[q.id] = ok ? 'ok' : 'ng';
+  s.kidLast = q.q;
+  if (ok) { G.xpK += 2; if (s.kidQ === q.id) s.kidQ = ''; } else s.kidQ = q.id;
+  await modalAsk(head + lineHtml({ who: '小安', text: ok ? q.ok : q.ng }) + (ok ? '<p class="small" style="color:#2e7d4a">海識 +2</p>' : '<p class="small muted">答案在圖鑑裡。之後走到小安旁邊，可以再回答一次。</p>'), [{ t: '好' }]);
+  if (!ok && opts.length) S.afterStory = S.afterStory || 'dex';
+}
+async function storyEvening(noAfter) {
+  if (!storyOn()) return;
+  const s = ST();
+  if (s.played === G.days) return;
+  s.played = G.days;
+  let chPlayed = 0;
+  if (s.ch >= 2 && s.ch <= 12 && monthIdx() >= s.ch - 1) { chPlayed = s.ch; await playChapter(s.ch); }
+  const t = td(), skip = CHEV[chPlayed] || '---';
+  let extra = false;
+  for (const code of t.ret) {
+    if (code.indexOf(skip) === 0) continue;
+    const rows = evOnce(code);
+    if (rows.length) { await storySeq('今晚的港口', rows); extra = true; break; }
+  }
+  if (!extra && chPlayed !== 12) { const d = dailyPick(); if (d) await storySeq('今晚的港口', [d]); }
+  const q = quizFor(chPlayed);
+  if (q) await askQuiz(q);
+  if (chPlayed === 12) await playEnding();
+  saveNow();
+  renderPort();
+  const a = S.afterStory; S.afterStory = '';
+  if (noAfter) return;
+  if (a === 'market' && G.hold.length) openMarket();
+  if (a === 'dex') openDex();
+}
+function endingId() {
+  const A = G.ach || {}, E = (C && C.ending) || {}, money0 = Number(E.money) || 3000, hp = Number(E.health) || 65;
+  const rq = ((A.by || {}).researcher || 0), more = [rq >= 2, (A.don || 0) > 0, !!A.bow].filter(Boolean).length;
+  if (G.health < 35) return 'shore';
+  if (G.health >= hp && rq >= 1 && more >= 2) return 'more';
+  if (G.health >= 50 && G.boat >= 50 && G.money >= money0 && (G.aff.captain || 0) >= 50 && (G.aff.sailor || 0) >= 50) return 'tide';
+  return 'shore';
+}
+async function playEnding() {
+  const s = ST(), id = endingId(), A = G.ach || {};
+  const rows = (stories().endings || []).filter(r => r.id === id && r.text && (!r.cond || (r.cond === 'ghost0' && !(A.ghost > 0)) || (r.cond === 'ghost' && A.ghost > 0) || (r.cond === 'illegal' && A.illegal > 0)));
+  if (!rows.length) return;
+  s.ending = id; s.endName = rows[0].name || '';
+  addLog('結局：' + s.endName);
+  let h = '';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    h += r.who ? lineHtml(r).replace('p_captain_calm', 'p_captain_smile') : '<p class="snar">' + esc(r.text) + '</p>';
+    await modalAsk('<h3>結局｜' + esc(s.endName) + '</h3><div class="sbox">' + h + '</div>', [{ t: i === rows.length - 1 ? '好' : '繼續' }]);
+  }
+}
+async function storyCh1() {
+  if (!storyOn()) return;
+  const s = ST();
+  if (s.ch !== 1) return;
+  await playChapter(1);
+  const q = quizFor(1);
+  if (q) await askQuiz(q);
+  saveNow();
+}
+function kidLine() { const s = ST(); return s.kidLast || ''; }
+async function kidTalk() {
+  const s = ST();
+  const q = s.kidQ && (stories().quiz || []).find(x => x.id === s.kidQ);
+  if (q && readable(q)) { await askQuiz(q); saveNow(); renderPort(); const a = S.afterStory; S.afterStory = ''; if (a === 'dex') openDex(); return; }
+  await modalAsk('<h3>' + NM.kid + '</h3>' + (kidLine() ? lineHtml({ who: '小安', text: kidLine() }) : '<p class="muted">小安正看著海。</p>'), [{ t: '好' }]);
+}
+function dexAddHtml(id, tab) {
+  return (stories().dexadd || []).filter(r => String(r.sp).padStart(2, '0') === id && r.tab === tab && r.text).map(r => '<p>' + esc(r.text) + '</p>' + (r.src ? '<p class="muted small">資料來源：' + esc(r.src) + '</p>' : '')).join('');
+}
+
 /* ---------- 序章與說明 ---------- */
 async function prologue() {
   ensureForecast();
@@ -768,6 +983,7 @@ function tutSpawn() {
 }
 const TUTC = ['', '按住海面拖曳開船（電腦用方向鍵），開到前方的魚影旁邊，用「拖釣」。', '很好！再找一尾，這次用「手釣」：掛上活餌，慢慢放線。', '起風了！浪變大，船變慢，還會被風往西南吹。旗魚浮上來、露出尾鰭了：靠過去「出鏢」，等白線進到黃色區再按。', '前面有一隻海龜。靠過去看看。', '教學完成！把船開回左下角的港口，或按下方的「返航」。'];
 async function portIntro() {
+  await storyCh1();
   await modalAsk('<h3>回到港口</h3><ul class="list"><li>◀ ▶ 走動，靠近人或建築按中間的按鈕。</li><li>出海回來後天就黑了，<b>回左邊的家休息</b>就進入下一天。聊天、市場、造船廠都不花時間。</li><li>頭上有 <b>！</b> 的人有任務，接任務會附上找魚的線索。</li><li>賺的錢可以到右邊的<b>造船廠</b>升級漁船。</li><li>上方<b>「成就」</b>記錄你的圖鑑、任務、音軌等收集進度。</li></ul>', [{ t: '開始討海' }]);
 }
 const TUT = [
@@ -918,6 +1134,7 @@ async function eelMeet(e) {
   seaLog('河口的岸邊亮著一排小小的燈，有人站在浪裡，戴著頭燈照著水面。', 'hl');
   const c = await choose([{ t: '把船停遠一點，靜靜看', c: 'white' }, { t: '離開', c: 'grey' }], '<p>他們在撈鰻苗。透明的小鰻苗會被燈光吸引，游到水面。</p>');
   if (c === 0) {
+    tdRet('ret:eel');
     if (T.crew.captain) say('老船長', '捕鰻苗的人一整個冬天都住在河口的鰻寮。那些小東西，是從三千多公里外的大海漂回來的。');
     unlock('15', { count: 1, note: '你曾在 ' + dayLabel() + ' 的夜裡，看見河口捕鰻苗的燈火。' });
     G.xpK += 4; seaLog('你遠遠看著那排燈火，在浪裡一閃一閃。', 'good');
@@ -983,6 +1200,7 @@ async function startSea(o) {
   };
   S.lastH = G.health; $('seaHealth').style.width = clamp(G.health, 0, 100) + '%';
   S.talkQ = []; S.talkOn = false; clearTimeout(S.talkT); $('seaTalk').classList.remove('on'); $('seaStage').classList.remove('talking');
+  if (!o.tut) { const t0 = td(); t0.trip = true; if (cr.captain) t0.cap = true; if (o.night) t0.night = true; }
   if (T.nf) { T.limit = 85; G.nightDone = G.days; G.health = clamp(G.health - 1, 0, 100); G.ach = G.ach || {}; G.ach.night = (G.ach.night || 0) + 1; S.lastH = G.health; }
   if (T.tut) tutSpawn(); else if (T.nf) { for (let i = 0; i < 10; i++) maintainSpawn(true); eelSpawn(); } else { for (let i = 0; i < 10; i++) maintainSpawn(true); larvaSpawn(); questFishSpawn(); }
   $('seaMsgs').innerHTML = '';
@@ -1095,7 +1313,7 @@ function updateSea(dt) {
         if (e.annoy > .9) { e.bow = false; e.left = true; e.flee = true; e.cd = 9999; G.health = clamp(G.health - 1, 0, 100); seaLog('海豚被嚇得四散游開了。牠們不喜歡急轉彎、猛加速的船。', 'bad'); }
         else if (e.bowT >= 9 && !e.okDone) {
           e.okDone = true; e.left = true; e.flee = true;
-          G.health = clamp(G.health + 2, 0, 100); G.xpK += 4; G.ach = G.ach || {}; G.ach.bow = true;
+          G.health = clamp(G.health + 2, 0, 100); G.xpK += 4; G.ach = G.ach || {}; G.ach.bow = true; td().bow = true; tdRet('ret:bow');
           unlock('12', { count: 1 }); questEv('observe', '12'); questEv('bow', '12');
           seaLog('海豚在船頭乘浪，跳躍、翻身，陪你航行了好一段。', 'good');
           if (T.crew.captain) seaLog('<b>老船長</b>：「牠們是在跟船玩。慢慢開，牠們就會一直跟著。」', 'hl');
@@ -1154,7 +1372,7 @@ function say(name, text) {
   if (!T) return;
   T.logs.push({ t: '<b>' + name + '</b>：' + text, c: 'hl' });
   S.talkQ = S.talkQ || [];
-  if (S.talkQ.length > 2) S.talkQ.shift();
+  if (S.talkQ.length > 5) S.talkQ.shift();
   S.talkQ.push({ n: name, t: text });
   if (!S.talkOn) talkNext();
 }
@@ -1164,14 +1382,14 @@ function talkNext() {
   const it = (S.talkQ || []).shift();
   if (!it) { S.talkOn = false; box.classList.remove('on'); st.classList.remove('talking'); return; }
   S.talkOn = true;
-  const c = TALKC[it.n] || ['#555', it.n.slice(0, 1)];
-  box.innerHTML = '<div class="av" style="background:' + c[0] + '">' + c[1] + '</div><div><div class="nm">' + it.n + '</div><div class="tx">' + it.t + '</div></div>';
+  const c = TALKC[it.n] || ['#555', it.n.slice(0, 1)], wid = whoId(it.n), asrc = avSrc(wid, it.t);
+  box.innerHTML = (asrc ? '<img class="av" src="' + asrc + '" alt="">' : '<div class="av" style="background:' + c[0] + '">' + c[1] + '</div>') + '<div><div class="nm">' + (NM[wid] || it.n) + '</div><div class="tx">' + it.t + '</div></div>';
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); st.classList.add('talking');
   const len = box.textContent.length;
   S.talkT = setTimeout(talkNext, 2800 + len * 90);
 }
 function seaLog(t, cls) {
-  const mt = /^<b>(老船長|水手|研究員)<\/b>[：:]?([\s\S]*)$/.exec(t) || /^(老船長|水手)：([\s\S]*)$/.exec(t);
+  const mt = /^<b>(老船長|水手|研究員|阿成伯|阿傑|林研究員)<\/b>[：:]?([\s\S]*)$/.exec(t) || /^(老船長|水手|阿成伯|阿傑)：([\s\S]*)$/.exec(t);
   if (mt && T) { say(mt[1], mt[2]); return; }
   if (T) T.logs.push({ t: t, c: cls || '' });
   if (T && (T.fight || T.aim)) { $('fMsg').innerHTML = t; $('aMsg').innerHTML = t; }
@@ -1320,6 +1538,8 @@ const LOSE = {
   time: '拉扯太久，魚趁你一鬆手掙脫了。', jump: '魚躍出水面一甩頭，魚鉤脫落了。', slack: '線太鬆了，魚鉤從牠嘴邊滑脫。'
 };
 function lost(s, why, m) {
+  if (s && s.id === '03' && T && T.twinPend) { T.twinPend = false; tdRet('ret:twin:lost'); }
+  if (m === 'harpoon' && s && (s.id === '01' || s.id === '02') && td().harp !== 'hit') { td().harp = 'miss'; tdRet('ret:harp:miss'); }
   let t = LOSE[why] || why;
   if ((why === 'snap' || why === 'out') && m === 'troll') { G.inv.lure = Math.max(0, G.inv.lure - 1); t += '假餌也被拉走了。'; }
   seaLog(t, 'bad');
@@ -1426,7 +1646,10 @@ function gaff() {
 async function twinEvent(F) {
   $('fightUI').classList.remove('on');
   seaLog('你忽然看到兩條鬼頭刀一起躍出水面，一起摔下，一起游在水裡。', 'hl');
+  seaEv(T.crew.sailor ? 'sea:twin:sailor' : 'sea:twin:alone');
+  td().twin = true;
   const c = await choose([{ t: '繼續收線', c: 'blue' }, { t: '鬆開手中的線', c: 'green' }], '<p>中鉤的是母魚。陪著她一起翻滾的，是一條沒有中鉤的公魚。</p>');
+  if (c === 1) { tdRet('ret:twin:release'); td().freeLegal = true; } else T.twinPend = true;
   if (c === 1) {
     G.ach = G.ach || {}; G.ach.twin = true;
     seaLog('你的手臂不再有力。線鬆了，魚鉤斷了，兩條鬼頭刀一起潛進深藍的海裡。', 'good');
@@ -1474,8 +1697,9 @@ async function harpoonRT(s, tut) {
   if (tut) { fi.f = .05; fi.len = ri(160, 185); fi.wt = ri(42, 55); }
   const sl = lv(G.xpS), lvw = WX[T.wx].lv;
   seaLog('你踏上船頭的鏢台。' + esc(s.name.replace(/（.*）/, '')) + (fi.f > .7 ? '，好大一尾！' : '就在前方。'), 'hl');
-  shout('captain', 'fish:' + s.id);
-  if (T.crew.sailor) seaLog('水手當比魚仔，替你盯著魚的方向。');
+  if (!tut && T.crew.captain && storyOn() && ST().ch === 11 && monthIdx() >= 10 && !td().ch11A) { td().ch11A = true; seaStory(chRows(11).filter(r => r.cond === 'sea:harp' + s.id)); }
+  else if (!tut) { if (s.id === '01' || (s.id === '02' && G.month <= 3)) seaEv(T.crew.captain ? 'sea:harp:cap' : 'sea:harp:alone'); shout('captain', 'fish:' + s.id); }
+  if (T.crew.sailor) seaLog('阿傑當比魚仔，替你盯著魚的方向。');
   let zone = clamp(.24 + .06 * easy() - .025 * lvw + sl * .015 + (T.crew.captain ? .05 : 0) + (T.crew.sailor ? .03 : 0), .08, .45);
   let core = zone * .35 + sl * .01;
   if (tut) { zone = .34; core = .15; }
@@ -1492,16 +1716,17 @@ async function harpoonRT(s, tut) {
       return;
     }
     seaLog('鏢落空了，水花濺上鏢台。', 'bad');
-    if (Math.random() < .3) { lost(s, '牠潛下去了，海面只剩一圈漣漪。'); return; }
+    if (Math.random() < .3) { lost(s, '牠潛下去了，海面只剩一圈漣漪。', 'harpoon'); return; }
   }
-  lost(s, '機會用完了，牠游出了視線。');
+  lost(s, '機會用完了，牠游出了視線。', 'harpoon');
 }
 async function flyingFish(s, e) {
   seaLog('一群飛魚衝破海面，凌空飛起，像亮白的飛鳥。');
   shout('sailor', 'fish:04');
   const c = await choose([{ t: '拿手抄網撈', c: 'blue' }, { t: '看牠們滑翔', c: 'white' }, { t: '離開', c: 'grey' }], '<p>一群飛魚在船邊滑翔。</p>');
+  td().sawFly = true;
   if (c === 0) {
-    e.done = true;
+    e.done = true; tdRet('ret:flynet');
     const r = await aimRT({ title: '飛魚就要落水了，看準時機撈！', btn: '撈！', speed: 3, zone: clamp(.3 + lv(G.xpS) * .02, .3, .5), core: .1 });
     if (r !== 'miss') await landed(s, makeFish(s), 'net');
     else { seaLog('飛魚滑進浪裡，網子撈了個空。'); G.xpS += 1; }
@@ -1510,7 +1735,7 @@ async function flyingFish(s, e) {
 async function jellyfish(s, e) {
   seaLog('船邊漂著一個藍色、透明的小氣囊，像被吹到海上的塑膠袋。', 'hl');
   const c = await choose([{ t: '遠遠觀察', c: 'white' }, { t: '撈起來看看', c: 'red' }, { t: '離開', c: 'grey' }], '<p>一個藍色的透明氣囊在浪上漂著，下面拖著長長的觸手。</p>');
-  if (c === 0) { e.done = true; questEv('observe', s.id); seaLog('你看見牠長長的藍色觸手垂在水裡。這是僧帽水母，千萬不能碰。', 'good'); G.xpK += 3; unlock(s.id, { count: 1 }); }
+  if (c === 0) { e.done = true; tdRet('ret:jelly'); questEv('observe', s.id); seaLog('你看見牠長長的藍色觸手垂在水裡。這是僧帽水母，千萬不能碰。', 'good'); G.xpK += 3; unlock(s.id, { count: 1 }); }
   if (c === 1) { e.done = true; seaLog('才一碰到觸手，你的手像被鞭子抽到一樣劇痛！明天得休養一天。', 'bad'); G.restNext = true; unlock(s.id, { count: 1, note: '你曾被牠螫傷。' }); }
 }
 async function protectedMeet(s, e) {
@@ -1528,7 +1753,7 @@ async function protectedMeet(s, e) {
   const act = opts[c].t;
   if (act === '離開') return;
   e.done = true;
-  if (act === '靜靜觀察') { questEv('observe', s.id); seaLog(turtle ? '牠看了你一會兒，慢慢潛回水裡。' : '海豚始終和你保持一段距離，像一群頑皮的猴子。', 'good'); G.health = clamp(G.health + 1, 0, 100); G.xpK += 3; unlock(s.id, { count: 1 }); return; }
+  if (act === '靜靜觀察') { if (turtle) { td().sawTur = true; tdRet('ret:turtle:see'); } else td().sawDol = true; questEv('observe', s.id); seaLog(turtle ? '牠看了你一會兒，慢慢潛回水裡。' : '海豚始終和你保持一段距離，像一群頑皮的猴子。', 'good'); G.health = clamp(G.health + 1, 0, 100); G.xpK += 3; unlock(s.id, { count: 1 }); return; }
   if (act === '加速追上去') { seaLog('你把船開向海豚，牠們一下子散開，不見了。賞鯨的規矩是不追逐、不圍攻。', 'bad'); G.health = clamp(G.health - 2, 0, 100); G.aff.captain = Math.max(0, G.aff.captain - 5); return; }
   await harm(s);
 }
@@ -1571,15 +1796,19 @@ async function landed(s, fi, method) {
   if (method === 'harpoon' && (s.id === '01' || s.id === '02') && !tutOn()) { G.ach = G.ach || {}; G.ach.harpoon = true; }
   if (tutOn()) { T.tutGot++; G.health = clamp(G.health - 1, 0, 100); seaLog('老船長幫你把魚拖上甲板。'); if (T.tutGot === 1) seaLog('<b>老船長</b>：「每帶走一尾，海裡就少一尾。海的健康，是大家一起顧的。」', 'hl'); return; }
   questEv('land', s.id, method);
+  if (method === 'harpoon' && (s.id === '01' || s.id === '02')) { td().harp = 'hit'; tdRet('ret:harp:hit'); }
+  const twinP = s.id === '03' && T.twinPend; if (s.id === '03') T.twinPend = false;
   if (s.minLen && fi.len < s.minLen) {
+    if (s.id === '03') seaEv('sea:under');
     const c = await choose([{ t: '依規定放流', c: 'green', s: '未滿 ' + s.minLen + ' 公分，放回海裡' }, { t: '偷偷留下', c: 'red', s: '帶回港口賣' }], '<p class="hint">這條' + esc(s.name) + '只有 ' + fi.len + ' 公分，未滿 ' + s.minLen + ' 公分。</p>');
+    if (s.id === '03') { td().under = c === 0 ? 'release' : 'keep'; tdRet(c === 0 ? 'ret:under:release' : 'ret:under:keep'); }
     if (c === 0) { questEv('release', s.id); G.health = clamp(G.health + 2, 0, 100); G.xpK += 2; seaLog('你把牠輕輕放回海裡。牠愣了一下，甩尾游走。', 'good'); addLog('放流未滿 ' + s.minLen + ' 公分的' + s.name); }
     else { G.ach = G.ach || {}; G.ach.illegal = (G.ach.illegal || 0) + 1; G.health = clamp(G.health - 5, 0, 100); G.hold.push({ id: s.id, len: fi.len, wt: fi.wt, age: 0, illegal: true }); seaLog('你把小魚塞進漁獲艙的最底下。', 'bad'); addLog('留下未滿 ' + s.minLen + ' 公分的' + s.name); }
     return;
   }
   if (s.type === 'shark') {
     const c = await choose([{ t: '剪線放走', c: 'green', s: '鯊魚列為避免食用' }, { t: '留下來', c: 'grey', s: '帶回港口賣' }], '<p>' + esc(s.name) + '在船邊翻騰。</p>');
-    if (c === 0) { questEv('release', s.id); G.health = clamp(G.health + 3, 0, 100); seaLog('你剪斷釣線，' + esc(s.name) + '沉回深藍色的海裡。', 'good'); addLog('放走' + s.name); return; }
+    if (c === 0) { td().freeLegal = true; questEv('release', s.id); G.health = clamp(G.health + 3, 0, 100); seaLog('你剪斷釣線，' + esc(s.name) + '沉回深藍色的海裡。', 'good'); addLog('放走' + s.name); return; }
   }
   if (T.landed.length >= holdCap()) {
     seaLog('冰艙已經滿了，裝不下這條' + esc(s.name) + '，你只好把牠放回海裡。該回港了。', 'hl');
@@ -1591,6 +1820,7 @@ async function landed(s, fi, method) {
   if (T.landed.length + 1 >= holdCap()) seaLog('冰艙滿了。', 'hl');
   G.health = clamp(G.health - 1, 0, 100);
   T.landed.push(h);
+  { const t0 = td(); t0.legal = true; if (fi.wt >= 30) t0.big = true; if (twinP) tdRet('ret:twin:kept'); if (s.id === '14' && T.nf) tdRet('ret:hairtail'); if (s.id === '09') tdRet('ret:squid'); }
   addLog('捕獲' + s.name + ' ' + fi.len + ' 公分');
   if ((method === 'hand' || method === 'long') && fi.wt >= 30 && !T.ents.some(x => x.chaser)) {
     const sid = fi.wt >= 100 ? '08' : '07';
@@ -1609,7 +1839,9 @@ async function sharkTheft(e) {
   G.ach = G.ach || {}; G.ach.theft = (G.ach.theft || 0) + 1;
   const h = e.item, sid = e.id;
   shout('captain', 'fish:07');
+  seaEv(ST().ch === 10 && !ST().seen['sea:shark:first'] ? 'sea:shark:first' : 'sea:shark');
   const c = await choose([{ t: '拿起魚叉跟牠拚', c: 'red' }, { t: '只能看著', c: 'grey' }], '<p>鯊魚追上來了！牠張開嘴，咬向船邊的漁獲。</p>');
+  td().shark = true; tdRet(c === 0 ? 'ret:shark:fight' : 'ret:shark:give');
   const loss = c === 0 ? .2 : .5;
   if (h) h.wt = Math.round(h.wt * (1 - loss) * 10) / 10;
   seaLog(c === 0 ? '你刺中了鯊魚，牠沉下去，卻也帶走了一大塊魚肉。' : '鯊魚一口口撕咬，你只能看著漁獲越來越小。', 'bad');
@@ -1632,7 +1864,7 @@ function dropLine() {
     return;
   }
   if (T.line || G.inv.longb < 1) return;
-  G.inv.longb--;
+  G.inv.longb--; td().lineUsed = true;
   G.health = clamp(G.health - 2, 0, 100);
   const e = { kind: 'buoy', id: '', x: T.boat.x, y: T.boat.y, r: 16, cd: 4, age: 0, t: T.time, ready: false };
   T.line = e; T.ents.push(e);
@@ -1642,7 +1874,7 @@ function dropLine() {
 }
 async function collectLine(e) {
   if (!e.ready) { seaLog('延繩才剛放下，還要再等一會兒。先去別處釣魚吧。'); e.cd = 12; return; }
-  e.done = true; T.line = null; questEv('line', '');
+  e.done = true; T.line = null; questEv('line', ''); td().lineBack = true; tdRet(ST().ch >= 10 ? 'ret:line:back9' : 'ret:line:back');
   seaLog('你把延繩一段一段收上船。');
   const n = ri(2, 3);
   for (let i = 0; i < n && T && !T.ended; i++) {
@@ -1653,8 +1885,10 @@ async function collectLine(e) {
     const s = SP[id];
     if (id === '11') {
       seaLog('收延繩時，你發現一隻海龜被魚鉤勾住了，正在掙扎。', 'bad');
-      const c = await choose([{ t: '剪斷釣線，放回海中，並通報', c: 'green' }, { t: '帶回港口', c: 'red' }], '<p>一隻誤捕的海龜。</p>');
-      if (c === 0) { questEv('release', s.id); seaLog('你小心剪斷釣線，海龜慢慢游走。回港後，你照規定通報了這次誤捕。', 'good'); G.health = clamp(G.health + 3, 0, 100); G.xpK += 6; unlock(s.id, { count: 1, note: '你曾在 ' + dayLabel() + ' 放回並通報一隻誤捕的海龜。' }); addLog('放回並通報誤捕的海龜'); }
+      seaEv('sea:turtle:by');
+      const c = await choose([{ t: '剪線放走，並通報海保署', c: 'green' }, { t: '帶回港口', c: 'red' }], '<p>一隻誤捕的海龜。</p>');
+      if (c === 0) tdRet('ret:turtle:by');
+      if (c === 0) { questEv('release', s.id); seaLog('你小心剪斷釣線，海龜慢慢游走。回港後，你照規定通報海洋保育署這次誤捕。', 'good'); G.health = clamp(G.health + 3, 0, 100); G.xpK += 6; unlock(s.id, { count: 1, note: '你曾在 ' + dayLabel() + ' 放回並通報一隻誤捕的海龜。' }); addLog('放回並通報誤捕的海龜'); }
       else { await harm(s); return; }
       continue;
     }
@@ -1680,7 +1914,7 @@ async function endTrip(reason) {
   if (!T || T.endDone) return;
   T.endDone = true; T.ended = true; T.pause = true; hideOv();
   const notes = [];
-  if (T.line) { G.ach = G.ach || {}; G.ach.ghost = (G.ach.ghost || 0) + 1; G.health = clamp(G.health - 3, 0, 100); notes.push('你沒有收回延繩。它留在海裡，成了會一直纏住生物的幽靈漁具。'); addLog('延繩留在海裡'); }
+  if (T.line) { td().lineLost = true; tdRet('ret:line:lost'); G.ach = G.ach || {}; G.ach.ghost = (G.ach.ghost || 0) + 1; G.health = clamp(G.health - 3, 0, 100); notes.push('你沒有收回延繩。它留在海裡，成了會一直纏住生物的幽靈漁具。'); addLog('延繩留在海裡'); }
   const far = dist(T.boat, SEA.port) > 500;
   if (reason === 'night' && far && !(G.up && G.up.lighthouse)) { G.boat = clamp(G.boat - dmg(5), 0, 100); notes.push('你摸黑回港，船身擦撞到消波塊。'); }
   if (reason === 'harm') {
@@ -1851,13 +2085,14 @@ function sellOne(i) {
   if (!f) return s.name + '放太久壞掉了，只能丟掉。';
   if (x.illegal && Math.random() < .4) { G.money -= 30000; G.health = clamp(G.health - 5, 0, 100); addLog('賣小魚被查到，罰款 3 萬元'); return '稽查人員查到未滿 ' + s.minLen + ' 公分的' + s.name + '，罰款 3 萬元，魚也被沒收。'; }
   const v = fishValue(x);
-  G.money += v; G.sold[x.id] = (G.sold[x.id] || 0) + 1;
+  G.money += v; G.sold[x.id] = (G.sold[x.id] || 0) + 1; td().sold = true; if ((x.id === '05' || x.id === '06') && !x.illegal) S.mktEv = 'mkt:' + x.id;
   addLog('賣出' + s.name + ' ' + money(v));
   if (guideClass(s.guide) === 'r') { G.health = clamp(G.health - 3, 0, 100); return s.name + '賣得 ' + money(v) + '。魚販嘆了口氣：「' + s.name.replace(/（.*）/, '') + '的價錢這麼高，是因為真的越來越難抓了……」（海洋健康 −3）'; }
   return s.name + '賣得 ' + money(v) + '。';
 }
-function sellFish(i) { const m = sellOne(i); saveNow(); openMarket(esc(m)); }
-function sellAll() { const ms = []; while (G.hold.length) ms.push(sellOne(0)); saveNow(); openMarket(ms.map(esc).join('<br>')); }
+async function mktStory() { const k = S.mktEv; S.mktEv = ''; if (!k || !storyOn()) return; const rows = evOnce(k); if (!rows.length) return; await storySeq('魚市場', rows); const q = (stories().quiz || []).find(x => x.when === k && ST().q[x.id] !== 'ok' && readable(x)); if (q) await askQuiz(q); saveNow(); }
+async function sellFish(i) { const m = sellOne(i); saveNow(); await mktStory(); openMarket(esc(m)); }
+async function sellAll() { const ms = []; while (G.hold.length) ms.push(sellOne(0)); saveNow(); await mktStory(); openMarket(ms.map(esc).join('<br>')); }
 function buyItem(k) {
   if (G.money < ITEMS[k].price) return openMarket('錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : ''));
   G.money -= ITEMS[k].price; G.inv[k]++; saveNow(); openMarket('買了一份' + ITEMS[k].n + '。');
@@ -1953,7 +2188,7 @@ async function larvaMeet(e) {
   const c = await choose(has ? [{ t: '用細目網撈一網', c: 'blue' }, { t: '離開', c: 'grey' }] : [{ t: '離開', c: 'grey' }], '<p>一大群透明、像玻璃絲一樣的小魚苗，在浪裡閃閃發光。</p>');
   if (!has || c !== 0) return;
   e.done = true;
-  questEv('larva');
+  questEv('larva'); td().larvae = true; tdRet('ret:larvae');
   seaLog('網子裡是一團透明的小魚苗，有的眼睛像黑色的針點。帶回去給研究員看。', 'good');
 }
 const LARVAE = {
@@ -2176,7 +2411,7 @@ async function questTalk(g, head) {
     if (q.item) { G.inv[q.item[0]] += q.item[1]; r.push(ITEMS[q.item[0]].n + ' ×' + q.item[1]); }
     G.quests = G.quests.filter(x => x !== q); G.qDone = (G.qDone || 0) + 1;
     if (q.line) { const d = lineD(g); const li = q.li != null ? q.li : QLINE[g].findIndex((x, i) => d.indexOf(i) < 0); if (d.indexOf(li) < 0) d.push(li); }
-    G.ach = G.ach || {}; G.ach.by = G.ach.by || {}; G.ach.by[g] = (G.ach.by[g] || 0) + 1;
+    G.ach = G.ach || {}; G.ach.by = G.ach.by || {}; G.ach.by[g] = (G.ach.by[g] || 0) + 1; if (g === 'researcher') td().rq = true;
     if (q.type === 'larva' && !G.dex['13']) { G.dex['13'] = { n: 1, first: dayLabel(), maxLen: 0, maxWt: 0 }; G.xpK += 6; addLog('收錄 吻仔魚'); checkAllDone(); S.larvaCard = true; }
     addLog('完成' + WHO[g] + '的任務');
     saveNow();
@@ -2220,12 +2455,12 @@ function openQuests() {
 }
 async function talkNPC(g) {
   refreshOffers();
-  const head = '<h3>' + WHO[g] + '</h3>';
+  const head = '<h3>' + (NM[g] || WHO[g]) + '</h3>';
   const qt = await questTalk(g, head);
   if (qt && g !== 'researcher') { renderPort(); return; }
   if (g === 'researcher') {
     const c = await modalAsk(head + '<div class="bubble">「' + esc(pick(NPCX[g])) + '」</div><p class="small">研究員的團隊在做淨灘、清除海底廢棄漁網和海龜救傷。捐 NT$1,000，海洋健康 +3。</p>', [{ t: '捐 NT$1,000', c: 'green', dis: G.money < 1000 }, { t: '好', c: 'grey' }]);
-    if (c === 0 && G.money >= 1000) { G.money -= 1000; G.health = clamp(G.health + 3, 0, 100); G.ach = G.ach || {}; G.ach.don = (G.ach.don || 0) + 1000; addLog('捐款 NT$1,000 支持海洋保育'); saveNow(); await modalAsk(head + '<div class="bubble">「謝謝你！這筆錢會用在海裡。」</div><p style="color:#2e7d4a">海洋健康 +3</p>', [{ t: '好' }]); }
+    if (c === 0 && G.money >= 1000) { G.money -= 1000; G.health = clamp(G.health + 3, 0, 100); G.ach = G.ach || {}; G.ach.don = (G.ach.don || 0) + 1000; td().don = true; addLog('捐款 NT$1,000 支持海洋保育'); saveNow(); await modalAsk(head + '<div class="bubble">「謝謝你！這筆錢會用在海裡。」</div><p style="color:#2e7d4a">海洋健康 +3</p>', [{ t: '好' }]); }
     renderPort(); return;
   }
   await modalAsk(head + '<div class="bubble">「' + esc(pick(NPCX[g])) + '」</div>', [{ t: '好' }]);
@@ -2333,8 +2568,8 @@ function cardTab(k) {
   const s = SP[S.cardId], d = G.dex[S.cardId] || {}, pro = s.type === 'prologue';
   let h = '';
   if (k === 'lit') { h = '<h4>' + esc(s.litSrc) + '</h4><p>' + esc(s.lit) + '</p>' + (s.quote ? '<p><b>「' + esc(s.quote) + '」</b></p>' : ''); }
-  if (k === 'fact') { h = '<p>' + esc(s.fact) + '</p><h4>' + (pro ? '牠在哪裡' : '季節與天氣') + '</h4><p class="small">' + esc(s.seasonNote) + '</p>'; }
-  if (k === 'law') { const cl = guideClass(s.guide); h = '<p>IUCN 紅皮書：' + esc(s.iucn || '—') + '</p>' + (s.guide ? '<p>臺灣海鮮選擇指南：<span class="light ' + cl + '">' + esc(s.guide) + '</span></p>' : '') + (s.law ? '<p>' + esc(s.law) + '</p>' : '') + (!s.guide && !s.law ? '<p class="muted">沒有其他規範資料。</p>' : ''); }
+  if (k === 'fact') { h = '<p>' + esc(s.fact) + '</p>' + dexAddHtml(S.cardId, '真實資料') + '<h4>' + (pro ? '牠在哪裡' : '季節與天氣') + '</h4><p class="small">' + esc(s.seasonNote) + '</p>'; }
+  if (k === 'law') { const cl = guideClass(s.guide); h = '<p>IUCN 紅皮書：' + esc(s.iucn || '—') + '</p>' + (s.guide ? '<p>臺灣海鮮選擇指南：<span class="light ' + cl + '">' + esc(s.guide) + '</span></p>' : '') + (s.law ? '<p>' + esc(s.law) + '</p>' : '') + (!s.guide && !s.law && !dexAddHtml(S.cardId, '保育') ? '<p class="muted">沒有其他規範資料。</p>' : '') + dexAddHtml(S.cardId, '保育'); }
   if (k === 'me') {
     if (pro) h = '<p>這是序章收錄的範例卡。之後在海上遇到、捕到或觀察到的生命，都會像這樣收進圖鑑。</p>';
     else h = '<p>首次收錄：' + esc(d.first || '') + '</p><p>遇到次數：' + (d.n || 0) + '</p>' + (d.maxLen ? '<p>最大體長：' + d.maxLen + ' 公分　最重：' + d.maxWt + ' 公斤</p>' : '') + (d.note ? '<p>' + esc(d.note) + '</p>' : '') + (d.mark ? '<p class="mark">' + esc(d.mark) + '</p>' : '');
