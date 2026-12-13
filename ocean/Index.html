@@ -98,7 +98,7 @@ textarea{min-height:160px}
 .tabBody{height:min(30vh,240px);overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 4px 4px;border-bottom:1px solid #e3e3e3;margin-bottom:6px}
 .tabBody h4{margin:6px 0 2px;font-size:15px}
 .tabBody p{margin:4px 0}
-.qTrack{position:absolute;right:8px;top:142px;width:100px;box-sizing:border-box;background:rgba(8,24,40,.7);color:#fff;border-radius:8px;padding:5px 7px;font-size:11px;line-height:1.5;pointer-events:none;z-index:2}
+.qTrack{position:absolute;right:8px;top:178px;width:100px;box-sizing:border-box;background:rgba(8,24,40,.7);color:#fff;border-radius:8px;padding:5px 7px;font-size:11px;line-height:1.5;pointer-events:none;z-index:2}
 .floatTxt{}
 .achGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ach{background:#eef2f4;border-radius:10px;padding:7px 9px;font-size:13px;color:#667}
@@ -107,6 +107,9 @@ textarea{min-height:160px}
 .coach{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,248,225,.96);color:#14202e;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.35);display:none;z-index:1;pointer-events:none;border-left:5px solid #f0b429}
 .coach.on{display:block}
 .tipBox{border-left:5px solid #f0b429;padding-left:8px}
+.wallet{position:sticky;top:0;z-index:3;background:#f0b429;color:#14202e;font-weight:900;font-size:20px;text-align:center;border-radius:12px;padding:8px;margin:8px 0;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.book .clue{font-size:16px;line-height:1.6;margin:2px 0}
+.seaBtns.three{grid-template-columns:.8fr 1.3fr 1fr}
 .hud .tag.money{background:rgba(240,180,41,.96);color:#14202e;font-weight:900;font-size:15px;padding:3px 12px}
 .hud .tag.money.bump{animation:bump .5s}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -236,7 +239,8 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
       <button class="btn green" id="aimBtn">出鏢！</button>
     </div>
   </div>
-  <div class="seaBtns">
+  <div class="seaBtns three">
+    <button class="btn white" id="bDexSea" onclick="seaDex()">圖鑑</button>
     <button class="btn blue" id="bLine" onclick="dropLine()">放延繩</button>
     <button class="btn" id="bHome" onclick="askReturn()">返航</button>
   </div>
@@ -257,7 +261,7 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
 </div>
 
 <div class="screen" id="s-dex">
-  <div class="topbar"><button onclick="backPort()">回港口</button></div>
+  <div class="topbar"><button id="dexBack" onclick="dexBack()">回港口</button></div>
   <div class="panel"><h3>黑潮圖鑑 <span id="dexHead" class="muted"></span></h3><div class="muted">灰色的卡還沒收錄。</div></div>
   <div class="cards" id="dexGrid"></div>
   <p class="mini">設計者 © Hugh.J</p>
@@ -628,7 +632,7 @@ function showForecast() {
 }
 function cantSail() {
   if (G.fc === 'typhoon') return '颱風警報，漁港封港了。';
-  if (G.boat < 25) return '船況太差，出不了海。先到魚市場修船吧。';
+  if (G.boat < 25) return '船況太差，出不了海。先到造船廠修船吧。';
   if (G.rest) return '你的手還在痛，今天得休養。';
   return '';
 }
@@ -754,11 +758,14 @@ function openTut(i) {
 /* ---------- 海上 ---------- */
 const SEA = { W: 1800, H: 2600, port: { x: 270, y: 2470 } };
 const HOLDCAP = 4;
-function holdCap() { return G.up && G.up.hold ? 6 : 4; }
+function holdLv() { const v = G.up && G.up.hold; return v === true ? 3 : (Number(v) || 0); }
+function holdCap() { return 3 + holdLv(); }
+const HOLDC = [1500, 3000, 4500];
+function upDone(k) { return k === 'hold' ? holdLv() >= 3 : !!(G.up || {})[k]; }
 function dmg(d) { return G.up && G.up.hull ? Math.round(d / 2) : d; }
 function crewDmg(d) { return Math.max(1, Math.round(dmg(d) * (T && T.crew && T.crew.sailor ? .5 : 1))); }
 const UPG = {
-  hold: { n: '大冰艙', cost: 4000, d: '一趟能裝的魚從 4 尾變 6 尾。', k: 'boat' },
+  hold: { n: '加大冰艙', cost: 1500, d: '分三次升級，一趟能裝的魚從 3 尾慢慢加到 6 尾。', k: 'boat' },
   engine: { n: '新引擎', cost: 3000, d: '開船的速度加快兩成五。', k: 'boat' },
   hull: { n: '強化船殼', cost: 2500, d: '大浪、魚撞船、摸黑回港造成的損傷減半。', k: 'boat' },
   sonar: { n: '魚探', cost: 6000, d: '看得見更深、更淡的魚影，小地圖上也會顯示附近的魚。', k: 'boat' },
@@ -768,24 +775,29 @@ const UPG = {
 function openYard(msg) {
   G.up = G.up || {};
   show('s-shore'); drawShore('yard'); $('s-shore').querySelector('.topbar').style.display = '';
-  let h = (msg ? '<div class="panel"><p style="color:#2e7d4a"><b>' + msg + '</b></p></div>' : '') + '<div class="panel"><h3>造船廠</h3><p class="small">現有 ' + money(G.money) + '。升級和建設都是永久的。</p>';
+  const need = 100 - Math.round(G.boat);
+  let h = walletBar() + (msg ? '<div class="panel"><p style="color:#2e7d4a"><b>' + msg + '</b></p></div>' : '');
+  h += '<div class="panel"><h3>修船</h3>' + (need > 0 ? '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>船況 ' + Math.round(G.boat) + '</b><div class="small muted">修到 100，每 1 點 ' + money(REPAIR) + '。船況低於 25 就出不了海。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>' : '<p class="small">船況 100，不用修。</p>') + '</div>';
+  h += '<div class="panel"><h3>造船廠</h3><p class="small">升級和建設都是永久的。</p>';
   [['boat', '船隻升級'], ['port', '港口建設']].forEach(g => {
     h += '<h3 style="margin-top:10px">' + g[1] + '</h3>';
     Object.keys(UPG).filter(k => UPG[k].k === g[0]).forEach(k => {
-      const u = UPG[k], has = G.up[k];
-      h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>' + u.n + '</b> ' + (has ? '<span style="color:#2e7d4a">✔ 已完成</span>' : money(upCost(k))) + '<div class="small muted">' + u.d + '</div></div>' + (has ? '' : '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyUp(\'' + k + '\')">' + (g[0] === 'boat' ? '升級' : '建造') + '</button>') + '</div>';
+      const u = UPG[k], has = upDone(k);
+      h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>' + u.n + (k === 'hold' ? '（目前 ' + holdCap() + ' 尾' + (has ? '' : '，升級後 ' + (holdCap() + 1) + ' 尾') + '）' : '') + '</b> ' + (has ? '<span style="color:#2e7d4a">✔ 已完成</span>' : money(upCost(k))) + '<div class="small muted">' + u.d + '</div></div>' + (has ? '' : '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyUp(\'' + k + '\')">' + (g[0] === 'boat' ? '升級' : '建造') + '</button>') + '</div>';
     });
   });
   $('shoreBody').innerHTML = h + '</div>';
 }
-function upCost(k) { return shortMode() ? Math.round(UPG[k].cost * .6 / 100) * 100 : UPG[k].cost; }
+function upCost(k) { const c = k === 'hold' ? HOLDC[Math.min(2, holdLv())] : UPG[k].cost; return shortMode() ? Math.round(c * .6 / 100) * 100 : c; }
 function buyUp(k) {
   const u = UPG[k];
-  if (G.up[k]) return;
+  if (upDone(k)) return;
   const cst = upCost(k);
   if (G.money < cst) return openYard('錢不夠，還差 ' + money(cst - G.money) + '。');
-  G.money -= cst; G.up[k] = true; addLog((u.k === 'boat' ? '升級' : '建造') + u.n); saveNow();
-  openYard(u.n + (u.k === 'boat' ? '升級完成！' : '蓋好了！'));
+  G.money -= cst;
+  if (k === 'hold') G.up.hold = holdLv() + 1; else G.up[k] = true;
+  addLog((u.k === 'boat' ? '升級' : '建造') + u.n); saveNow();
+  openYard(k === 'hold' ? '冰艙加大了！現在一趟能裝 ' + holdCap() + ' 尾。' : u.n + (u.k === 'boat' ? '升級完成！' : '蓋好了！'));
 }
 function readShelf(id) {
   const b = C.books.find(x => x.id === id); if (!b) return;
@@ -1087,6 +1099,8 @@ function choose(opts, html) {
     const box = $('seaOverlay');
     box.innerHTML = (html || '') + opts.map((o, i) => '<button class="btn ' + (o.c || 'blue') + '" data-i="' + i + '" ' + (o.dis ? 'disabled' : '') + '>' + o.t + (o.s ? '<span class="sub">' + o.s + '</span>' : '') + '</button>').join('');
     box.classList.add('on');
+    const wait = performance.now() - (S.fightEndT || 0) < 1500 ? 1000 : 350;
+    box.querySelectorAll('button[data-i]').forEach(b => { if (!b.disabled) { b.disabled = true; b.style.opacity = '.45'; setTimeout(() => { b.disabled = false; b.style.opacity = ''; }, wait); } });
     box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { box.classList.remove('on'); box.innerHTML = ''; ok(Number(b.dataset.i)); });
   });
 }
@@ -1161,6 +1175,7 @@ async function fishMeet(s, e) {
   } else if (!e.tut) guess += '<p class="small muted">還不熟悉這種魚，先試試看。釣到過、或聽過線索之後，會用 ⭐ 標出適合的釣法。</p>';
   if (e.hunt) guess += '<p class="small hl">牠正追著飛魚，餓得很，容易咬餌。</p>';
   if (e.wary) guess += '<p class="small muted">牠剛受過驚，比較警覺，不容易咬餌。</p>';
+  guess += '<button class="btn white" style="padding:5px;font-size:14px" onclick="seaDex()">📖 先查圖鑑</button>';
   if (tutOn() && e.tut) {
     const want = TUTM[T.tut - 1];
     if (want === 'troll' && G.inv.lure < 1) G.inv.lure = 1;
@@ -1254,7 +1269,7 @@ function fishModeW(F) {
 }
 function endFight(res) {
   const F = T.fight; if (!F) return;
-  T.fight = null; S.holding = false;
+  T.fight = null; S.holding = false; S.fightEndT = performance.now();
   $('fightUI').classList.remove('on'); $('holdBtn').classList.remove('on');
   F.done(res);
 }
@@ -1357,7 +1372,7 @@ function aimFire() {
   const A = T && T.aim; if (!A) return;
   const q = Math.abs(A.pos - .5);
   const r = q < A.core / 2 ? 'crit' : (q < A.zone / 2 ? 'hit' : 'miss');
-  T.aim = null;
+  T.aim = null; S.fightEndT = performance.now();
   $('aimUI').classList.remove('on');
   A.done(r);
 }
@@ -1683,7 +1698,7 @@ function openMarket(msg) {
   S.mq = S.mq || {}; S.bq = S.bq || {};
   let tip = '';
   if (!G.baitTip) { G.baitTip = true; saveNow(); tip = '<div class="panel"><div class="bubble">魚販：「第一次來買餌啊？出一趟海，帶 <b>2 個假餌、4～5 份活餌</b>差不多夠。假餌拖釣用，斷線才會被拉走；活餌手釣每下一次用一份。要放延繩，再買延繩餌。」</div></div>'; }
-  let h = tip + (msg ? '<div class="panel"><p class="good" style="color:#2e7d4a">' + msg + '</p></div>' : '') + '<div class="panel"><h3>賣漁獲</h3><p class="small">現有 ' + money(G.money) + '。魚越放越不新鮮；同一種魚這個月賣越多，價格越低。同一種魚會先賣最不新鮮的。</p>';
+  let h = walletBar() + tip + (msg ? '<div class="panel"><p class="good" style="color:#2e7d4a">' + msg + '</p></div>' : '') + '<div class="panel"><h3>賣漁獲</h3><p class="small">現有 ' + money(G.money) + '。魚越放越不新鮮；同一種魚這個月賣越多，價格越低。同一種魚會先賣最不新鮮的。</p>';
   const ids = []; G.hold.forEach(x => { if (ids.indexOf(x.id) < 0) ids.push(x.id); });
   if (!ids.length) h += '<p class="muted">漁獲艙是空的。</p>';
   ids.forEach(id => {
@@ -1693,14 +1708,14 @@ function openMarket(msg) {
     h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><canvas width="96" height="60" data-sp="' + id + '"></canvas><div style="flex:1;min-width:120px"><b>' + esc(s.name) + ' ×' + list.length + '</b>' + (cl ? ' <span class="light ' + cl + '">' + esc(String(s.guide).slice(0, 2)) + '</span>' : '') + '<div class="small muted">' + list.map(i => G.hold[i].len + '公分').join('、') + '</div></div><div class="qty"><button onclick="mqStep(\'' + id + '\',-1)">−</button><b>' + n + '</b><button onclick="mqStep(\'' + id + '\',1)">＋</button></div><button class="btn green" style="width:auto;margin:0 0 0 6px;padding:8px 12px" onclick="sellN(\'' + id + '\',' + n + ')">賣 ' + n + ' 尾 ' + money(est) + '</button></div>';
   });
   if (G.hold.length > 1) h += '<button class="btn green" onclick="sellAll()">全部賣出</button>';
-  h += '</div><div class="panel"><h3>買東西、修船</h3>';
+  h += '</div><div class="panel"><h3>買東西</h3>';
   Object.keys(ITEMS).forEach(k => {
     const n = Math.max(1, S.bq[k] || 1); S.bq[k] = n;
     h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><div style="flex:1;min-width:120px"><b>' + ITEMS[k].n + '</b> ' + money(ITEMS[k].price) + '<br><span class="small muted">' + ITEMS[k].note + '（現有 ' + G.inv[k] + '）</span></div><div class="qty"><button onclick="bqStep(\'' + k + '\',-1)">−</button><b>' + n + '</b><button onclick="bqStep(\'' + k + '\',1)">＋</button></div><button class="btn" style="width:auto;margin:0 0 0 6px;padding:8px 12px" onclick="buyN(\'' + k + '\',' + n + ')">買 ' + n + ' 份 ' + money(ITEMS[k].price * n) + '</button></div>';
   });
   const need = 100 - Math.round(G.boat);
   if (G.money < 1000 && !G.eve) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>打零工</b><div class="small muted">幫魚販卸貨、整理漁網一整天，賺 NT$400。會花掉一天。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="oddJob(this)">去打工</button></div>';
-  if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b>（船況 ' + Math.round(G.boat) + '）</div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>';
+  if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b> 請到造船廠（船況 ' + Math.round(G.boat) + '）</div></div>';
   h += '</div>';
   $('shoreBody').innerHTML = h;
   $('shoreBody').querySelectorAll('canvas[data-sp]').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, false, 0); });
@@ -1710,8 +1725,9 @@ function estSell(id, n) {
   const list = sellOrder(id).slice(0, n), sold0 = G.sold[id] || 0;
   return list.reduce((a, i, k) => { const x = G.hold[i]; return a + Math.round(SP[id].price * PRICEK * fresh(x.age) * Math.pow(.9, sold0 + k) * x.wt); }, 0);
 }
-function mqStep(id, d) { S.mq[id] = (S.mq[id] || 1) + d; openMarket(); }
-function bqStep(k, d) { S.bq[k] = clamp((S.bq[k] || 1) + d, 1, 99); openMarket(); }
+function stay(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+function mqStep(id, d) { S.mq[id] = (S.mq[id] || 1) + d; stay(() => openMarket()); }
+function bqStep(k, d) { S.bq[k] = clamp((S.bq[k] || 1) + d, 1, 99); stay(() => openMarket()); }
 function sellN(id, n) {
   const ms = [];
   for (let k = 0; k < n; k++) { const list = sellOrder(id); if (!list.length) break; ms.push(sellOne(list[0])); }
@@ -1720,7 +1736,7 @@ function sellN(id, n) {
 function buyN(k, n) {
   const c = ITEMS[k].price * n;
   if (G.money < c) return openMarket('錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : ''));
-  G.money -= c; G.inv[k] += n; S.bq[k] = 1; saveNow(); openMarket('買了 ' + n + ' 份' + ITEMS[k].n + '。');
+  G.money -= c; G.inv[k] += n; S.bq[k] = 1; saveNow(); toast('買了 ' + n + ' 份' + ITEMS[k].n); stay(() => openMarket());
 }
 const REPAIR = 20;
 async function oddJob(b) {
@@ -1750,9 +1766,10 @@ function buyItem(k) {
 }
 function repairBoat() {
   const c = (100 - Math.round(G.boat)) * REPAIR;
-  if (G.money < c) return openMarket('錢不夠修船。');
-  G.money -= c; G.boat = 100; saveNow(); openMarket('船修好了。');
+  if (G.money < c) return openYard('錢不夠修船，還差 ' + money(c - G.money) + '。');
+  G.money -= c; G.boat = 100; saveNow(); openYard('船修好了！船況回到 100。');
 }
+function walletBar() { return '<div class="wallet">💰 ' + money(G.money) + '</div>'; }
 
 /* ---------- 音樂 ---------- */
 const MUSIC = {
@@ -1827,7 +1844,7 @@ function larvaSpawn() {
   for (let k = 0; k < 20; k++) {
     const y = clamp(T.boat.y - rnd(250, 700), 200, SEA.H - 200), x = coastX(y) + rnd(90, 200);
     if (!okWater(x, y, 60)) continue;
-    const e = newEnt('13', x, y); e.r = 34; e.spd = 3; e.vx *= .1; e.vy *= .1; T.ents.push(e);
+    const e = newEnt('13', x, y); e.r = 40; e.spd = 3; e.vx *= .1; e.vy *= .1; T.ents.push(e); if (!T.qTarget) T.qTarget = e;
     seaLog('近岸的海面上，有一片閃著細碎銀光的水。', 'hl');
     return;
   }
@@ -2071,20 +2088,20 @@ async function questTalk(g, head) {
   }
   const o = getOffer(g);
   if (o && (o.type === 'health' || (!q && G.quests.length < 3))) {
-    const c = await modalAsk(head + '<div class="bubble">「' + esc(o.text) + '」</div>' + (o.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(o.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(o.due) + '</p>', [{ t: '接下任務', c: 'green' }, { t: '先不要', c: 'grey' }]);
+    const c = await modalAsk(head + '<div class="bubble">「' + esc(o.text) + '」</div>' + (o.hint ? '<div class="book"><p class="clue"><b>線索</b>：' + esc(o.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(o.due) + '</p>', [{ t: '接下任務', c: 'green' }, { t: '先不要', c: 'grey' }]);
     if (c === 0) {
       G.quests.push(o); if (!o.line && o.type !== 'health') G.offers[g] = null; const rv = learn(o); addLog('接下' + WHO[g] + '的任務'); saveNow(); toast('已記在上方的「任務」裡' + (rv.length ? '；圖鑑多了筆記' : ''));
       const pg = g === 'captain' ? 'sailor' : (g === 'sailor' ? 'captain' : '');
       const po = pg && !qActive(pg) && G.quests.length < 3 ? getOffer(pg) : null;
       if (po && po.type !== 'health') {
         const ph = '<h3>' + WHO[pg] + ' <span class="hearts">' + hearts(G.aff[pg]) + '</span></h3>';
-        const c2 = await modalAsk(ph + '<p class="small muted">' + WHO[pg] + '湊了過來：</p><div class="bubble">「欸，我這邊也有一件事拜託你，出海時順便。' + esc(po.text) + '」</div>' + (po.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(po.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(po.due) + '</p>', [{ t: '一起接下', c: 'green' }, { t: '先不要', c: 'grey' }]);
+        const c2 = await modalAsk(ph + '<p class="small muted">' + WHO[pg] + '湊了過來：</p><div class="bubble">「欸，我這邊也有一件事拜託你，出海時順便。' + esc(po.text) + '」</div>' + (po.hint ? '<div class="book"><p class="clue"><b>線索</b>：' + esc(po.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(po.due) + '</p>', [{ t: '一起接下', c: 'green' }, { t: '先不要', c: 'grey' }]);
         if (c2 === 0) { G.quests.push(po); if (!po.line) G.offers[pg] = null; learn(po); addLog('接下' + WHO[pg] + '的任務'); saveNow(); toast('兩個任務都記在「任務」裡了'); }
       }
     }
     return true;
   }
-  if (q) { await modalAsk(head + '<div class="bubble">「' + esc(q.text) + '」</div>' + (q.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(q.hint) + '</p></div>' : '') + '<p class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</p>', [{ t: '好' }]); return true; }
+  if (q) { await modalAsk(head + '<div class="bubble">「' + esc(q.text) + '」</div>' + (q.hint ? '<div class="book"><p class="clue"><b>線索</b>：' + esc(q.hint) + '</p></div>' : '') + '<p class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</p>', [{ t: '好' }]); return true; }
   return false;
 }
 function qShort(q) {
@@ -2170,7 +2187,18 @@ function openBag() {
 }
 
 /* ---------- 圖鑑 ---------- */
+function seaDex() {
+  if (!T || T.ended || T.fight || T.aim) return;
+  S.dexSea = true; S.dexPause = T.pause; T.pause = true; S.joy = null;
+  openDex();
+}
+function dexBack() {
+  if (S.dexSea && T && !T.ended) { S.dexSea = false; show('s-sea'); T.pause = S.dexPause || $('seaOverlay').classList.contains('on'); return; }
+  S.dexSea = false; backPort();
+}
 function openDex() {
+  if (!(T && !T.ended)) S.dexSea = false;
+  $('dexBack').textContent = S.dexSea ? '回到海上' : '回港口';
   show('s-dex');
   $('dexHead').textContent = dexCount() + ' / ' + C.species.length;
   $('dexGrid').innerHTML = C.species.map(s => {
@@ -2268,7 +2296,7 @@ function achList() {
     ['水手的好兄弟', '和水手的好感到最高', G.aff.sailor >= 90 ? 1 : 0, 1],
     ['港口的任務線', '完成老船長、水手、研究員交付的所有任務', ['captain', 'sailor', 'researcher'].reduce((a, g) => a + lineD(g).length, 0), QLINE.captain.length + QLINE.sailor.length + QLINE.researcher.length],
     ['與海豚同行', '讓海豚在船頭乘浪，陪你航行一段', A.bow ? 1 : 0, 1],
-    ['漁港新面貌', '完成造船廠的所有升級與建設', Object.keys(UPG).filter(k => (G.up || {})[k]).length, Object.keys(UPG).length],
+    ['漁港新面貌', '完成造船廠的所有升級與建設', Object.keys(UPG).filter(k => upDone(k)).length, Object.keys(UPG).length],
     ['海洋的守護金', '累計捐款 NT$10,000 支持海洋保育', Math.min(10000, A.don || 0), 10000],
     ['海洋守護者', '第一年結束時，海洋健康在 70 以上', A.guard ? 1 : 0, 1],
     ['放流十次', '把未滿規定體長的小魚、鯊魚或誤捕的海龜放回海裡 10 次', Math.min(10, A.rel || 0), 10],
@@ -2608,7 +2636,7 @@ function drawSea(c, t) {
   const dusk = clamp((T.time - (T.limit - 40)) / 40, 0, 1);
   if (dusk > 0) { x.fillStyle = 'rgba(255,120,60,' + (.18 * Math.sin(dusk * Math.PI)).toFixed(3) + ')'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(10,15,45,' + (dusk * .45).toFixed(3) + ')'; x.fillRect(0, 0, w, h); }
   if (S.joy) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; oval(x, S.joy.ox, S.joy.oy, 40, 40); x.stroke(); x.fillStyle = 'rgba(255,255,255,.5)'; oval(x, S.joy.ox + S.joy.dx * 40, S.joy.oy + S.joy.dy * 40, 14, 14); x.fill(); }
-  const mw = 62, mh = 90, mx = w - mw - 8, my = 40;
+  const mw = 62, mh = 90, mx = w - mw - 8, my = 80;
   x.fillStyle = 'rgba(8,24,40,.6)'; rrect(x, mx, my, mw, mh, 6); x.fill();
   const sx = mw / SEA.W, sy = mh / SEA.H;
   x.strokeStyle = '#7fbf7a'; x.lineWidth = 2; x.beginPath();
@@ -2680,7 +2708,9 @@ function drawEnt(x, e, t, vis) {
   const ang = Math.atan2(e.vy, e.vx), s = SP[e.id];
   const wob = Math.sin(t * 3 + e.seed) * .15;
   if (e.kind === 'larvae') {
-    for (let i = 0; i < 40; i++) { const a = i * 2.4 + e.seed, r = 6 + (i * 7.3 % 26); const px = e.x + Math.cos(a + t * .3) * r, py = e.y + Math.sin(a * 1.3 + t * .25) * r * .7; const al = .25 + .6 * Math.max(0, Math.sin(t * 4 + i)); x.fillStyle = 'rgba(230,245,255,' + al.toFixed(2) + ')'; oval(x, px, py, 1.6, .8, a); x.fill(); }
+    if (T && dist(T.boat, e) < 420) { x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; const lw = x.measureText('✨ 細碎的銀光').width + 12; x.fillStyle = 'rgba(255,248,225,.92)'; rrect(x, e.x - lw / 2, e.y - 58, lw, 18, 7); x.fill(); x.fillStyle = '#14202e'; x.fillText('✨ 細碎的銀光', e.x, e.y - 45); }
+    x.fillStyle = 'rgba(200,235,255,' + (.10 + .06 * Math.sin(t * 2)).toFixed(3) + ')'; oval(x, e.x, e.y, 46, 32); x.fill();
+    for (let i = 0; i < 70; i++) { const a = i * 2.4 + e.seed, r = 6 + (i * 7.3 % 40); const px = e.x + Math.cos(a + t * .3) * r, py = e.y + Math.sin(a * 1.3 + t * .25) * r * .7; const al = .25 + .6 * Math.max(0, Math.sin(t * 4 + i)); x.fillStyle = 'rgba(235,248,255,' + al.toFixed(2) + ')'; oval(x, px, py, 2.2, 1.1, a); x.fill(); }
     return;
   }
   if (e.kind === 'buoy') {
