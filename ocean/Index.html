@@ -2514,18 +2514,39 @@ function heart(x, cx, cy, s, fill) {
 }
 function drawPersonSide(x, px, gy, pal, phase, face, sc) {
   sc = sc || 1;
-  x.save(); x.translate(px, gy); x.scale(face < 0 ? -sc : sc, sc);
-  const sw = Math.sin(phase) * .5;
-  x.strokeStyle = pal.pants; x.lineWidth = 5; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(0, -20); x.lineTo(Math.sin(sw) * 9, -2); x.moveTo(0, -20); x.lineTo(-Math.sin(sw) * 9, -2); x.stroke();
-  x.fillStyle = '#2b2b2b'; oval(x, Math.sin(sw) * 9 + 2, -1, 4, 2); x.fill(); oval(x, -Math.sin(sw) * 9 + 2, -1, 4, 2); x.fill();
-  x.fillStyle = pal.shirt; rrect(x, -7, -40, 14, 22, 5); x.fill();
-  x.strokeStyle = pal.shirt; x.lineWidth = 4;
-  x.beginPath(); x.moveTo(0, -36); x.lineTo(-Math.sin(sw) * 8 + 2, -22); x.stroke();
-  x.fillStyle = pal.skin || '#f0c9a0'; oval(x, 1, -47, 7, 7.5); x.fill();
-  x.fillStyle = '#222'; oval(x, 4, -48, 1, 1.2); x.fill();
-  if (pal.beard) { x.fillStyle = '#ddd'; oval(x, 3, -42, 5, 3); x.fill(); }
-  x.fillStyle = pal.hat; x.beginPath(); x.ellipse(1, -53, 9, 3, 0, 0, Math.PI * 2); x.fill(); rrect(x, -5, -60, 11, 7, 3); x.fill();
+  const OL = 'rgba(52,38,28,.45)', skin = pal.skin || '#e3b08a';
+  const ln = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round'; };
+  x.save(); x.translate(px, gy);
+  x.fillStyle = 'rgba(40,30,20,.16)'; oval(x, 0, 1, 11 * sc, 2.6 * sc); x.fill();
+  x.scale(face < 0 ? -sc : sc, sc);
+  const sw = Math.sin(phase) * .5, k = pal.kid ? .8 : 1;
+  x.scale(k, k);
+  const legs = () => { x.beginPath(); x.moveTo(-1, -20); x.lineTo(Math.sin(sw) * 9, -2); x.moveTo(1, -20); x.lineTo(-Math.sin(sw) * 9, -2); x.stroke(); };
+  ln(OL, 7); legs(); ln(pal.pants, 5); legs();
+  x.fillStyle = '#3a3330'; oval(x, Math.sin(sw) * 9 + 2, -1, 4.2, 2.2); x.fill(); oval(x, -Math.sin(sw) * 9 + 2, -1, 4.2, 2.2); x.fill();
+  x.fillStyle = pal.shirt; rrect(x, -7.5, -41, 15, 23, 6); x.fill(); ln(OL, 1); x.stroke();
+  if (pal.apron) { x.fillStyle = pal.apron; rrect(x, -4, -37, 11, 21, 3); x.fill(); x.fillRect(-1, -41, 2, 5); }
+  if (pal.vest) { x.fillStyle = pal.vest; rrect(x, -7.5, -40, 15, 15, 5); x.fill(); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(1, -35, 5, 4); }
+  x.fillStyle = 'rgba(255,255,255,.14)'; rrect(x, -6, -40, 5, 20, 3); x.fill();
+  const arm = () => { x.beginPath(); x.moveTo(0, -36); x.lineTo(-Math.sin(sw) * 8 + 2, -22); x.stroke(); };
+  ln(OL, 6); arm(); ln(pal.sleeve || pal.shirt, 4); arm();
+  x.fillStyle = pal.gloves || skin; oval(x, -Math.sin(sw) * 8 + 2, -21.5, 2.4, 2.4); x.fill();
+  if (pal.towel) { x.fillStyle = '#f3ead8'; rrect(x, -7, -43, 15, 5, 2.5); x.fill(); x.fillStyle = '#d06a5a'; x.fillRect(4, -42, 1.5, 3); }
+  x.fillStyle = skin; oval(x, 1, -48, 7, 7.5); x.fill(); ln(OL, 1); x.stroke();
+  x.fillStyle = 'rgba(210,110,90,.35)'; oval(x, 4.5, -45.5, 1.8, 1.2); x.fill();
+  x.fillStyle = '#2a2220'; oval(x, 4.2, -49, .9, 1.2); x.fill();
+  if (pal.beard) { x.fillStyle = '#ddd'; oval(x, 3, -43, 5, 3); x.fill(); }
+  if (pal.hair) {
+    x.fillStyle = pal.hair; x.beginPath(); x.ellipse(0, -51.5, 7.6, 5, 0, Math.PI, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(-4, -48, 3.5, 4.5, 0, 0, Math.PI * 2); x.fill();
+    if (pal.spiky) { x.beginPath(); x.moveTo(-7, -53); x.lineTo(-5, -57.5); x.lineTo(-2, -55.5); x.lineTo(1, -58); x.lineTo(3, -55.5); x.lineTo(6, -56.5); x.lineTo(6, -52); x.fill(); }
+    if (pal.curly) { [-7, -5, -2].forEach((cx, i) => { oval(x, cx, -44 + i, 3, 3.4); x.fill(); }); }
+    if (pal.tail) { x.beginPath(); x.ellipse(-8, -45, 2.5, 6, .3, 0, Math.PI * 2); x.fill(); }
+  }
+  if (pal.hat) {
+    x.fillStyle = pal.hat; x.beginPath(); x.ellipse(1, -54, pal.wide ? 12 : 9, 3, 0, 0, Math.PI * 2); x.fill(); rrect(x, -5, -61, 11, 7, 3); x.fill();
+    if (pal.band) { x.fillStyle = pal.band; x.fillRect(-5, -57, 11, 2); }
+  }
   x.restore();
 }
 function drawBoatSide(x, cx, wy, t, sc, lk) {
@@ -2670,16 +2691,19 @@ function drawPort(c, t) {
   drawBoatSide(x, 960, gY + 18, t, .9, look());
   x.fillStyle = '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 955, gY - 86);
   x.restore();
-  const npc = [{ id: 'captain', x: 280, pal: { shirt: '#2f4a63', pants: '#3b3b3b', hat: '#20303f', beard: true } }, { id: 'sailor', x: 365, pal: { shirt: '#c0392b', pants: '#2b4f73', hat: '#f2f2f2' } },
-    { id: 'monger', x: 470, pal: { shirt: '#3b8f5a', pants: '#2b2b2b', hat: '#3b8f5a' } }, { id: 'researcher', x: 690, pal: { shirt: '#eef2f4', pants: '#56606b', hat: '#2f6f9e' } }];
+  const npc = [{ id: 'captain', x: 280, pal: { shirt: '#5a6f8e', pants: '#434c5a', hair: '#d4d2cc', skin: '#c58c63', towel: true } },
+    { id: 'sailor', x: 365, pal: { shirt: '#f1ece2', sleeve: '#c88f66', pants: '#33507f', apron: '#33507f', hair: '#262321', spiky: true, skin: '#c88f66' } },
+    { id: 'kid', x: 418, pal: { kid: true, shirt: '#eef0ee', sleeve: '#4c76ad', pants: '#8a7a64', hair: '#262321', spiky: true, skin: '#e0a985' } },
+    { id: 'monger', x: 470, pal: { shirt: '#b95549', pants: '#33507f', apron: '#33507f', hair: '#2e2420', curly: true, gloves: '#f2c230', skin: '#e0a985' } },
+    { id: 'researcher', x: 690, pal: { shirt: '#4a6d99', vest: '#cdb88c', pants: '#5c5a50', hair: '#262321', tail: true, hat: '#e8d3a3', band: '#b95549', wide: true, skin: '#e7b894' } }];
   npc.forEach(n => {
     drawPersonSide(x, n.x, gY, n.pal, Math.sin(t * 1.5) * .3, n.x > S.px ? -1 : 1, 1.3);
     let top = gY - 96;
     if (G && G.aff[n.id] != null) { const f = Math.round(clamp(G.aff[n.id], 0, 100) / 20); for (let i = 0; i < 5; i++) heart(x, n.x - 22 + i * 11, top - Math.sin(t * 2) * .8, 4.6, i < f); top -= 18; }
-    const mk = G && G.qIdx != null ? questMark(n.id) : '';
+    const mk = n.id !== 'kid' && G && G.qIdx != null ? questMark(n.id) : '';
     if (mk) { const by = top - 6 + Math.sin(t * 3) * 2; x.fillStyle = mk === 'done' ? '#3f9d5a' : '#f0b429'; oval(x, n.x, by, 10, 10); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText(mk === 'done' ? '✔' : '！', n.x, by + 5); }
   });
-  drawPersonSide(x, S.px, gY, { shirt: WEARC[look().shirt][1], pants: '#334e68', hat: WEARC[look().hat][1] }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
+  drawPersonSide(x, S.px, gY, { shirt: WEARC[look().shirt][1], pants: '#334e68', hat: WEARC[look().hat][1], hair: '#262321' }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
   const sp = nearSpot();
   if (sp && sp.id !== 'captain' && sp.id !== 'sailor') { x.fillStyle = '#ffd36b'; const ay = gY - 150 + Math.sin(t * 4) * 4; x.beginPath(); x.moveTo(sp.x - 8, ay); x.lineTo(sp.x + 8, ay); x.lineTo(sp.x, ay + 10); x.fill(); }
   if (S.npcSay && sp && sp.id === S.npcSay.who) {
