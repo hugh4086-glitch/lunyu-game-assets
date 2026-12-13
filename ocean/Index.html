@@ -2074,11 +2074,11 @@ function bqStep(k, d) { S.bq[k] = clamp((S.bq[k] || 1) + d, 1, 99); stay(() => o
 function sellN(id, n) {
   const ms = [];
   for (let k = 0; k < n; k++) { const list = sellOrder(id); if (!list.length) break; ms.push(sellOne(list[0])); }
-  S.mq[id] = 1; saveNow(); openMarket(ms.map(esc).join('<br>'));
+  S.mq[id] = 1; saveNow(); mktStay(ms);
 }
 function buyN(k, n) {
   const c = ITEMS[k].price * n;
-  if (G.money < c) return openMarket('錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : ''));
+  if (G.money < c) return mktStay(['錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : '')]);
   G.money -= c; G.inv[k] += n; S.bq[k] = 1; saveNow(); toast('買了 ' + n + ' 份' + ITEMS[k].n); stay(() => openMarket());
 }
 const REPAIR = 20;
@@ -2102,11 +2102,13 @@ function sellOne(i) {
   return s.name + '賣得 ' + money(v) + '。';
 }
 async function mktStory() { const k = S.mktEv; S.mktEv = ''; if (!k || !storyOn()) return; const rows = evOnce(k); if (!rows.length) return; await storySeq('魚市場', rows); const q = (stories().quiz || []).find(x => x.when === k && ST().q[x.id] !== 'ok' && readable(x)); if (q) await askQuiz(q); saveNow(); }
-async function sellFish(i) { const m = sellOne(i); saveNow(); await mktStory(); openMarket(esc(m)); }
-async function sellAll() { const ms = []; while (G.hold.length) ms.push(sellOne(0)); saveNow(); await mktStory(); openMarket(ms.map(esc).join('<br>')); }
+function mktStay(ms) { const y = window.scrollY; openMarket(); window.scrollTo(0, y); mtoast(ms.filter(Boolean).join('\n')); }
+function mtoast(t) { if (!t) return; const x = $('toast'); x.textContent = t; x.style.whiteSpace = 'pre-line'; x.style.display = 'block'; clearTimeout(S.tt); S.tt = setTimeout(() => { x.style.display = 'none'; x.style.whiteSpace = ''; }, 2600 + Math.min(6000, t.length * 70)); }
+async function sellFish(i) { const y = window.scrollY; const m = sellOne(i); saveNow(); await mktStory(); openMarket(); window.scrollTo(0, y); mtoast(m); }
+async function sellAll() { const y = window.scrollY; const ms = []; while (G.hold.length) ms.push(sellOne(0)); saveNow(); await mktStory(); openMarket(); window.scrollTo(0, y); mtoast(ms.join('\n')); }
 function buyItem(k) {
-  if (G.money < ITEMS[k].price) return openMarket('錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : ''));
-  G.money -= ITEMS[k].price; G.inv[k]++; saveNow(); openMarket('買了一份' + ITEMS[k].n + '。');
+  if (G.money < ITEMS[k].price) return mktStay(['錢不夠。' + (G.money < 0 ? '你還欠著罰款。' : '')]);
+  G.money -= ITEMS[k].price; G.inv[k]++; saveNow(); mktStay(['買了一份' + ITEMS[k].n + '。']);
 }
 function repairBoat() {
   const c = (100 - Math.round(G.boat)) * REPAIR;
