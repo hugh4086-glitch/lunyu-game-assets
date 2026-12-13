@@ -346,7 +346,26 @@ function loadContent(c) {
   if (SP['09'] && /待查證/.test(SP['09'].seasonNote)) { SP['09'].seasonNote = '全年都有。春天 3～6 月會從外海游到近岸的礁岩區繁殖，這時最容易遇到。'; SP['09'].seasonArr = [1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1]; }
   if (SP['11'] && /待查證/.test(SP['11'].seasonNote)) SP['11'].seasonNote = '全年都在臺灣周邊海域覓食，風平浪靜時較容易看見。每年 5～10 月是產卵季（7、8 月最多），主要在澎湖望安、蘭嶼、小琉球等離島沙灘上岸產卵。';
   if (!SP['13']) { const w = Object.assign({}, LARVA_SP); C.species.push(w); w.seasonArr = w.season.split(',').map(Number); w.methodW = {}; w.wxW = {}; SP['13'] = w; }
+  NIGHT_SP.forEach(o => { if (SP[o.id]) return; const w = Object.assign({}, o); C.species.push(w); w.seasonArr = w.season.split(',').map(Number); w.methodW = parseKV(w.methods); w.wxW = parseKV(w.weather); SP[w.id] = w; });
 }
+const NIGHT_SP = [
+  {
+    id: '14', name: '白帶魚', sci: 'Trichiurus spp.', type: 'fish', wiki: 'Largehead_hairtail', photo: '', photoCredit: '',
+    litSrc: '討海人的夜', lit: '抓白帶魚的漁船，常常傍晚才出港，清晨才回來。白天牠們待在六十到一百公尺深的海裡，入夜才浮到海面附近找小魚和蝦子吃。船上的燈一亮，水面下銀光一閃一閃的，就是牠們。', quote: '',
+    fact: '白帶魚的身體又長又扁，像一條銀色的帶子，沒有尾鰭，牙齒很銳利，常成群捕食小魚和甲殼類。白天在 60～100 公尺深的海裡，晚上浮到表層覓食，所以多在夜裡捕撈。用一支釣抓的白帶魚魚身完整，價格往往是拖網的兩倍。2025 年秋天，台東新港區漁會的白帶魚漁獲比前一年多了三成以上。',
+    iucn: '—', guide: '綠燈 建議食用', law: '中央研究院《台灣海鮮選擇指南》把白帶魚列為建議食用的綠燈。牠大約 1～2 年就能成熟，資源恢復比較快，但仍要持續關注資源量。',
+    seasonNote: '全年都可能遇到，但只在夜裡浮上來。需要集魚燈才能夜釣。', season: '1,1,1,1,1,1,1,1,1,1,1,1',
+    lenMin: 60, lenMax: 120, wtMin: 0.3, wtMax: 2.5, price: 160, power: 3, stamina: 3, minLen: 0, color: '#cfd8e3', methods: 'hand:1,long:0.6,troll:0.2,harpoon:0', weather: 'calm:1.2,cloudy:1,rain:0.9,monsoon:0.7,coldfront:0.6'
+  },
+  {
+    id: '15', name: '鰻苗（鰻線）', sci: 'Anguilla spp. 的玻璃鰻', type: 'observe', wiki: 'Glass_eel', photo: '', photoCredit: '',
+    litSrc: '河口的漁火（改寫自林浮〈捕鰻人的跨年聚會〉）', lit: '冬天的夜裡，東海岸的河口會亮起一排排燈火。那是捕鰻苗的人，戴著頭燈照向水面，用三角網撈起透明的鰻苗。花蓮溪出海口的沙丘上，他們搭起簡陋的「鰻寮」，一住就是好幾個月。跨年的煙火在遠處升空，他們抬頭看一眼，又低頭回到浪花裡。', quote: '',
+    fact: '鰻苗白天躲在沙裡，夜裡才游出來覓食，而且會被光吸引，所以捕鰻苗的人都在晚上用燈照水面。以日本鰻為例，成鰻會游到三千多公里外、馬里亞納群島附近的海域產卵，孵出的幼體隨著北赤道洋流和黑潮漂到臺灣沿岸，再游進河川長大。鰻苗目前還不能大量人工繁殖，養鰻業仍然要靠野外捕撈。',
+    iucn: '日本鰻：瀕危（EN，2014 年列入）', guide: '', law: '農業部規定，每年 3 月 1 日到 10 月 31 日，禁止在距岸 3 浬內的海域、潮間帶和河口捕撈鰻苗，違者處 3 萬到 15 萬元罰鍰。花蓮縣和臺東縣不在這個規定內，因為這裡捕的主要是鱸鰻苗，不是日本鰻苗，而鱸鰻苗的資源仍然豐沛。',
+    seasonNote: '冬天限定（11 月到隔年 2 月），夜裡在河口出現。', season: '2,2,0,0,0,0,0,0,0,0,1,2',
+    lenMin: 5, lenMax: 6, wtMin: 0, wtMax: 0, price: 0, power: 0, stamina: 0, minLen: 0, color: '#e8f1f6', methods: '', weather: ''
+  }
+];
 const LARVA_SP = {
   id: '13', name: '吻仔魚（魩仔魚）', sci: 'Encrasicholina spp.、Engraulis japonicus 等鯷科仔稚魚', type: 'larva', wiki: 'Whitebait', photo: '', photoCredit: '',
   litSrc: '廖鴻基談吻仔魚的文章', lit: '廖鴻基寫過一位在海上討生活四、五十年的老船長。談到沿海漁獲越來越少，老船長嘆氣說，現在的魚連長大的機會都沒有。廖鴻基認為，撈了太多吻仔魚，是沿海魚源枯竭的原因之一。', quote: '現在的魚仔，連談戀愛的機會都沒有！',
@@ -480,7 +499,7 @@ function endDay() {
     G.hist.push(Math.round(G.health));
     if (!G.journal) G.month = G.month % 12 + 1;
     G.sold = {};
-    G.health = clamp(G.health + (shortMode() ? 1 : 2), 0, 100);
+    G.health = clamp(G.health + (shortMode() ? 1 : 2) + (G.up && G.up.clean ? 1 : 0), 0, 100);
     if (G.up && G.up.school) G.xpK += shortMode() ? 3 : 5;
   }
   questExpire();
@@ -548,7 +567,7 @@ function updatePort(dt) {
   if (S.lastSpot !== id) {
     S.lastSpot = id;
     const b = $('bAct');
-    b.textContent = sp ? (sp.id === 'home' && G && G.eve ? '回家休息（進入明天）' : (sp.id === 'boat' && G && G.eve ? '天黑了，先回家休息' : sp.label)) : (document.body.classList.contains('onehand') ? '點畫面走過去' : '走近建築物或人');
+    b.textContent = sp ? (sp.id === 'home' && G && G.eve ? '回家休息（進入明天）' : (sp.id === 'boat' && G && G.eve ? (G.up && G.up.lamp && G.nightDone !== G.days ? '上船夜釣' : '天黑了，先回家休息') : sp.label)) : (document.body.classList.contains('onehand') ? '點畫面走過去' : '走近建築物或人');
     b.className = 'btn act' + (sp ? ' green' : ' grey');
     if (sp && (sp.id === 'captain' || sp.id === 'sailor' || sp.id === 'monger' || sp.id === 'researcher')) S.npcSay = { who: sp.id, text: npcLine(sp.id) };
     else if (!sp) S.npcSay = null;
@@ -689,7 +708,17 @@ async function chatNPC(who) {
   renderPort();
 }
 function openSail() {
-  if (G.eve) { modal('<h3>天黑了</h3><p>今天已經出過海了。回到左邊的家休息，明天再出海。</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
+  if (G.eve) {
+    if (!(G.up && G.up.lamp)) { modal('<h3>天黑了</h3><p>今天已經出過海了。回到左邊的家休息，明天再出海。</p><p class="small muted">想夜釣？到造船廠裝「集魚燈」。</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
+    if (G.nightDone === G.days) { modal('<h3>夜深了</h3><p>今晚已經夜釣過了。回家休息吧。</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
+    const why0 = G.fc === 'typhoon' ? '颱風警報，漁港封港了。' : (G.boat < 25 ? '船況太差，先到造船廠修船吧。' : '');
+    if (why0) { modal('<h3>今晚不能出海</h3><p>' + why0 + '</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
+    let hn = '<h3>夜釣</h3><p>打開集魚燈，燈光會把趨光的魚引到船邊。夜裡看不遠，也比較容易擦撞，要開慢一點。</p><p class="small">假餌 ' + G.inv.lure + '・活餌 ' + G.inv.live + '・延繩餌 ' + G.inv.longb + '</p>';
+    if (G.inv.live < 1) hn += '<p class="bad">夜釣多半用手釣，你沒有活餌了！先去魚市場買。</p>';
+    hn += crewBox('captain', 'wC') + crewBox('sailor', 'wS');
+    hn += '<button class="btn blue" onclick="startSea({ night: true })">出海夜釣</button><button class="btn grey" onclick="closeModal()">不了，回家休息</button>';
+    modal(hn); return;
+  }
   const why = cantSail();
   if (why) { modal('<h3>今天不能出海</h3><p>' + why + '</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
   let h = '<h3>上船出海</h3><p>今日預報：' + esc(WX[G.fc].n) + '・' + esc(WX[G.fc].wave) + '</p>';
@@ -770,7 +799,12 @@ const UPG = {
   hull: { n: '強化船殼', cost: 2500, d: '大浪、魚撞船、摸黑回港造成的損傷減半。', k: 'boat' },
   sonar: { n: '魚探', cost: 6000, d: '看得見更深、更淡的魚影，小地圖上也會顯示附近的魚。', k: 'boat' },
   ice: { n: '冰庫', cost: 3500, d: '漁獲變不新鮮的速度減半。', k: 'port' },
-  school: { n: '海洋教室', cost: 5000, d: '港口多一間教室，可以重讀圖鑑裡的文學段落；每個月海識 +5。', k: 'port' }
+  school: { n: '海洋教室', cost: 5000, d: '港口多一間教室，可以重讀圖鑑裡的文學段落；每個月海識 +5。', k: 'port' },
+  lamp: { n: '集魚燈', cost: 4000, d: '晚上可以出海夜釣。燈光會把趨光的魚引到船邊，也能遇到只在夜裡出現的生物。', k: 'boat' },
+  lighthouse: { n: '燈塔', cost: 6000, d: '港口外多一座燈塔。晚上照出回家的路，摸黑回港不會再擦撞消波塊。', k: 'port' },
+  market2: { n: '翻新魚市場', cost: 5000, d: '魚市場換上新的遮雨棚和燈，買家變多，賣魚的價格多一成。', k: 'port' },
+  circle: { n: '圓形鉤', cost: 2500, d: '延繩改用圓形鉤。圓形鉤比較不容易被海龜吞進喉嚨，誤捕海龜大大減少。', k: 'eco' },
+  clean: { n: '認養海岸', cost: 4000, d: '出錢請人定期淨灘、清海廢。每個月海洋健康 +1。', k: 'eco' }
 };
 function openYard(msg) {
   G.up = G.up || {};
@@ -779,14 +813,45 @@ function openYard(msg) {
   let h = walletBar() + (msg ? '<div class="panel"><p style="color:#2e7d4a"><b>' + msg + '</b></p></div>' : '');
   h += '<div class="panel"><h3>修船</h3>' + (need > 0 ? '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>船況 ' + Math.round(G.boat) + '</b><div class="small muted">修到 100，每 1 點 ' + money(REPAIR) + '。船況低於 25 就出不了海。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>' : '<p class="small">船況 100，不用修。</p>') + '</div>';
   h += '<div class="panel"><h3>造船廠</h3><p class="small">升級和建設都是永久的。</p>';
-  [['boat', '船隻升級'], ['port', '港口建設']].forEach(g => {
+  [['boat', '船隻升級'], ['port', '港口建設'], ['eco', '友善海洋']].forEach(g => {
     h += '<h3 style="margin-top:10px">' + g[1] + '</h3>';
     Object.keys(UPG).filter(k => UPG[k].k === g[0]).forEach(k => {
       const u = UPG[k], has = upDone(k);
-      h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>' + u.n + (k === 'hold' ? '（目前 ' + holdCap() + ' 尾' + (has ? '' : '，升級後 ' + (holdCap() + 1) + ' 尾') + '）' : '') + '</b> ' + (has ? '<span style="color:#2e7d4a">✔ 已完成</span>' : money(upCost(k))) + '<div class="small muted">' + u.d + '</div></div>' + (has ? '' : '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyUp(\'' + k + '\')">' + (g[0] === 'boat' ? '升級' : '建造') + '</button>') + '</div>';
+      h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>' + u.n + (k === 'hold' ? '（目前 ' + holdCap() + ' 尾' + (has ? '' : '，升級後 ' + (holdCap() + 1) + ' 尾') + '）' : '') + '</b> ' + (has ? '<span style="color:#2e7d4a">✔ 已完成</span>' : money(upCost(k))) + '<div class="small muted">' + u.d + '</div></div>' + (has ? '' : '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyUp(\'' + k + '\')">' + (g[0] === 'boat' ? '升級' : (g[0] === 'eco' ? '投資' : '建造')) + '</button>') + '</div>';
     });
   });
-  $('shoreBody').innerHTML = h + '</div>';
+  $('shoreBody').innerHTML = h + '</div>' + lookShop();
+}
+const BOATC = { red: ['紅', '#c4443a', '#8e2e27'], blue: ['藍', '#2f6fae', '#1d4a78'], green: ['綠', '#2e8b57', '#1d5c3a'], black: ['黑', '#3a3f45', '#1e2226'], gold: ['金', '#d9a22e', '#9a6f17'] };
+const WEARC = { yellow: ['黃', '#f0b429'], red: ['紅', '#d9534f'], blue: ['藍', '#3f7fc0'], green: ['綠', '#3f9d5a'], white: ['白', '#eef2f4'] };
+function look() { G.look = G.look || { house: 0, boat: 'red', flag: false, name: '', shirt: 'yellow', hat: 'yellow' }; return G.look; }
+function lookCost(c) { return shortMode() ? Math.round(c * .6 / 100) * 100 : c; }
+function lookShop() {
+  const L = look();
+  let h = '<div class="panel"><h3>外觀</h3><p class="small muted">只改變樣子，不影響釣魚。</p>';
+  const nextH = [['雙層樓', 5000], ['海景屋', 8000]][L.house];
+  h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>家</b>（目前：' + ['平房', '雙層樓', '海景屋'][L.house] + '）' + (nextH ? '<div class="small muted">改建成' + nextH[0] + '，港口和晚上回家時看得到。</div>' : '<div class="small" style="color:#2e7d4a">✔ 已經是海景屋了</div>') + '</div>' + (nextH ? '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyLook(\'house\')">' + money(lookCost(nextH[1])) + '</button>' : '') + '</div>';
+  h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b>漁船顏色</b>（每次 ' + money(lookCost(800)) + '）<div class="small muted">船身下半部的顏色。</div></div><div>' + Object.keys(BOATC).map(c => '<button class="btn" style="width:auto;display:inline-block;margin:2px;padding:6px 10px;background:' + BOATC[c][1] + ';color:#fff' + (L.boat === c ? ';outline:3px solid #14202e' : '') + '" onclick="buyLook(\'boat\',\'' + c + '\')">' + BOATC[c][0] + '</button>').join('') + '</div></div>';
+  h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>大漁旗</b><div class="small muted">漁船滿載回港時掛的彩色旗子，港口和海上都看得到。</div></div>' + (L.flag ? '<span style="color:#2e7d4a">✔ 已掛上</span>' : '<button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="buyLook(\'flag\')">' + money(lookCost(1500)) + '</button>') + '</div>';
+  h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b>船名</b>' + (L.name ? '（' + esc(L.name) + '號）' : '') + '<div class="small muted">漆在船身上，最多 6 個字。每次 ' + money(lookCost(600)) + '。</div></div><div style="display:flex;gap:4px;align-items:center"><input id="bName" maxlength="6" placeholder="例如：海燕" style="width:110px;margin:0"><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="buyLook(\'name\')">漆上</button></div></div>';
+  ['shirt', 'hat'].forEach(k => {
+    h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><div style="flex:1;min-width:140px"><b>' + (k === 'shirt' ? '衣服' : '帽子') + '顏色</b>（每次 ' + money(lookCost(300)) + '）</div><div>' + Object.keys(WEARC).map(c => '<button class="btn" style="width:auto;display:inline-block;margin:2px;padding:6px 10px;background:' + WEARC[c][1] + ';color:' + (c === 'white' || c === 'yellow' ? '#14202e' : '#fff') + (L[k] === c ? ';outline:3px solid #14202e' : '') + '" onclick="buyLook(\'' + k + '\',\'' + c + '\')">' + WEARC[c][0] + '</button>').join('') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function buyLook(k, v) {
+  const L = look();
+  let c = 0, msg = '';
+  if (k === 'house') { const n = [['雙層樓', 5000], ['海景屋', 8000]][L.house]; if (!n) return; c = n[1]; msg = '家改建成' + n[0] + '了！'; }
+  if (k === 'boat') { if (L.boat === v) return; c = 800; msg = '漁船換成' + BOATC[v][0] + '色了！'; }
+  if (k === 'flag') { if (L.flag) return; c = 1500; msg = '大漁旗掛上去了！'; }
+  if (k === 'name') { v = ($('bName').value || '').trim().slice(0, 6); if (!v) return toast('先輸入船名'); c = 600; msg = '船身漆上「' + v + '號」了！'; }
+  if (k === 'shirt' || k === 'hat') { if (L[k] === v) return; c = 300; msg = '換好了！'; }
+  c = lookCost(c);
+  if (G.money < c) return stay(() => openYard('錢不夠，還差 ' + money(c - G.money) + '。'));
+  G.money -= c;
+  if (k === 'house') L.house++; else if (k === 'flag') L.flag = true; else L[k] = v;
+  addLog('外觀：' + msg); saveNow(); toast(msg); stay(() => openYard());
 }
 function upCost(k) { const c = k === 'hold' ? HOLDC[Math.min(2, holdLv())] : UPG[k].cost; return shortMode() ? Math.round(c * .6 / 100) * 100 : c; }
 function buyUp(k) {
@@ -797,6 +862,7 @@ function buyUp(k) {
   G.money -= cst;
   if (k === 'hold') G.up.hold = holdLv() + 1; else G.up[k] = true;
   addLog((u.k === 'boat' ? '升級' : '建造') + u.n); saveNow();
+  if (k === 'lamp') toast('出海回來的晚上，到船邊就能夜釣');
   openYard(k === 'hold' ? '冰艙加大了！現在一趟能裝 ' + holdCap() + ' 尾。' : u.n + (u.k === 'boat' ? '升級完成！' : '蓋好了！'));
 }
 function readShelf(id) {
@@ -822,13 +888,13 @@ function bwPts() {
 }
 function bump(b, what) {
   const sp = Math.hypot(b.vx, b.vy);
-  if (T.tut || sp < 85 || (T.bumpCd || 0) > 0) return;
+  if (T.tut || sp < (T.nf ? 65 : 85) || (T.bumpCd || 0) > 0) return;
   T.bumpCd = 4;
-  const d = crewDmg(2); G.boat = clamp(G.boat - d, 0, 100);
+  const d = crewDmg(T.nf ? 3 : 2); G.boat = clamp(G.boat - d, 0, 100);
   T.floats.push({ t: '-' + d + ' 船況', c: '#ff8a7a', x: b.x, y: b.y - 30, life: 2 });
   seaLog('船身擦到' + what + '，刮掉一塊漆。慢一點開！', 'bad');
 }
-const KIND = { '13': 'larvae', '01': 'billfish', '02': 'billfish', '03': 'shadow', '04': 'flyers', '05': 'school', '06': 'shadow', '07': 'shark', '08': 'shark', '09': 'shadow', '10': 'jelly', '11': 'turtle', '12': 'dolphins' };
+const KIND = { '14': 'shadow', '15': 'eel', '13': 'larvae', '01': 'billfish', '02': 'billfish', '03': 'shadow', '04': 'flyers', '05': 'school', '06': 'shadow', '07': 'shark', '08': 'shark', '09': 'shadow', '10': 'jelly', '11': 'turtle', '12': 'dolphins' };
 function zoneW(id, x) {
   const u = clamp((x - 400) / 1200, 0, 1);
   if (['01', '02', '05', '07', '08'].includes(id)) return .15 + .85 * u;
@@ -836,10 +902,32 @@ function zoneW(id, x) {
   if (['04', '09', '10', '11'].includes(id)) return 1 - .6 * u;
   return 1;
 }
+function nightPick() {
+  const w = { '14': 4, '09': 1.5, '07': .6, '08': .4 };
+  if (seasonOk('04')) w['04'] = 2;
+  if (seasonOk('03')) w['03'] = .5;
+  return wpick(w);
+}
+const RMOUTH = { y: 1500 };
+function eelSpawn() {
+  if (!seasonOk('15') || T.ents.some(e => e.kind === 'eel')) return;
+  const e = newEnt('15', coastX(RMOUTH.y) + 70, RMOUTH.y); e.spd = 0; e.vx = e.vy = 0; e.r = 46; e.qf = true; T.ents.push(e);
+}
+async function eelMeet(e) {
+  e.done = true;
+  seaLog('河口的岸邊亮著一排小小的燈，有人站在浪裡，戴著頭燈照著水面。', 'hl');
+  const c = await choose([{ t: '把船停遠一點，靜靜看', c: 'white' }, { t: '離開', c: 'grey' }], '<p>他們在撈鰻苗。透明的小鰻苗會被燈光吸引，游到水面。</p>');
+  if (c === 0) {
+    if (T.crew.captain) say('老船長', '捕鰻苗的人一整個冬天都住在河口的鰻寮。那些小東西，是從三千多公里外的大海漂回來的。');
+    unlock('15', { count: 1, note: '你曾在 ' + dayLabel() + ' 的夜裡，看見河口捕鰻苗的燈火。' });
+    G.xpK += 4; seaLog('你遠遠看著那排燈火，在浪裡一閃一閃。', 'good');
+  }
+}
 function spawnPick(x) {
+  if (T && T.nf) return nightPick();
   const w = {};
   C.species.forEach(s => {
-    if (s.type === 'prologue' || s.type === 'larva') return;
+    if (s.type === 'prologue' || s.type === 'larva' || s.id === '14' || s.id === '15') return;
     const sw = [0.06, 1, 3][s.seasonArr[G.month - 1]] || 0;
     const ww = s.wxW[T.wx] != null ? s.wxW[T.wx] : 1;
     const v = sw * ww * zoneW(s.id, x) * (questSp(s.id) ? 1.5 : 1);
@@ -865,7 +953,7 @@ function questFishSpawn() {
   (G.quests || []).forEach(q => {
     if (qDone(q) || !(q.type === 'land' || q.type === 'deliver' || q.type === 'observe')) return;
     let id = q.sp; if (q.sp2 && !seasonOk(q.sp) && seasonOk(q.sp2)) id = q.sp2;
-    if (!id || done[id] || !SP[id] || !seasonOk(id) || id === '12') return;
+    if (!id || done[id] || !SP[id] || !seasonOk(id) || id === '12' || id === '14' || id === '15') return;
     done[id] = 1;
     for (let k = 0; k < 20; k++) {
       const y = T.boat.y - rnd(450, 900);
@@ -886,21 +974,24 @@ async function startSea(o) {
   const cr = { captain: !!o.tut || !!($('wC') && $('wC').checked), sailor: !!($('wS') && $('wS').checked) };
   closeModal();
   if (o.tut && (G.fc === 'typhoon' || WX[G.fc].lv >= 3)) G.fc = 'cloudy';
-  const wx = o.tut ? G.fc : actualWeather();
+  const wx = o.tut ? G.fc : (o.night && G.nightWx ? G.nightWx : actualWeather());
+  if (!o.tut && !o.night) G.nightWx = wx;
   T = {
     wx: wx, crew: cr, time: 0, limit: 150, pause: false, ended: false,
     boat: { x: SEA.port.x + 165, y: SEA.port.y - 30, vx: 0, vy: -20, a: -Math.PI / 2 },
-    ents: [], wake: [], logs: [], newCards: [], floats: [], tutGot: 0, tips: {}, tip: '', tut: o.tut ? 1 : 0, line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
+    nf: !!o.night, ents: [], wake: [], logs: [], newCards: [], floats: [], tutGot: 0, tips: {}, tip: '', tut: o.tut ? 1 : 0, line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
   };
   S.lastH = G.health; $('seaHealth').style.width = clamp(G.health, 0, 100) + '%';
   S.talkQ = []; S.talkOn = false; clearTimeout(S.talkT); $('seaTalk').classList.remove('on'); $('seaStage').classList.remove('talking');
-  if (T.tut) tutSpawn(); else { for (let i = 0; i < 10; i++) maintainSpawn(true); larvaSpawn(); questFishSpawn(); }
+  if (T.nf) { T.limit = 85; G.nightDone = G.days; G.health = clamp(G.health - 1, 0, 100); G.ach = G.ach || {}; G.ach.night = (G.ach.night || 0) + 1; S.lastH = G.health; }
+  if (T.tut) tutSpawn(); else if (T.nf) { for (let i = 0; i < 10; i++) maintainSpawn(true); eelSpawn(); } else { for (let i = 0; i < 10; i++) maintainSpawn(true); larvaSpawn(); questFishSpawn(); }
   $('seaMsgs').innerHTML = '';
   coach(T.tut ? TUTC[1] : '');
   hideOv();
   $('seaInfo').textContent = dayLabel() + '・' + WX[wx].n + (cr.captain ? '・老船長' : '') + (cr.sailor ? '・水手' : '');
   show('s-sea');
-  seaLog('漁船的引擎聲響徹港灣，你出海了。');
+  seaLog(T.nf ? '天黑了，你打開集魚燈，慢慢開出港。' : '漁船的引擎聲響徹港灣，你出海了。');
+  if (T.nf) { seaLog('燈光把小魚、幼魚也一起引了過來。夜釣一次，海洋健康 -1。', 'hl'); if (cr.captain) say('老船長', '燈一亮，魚就會自己靠過來，停下來慢慢等。蘭嶼的達悟族人，月亮落下以後點燃蘆葦，也是用火光引飛魚。'); }
   if (wx !== G.fc) seaLog('海上的天氣和預報不一樣：' + WX[wx].n + '，' + WX[wx].wave + '。', 'hl');
   else seaLog('海上天氣：' + WX[wx].n + '，' + WX[wx].wave + '。');
   if (!T.tut && wx === 'coldfront' && Math.random() < .25 || wx === 'monsoon' && Math.random() < .1) {
@@ -923,7 +1014,7 @@ function hudHold() {
 }
 function maintainSpawn(init) {
   const target = 4 + Math.round(G.health / 30);
-  const real = T.ents.filter(e => !e.chaser && e.kind !== 'buoy' && e.kind !== 'larvae').length;
+  const real = T.ents.filter(e => !e.chaser && e.kind !== 'buoy' && e.kind !== 'larvae' && e.kind !== 'eel').length;
   if (real >= target) return;
   for (let k = 0; k < 12; k++) {
     const a = Math.random() * Math.PI * 2, d = init ? rnd(250, 900) : rnd(430, 780);
@@ -1028,6 +1119,7 @@ function updateSea(dt) {
         if (f.done || T.ents.indexOf(f) < 0) e.follow = null;
         else { const fa = Math.atan2(f.vy, f.vx), tx = f.x - Math.cos(fa) * 55, ty = f.y - Math.sin(fa) * 55, a = Math.atan2(ty - e.y, tx - e.x), sp = Math.hypot(tx - e.x, ty - e.y) > 20 ? f.spd * 1.15 : f.spd; e.vx = Math.cos(a) * sp; e.vy = Math.sin(a) * sp; }
       }
+      if (T.nf && !e.flee && e.kind !== 'eel' && e.kind !== 'jelly' && e.spd > 0) { const d0 = dist(b, e); if (d0 < 650 && d0 > 70 && Math.hypot(b.vx, b.vy) < 45) { const a = Math.atan2(b.y - e.y, b.x - e.x); e.vx = Math.cos(a) * e.spd * .7; e.vy = Math.sin(a) * e.spd * .7; } }
       if (e.hunt && !T.huntTold && dist(b, e) < 380) { T.huntTold = true; if (T.crew.captain) say('老船長', '看！飛魚在逃命，後面一定跟著鬼頭刀。'); else seaLog('飛魚一群群躍出水面，像在逃命……後面好像有大魚在追。', 'hl'); }
       if (e.kind === 'billfish' && e.surf && !T.surfTold && dist(b, e) < 650) { T.surfTold = true; seaLog('旗魚浮上來了！看到尾鰭露出海面，趕快靠過去出鏢。', 'hl'); }
       if (e.kind === 'billfish') { e.surfT -= dt; if (e.surfT <= 0) { e.surf = !e.surf && Math.random() < [0, .2, .28, .5, .6, .6][lvw]; e.surfT = e.surf ? rnd(4, 7) : rnd(3, 7); e.surfMax = e.surfT; } }
@@ -1038,7 +1130,7 @@ function updateSea(dt) {
   T.ents = T.ents.filter(e => {
     if (e.done) return false;
     if (e.chaser && (e.life <= 0 || dist(b, SEA.port) < 220)) { seaLog('鯊魚的背鰭消失在浪裡。'); return false; }
-    if (!e.chaser && !e.qf && e.kind !== 'buoy' && e.kind !== 'larvae' && dist(b, e) > 1300) return false;
+    if (!e.chaser && !e.qf && e.kind !== 'buoy' && e.kind !== 'larvae' && dist(b, e) > (T.nf ? 900 : 1300)) return false;
     return true;
   });
   T.spawnT -= dt;
@@ -1099,7 +1191,7 @@ function choose(opts, html) {
     const box = $('seaOverlay');
     box.innerHTML = (html || '') + opts.map((o, i) => '<button class="btn ' + (o.c || 'blue') + '" data-i="' + i + '" ' + (o.dis ? 'disabled' : '') + '>' + o.t + (o.s ? '<span class="sub">' + o.s + '</span>' : '') + '</button>').join('');
     box.classList.add('on');
-    const wait = performance.now() - (S.fightEndT || 0) < 1500 ? 1000 : 350;
+    const wait = window.__fast ? 0 : (performance.now() - (S.fightEndT || 0) < 1500 ? 1000 : 350);
     box.querySelectorAll('button[data-i]').forEach(b => { if (!b.disabled) { b.disabled = true; b.style.opacity = '.45'; setTimeout(() => { b.disabled = false; b.style.opacity = ''; }, wait); } });
     box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { box.classList.remove('on'); box.innerHTML = ''; ok(Number(b.dataset.i)); });
   });
@@ -1118,6 +1210,7 @@ async function encounterEnt(e) {
     if (e.kind === 'buoy') await collectLine(e);
     else if (e.chaser) await sharkTheft(e);
     else if (e.kind === 'larvae') await larvaMeet(e);
+    else if (e.kind === 'eel') await eelMeet(e);
     else if (e.kind === 'jelly') await jellyfish(s, e);
     else if (e.kind === 'turtle' || e.kind === 'dolphins') await protectedMeet(s, e);
     else if (e.kind === 'flyers') await flyingFish(s, e);
@@ -1554,7 +1647,7 @@ async function collectLine(e) {
   const n = ri(2, 3);
   for (let i = 0; i < n && T && !T.ended; i++) {
     const w = {};
-    C.species.forEach(s => { if (s.type === 'prologue' || s.type === 'larva' || s.id === '10' || s.id === '12') return; const v = ([0.06, 1, 3][s.seasonArr[G.month - 1]] || 0) * (s.methodW.long || 0) * (s.wxW[T.wx] != null ? s.wxW[T.wx] : 1); if (v > 0) w[s.id] = v; });
+    C.species.forEach(s => { if (s.type === 'prologue' || s.type === 'larva' || s.id === '10' || s.id === '12') return; const v = ([0.06, 1, 3][s.seasonArr[G.month - 1]] || 0) * (s.methodW.long || 0) * (s.wxW[T.wx] != null ? s.wxW[T.wx] : 1) * (s.id === '11' && G.up && G.up.circle ? .2 : 1) * (s.id === '14' && !T.nf ? 0 : 1); if (v > 0) w[s.id] = v; });
     const id = Object.keys(w).length ? wpick(w) : null;
     if (!id || Math.random() < .25) { seaLog('一個空鉤，餌被吃掉了。'); continue; }
     const s = SP[id];
@@ -1572,7 +1665,7 @@ async function collectLine(e) {
   updateLineBtn();
 }
 function nightfall() {
-  choose([{ t: '摸黑回港', c: 'blue' }], '<p>天色暗了下來。夜裡的海看不清方向，該回港了。</p>').then(() => endTrip('night'));
+  choose([{ t: T.nf ? '回港' : '摸黑回港', c: 'blue' }], T.nf ? '<p>夜深了，霧氣慢慢升起，該回港休息了。</p>' : '<p>天色暗了下來。夜裡的海看不清方向，該回港了。</p>').then(() => endTrip(T.nf ? 'back' : 'night'));
 }
 function askReturn() {
   if (!T || T.ended || T.fight || T.aim) return;
@@ -1589,7 +1682,7 @@ async function endTrip(reason) {
   const notes = [];
   if (T.line) { G.ach = G.ach || {}; G.ach.ghost = (G.ach.ghost || 0) + 1; G.health = clamp(G.health - 3, 0, 100); notes.push('你沒有收回延繩。它留在海裡，成了會一直纏住生物的幽靈漁具。'); addLog('延繩留在海裡'); }
   const far = dist(T.boat, SEA.port) > 500;
-  if (reason === 'night' && far) { G.boat = clamp(G.boat - dmg(5), 0, 100); notes.push('你摸黑回港，船身擦撞到消波塊。'); }
+  if (reason === 'night' && far && !(G.up && G.up.lighthouse)) { G.boat = clamp(G.boat - dmg(5), 0, 100); notes.push('你摸黑回港，船身擦撞到消波塊。'); }
   if (reason === 'harm') {
     G.eve = false;
     G.month = G.journal ? G.month : (G.month % 12 + 1); G.days += S.days; G.day = 1; G.fc = null;
@@ -1603,8 +1696,9 @@ async function endTrip(reason) {
   S.mood = 'reflect';
   await modalAsk('<h3>回到港口</h3><p>防波堤把洶湧的浪隔在港外。</p>' + notes.map(n => '<p class="' + (n.indexOf('老船長') === 0 ? '' : 'bad') + '">' + esc(n) + '</p>').join('') + '<p>今天的漁獲：' + (got.length ? esc(got.join('、')) : '沒有') + '</p><h3>今日回顧</h3><div class="log" style="max-height:200px">' + (rev || '<p>平靜的一天。</p>') + '</div>', [{ t: '回到港口' }]);
   S.mood = null;
-  const wasTut = T.tut;
+  const wasTut = T.tut, wasNight = T.nf;
   if (wasTut) endDay(); else { G.eve = true; saveNow(); }
+  if (wasNight) toast('夜釣結束了，回家休息吧');
   T = null; coach('');
   if (wasTut) { G.tutDone = true; saveNow(); }
   goPort();
@@ -1689,8 +1783,11 @@ function setupControls() {
 
 /* ---------- 魚市場 ---------- */
 function fresh(age) { const i = Math.floor(age); return [1, .8, .6, .35][i] != null ? [1, .8, .6, .35][i] : 0; }
-const PRICEK = .2;
-function unitPrice(h) { const s = SP[h.id]; const n = G.sold[h.id] || 0; return s.price * PRICEK * fresh(h.age) * Math.pow(.9, n); }
+const PRICEK0 = .2;
+let PRICEK = .2;
+function setPK() { PRICEK = PRICEK0 * (G && G.up && G.up.market2 ? 1.1 : 1); }
+function unitPrice(h) {
+  setPK(); const s = SP[h.id]; const n = G.sold[h.id] || 0; return s.price * PRICEK * fresh(h.age) * Math.pow(.9, n); }
 function fishValue(h) { return Math.round(unitPrice(h) * h.wt); }
 function guideClass(g) { g = String(g || ''); return g.indexOf('綠') === 0 ? 'g' : (g.indexOf('黃') === 0 ? 'y' : (g.indexOf('紅') === 0 ? 'r' : '')); }
 function openMarket(msg) {
@@ -1722,6 +1819,7 @@ function openMarket(msg) {
 }
 function sellOrder(id) { return G.hold.map((h, i) => [h, i]).filter(x => x[0].id === id).sort((a, b) => b[0].age - a[0].age).map(x => x[1]); }
 function estSell(id, n) {
+  setPK();
   const list = sellOrder(id).slice(0, n), sold0 = G.sold[id] || 0;
   return list.reduce((a, i, k) => { const x = G.hold[i]; return a + Math.round(SP[id].price * PRICEK * fresh(x.age) * Math.pow(.9, sold0 + k) * x.wt); }, 0);
 }
@@ -1925,7 +2023,7 @@ function makeQuest(g) {
   const due = shortMode() ? G.days + 4 : (monthIdx() + 2) * S.days - 1;
   if (g === 'monger') {
     const w = {};
-    C.species.forEach(s => { if ((s.type === 'fish' || s.type === 'net') && seasonOk(s.id)) w[s.id] = s.seasonArr[G.month - 1]; });
+    C.species.forEach(s => { if ((s.type === 'fish' || s.type === 'net') && seasonOk(s.id) && (s.id !== '14' || (G.up && G.up.lamp))) w[s.id] = s.seasonArr[G.month - 1]; });
     const id = Object.keys(w).length ? wpick(w) : null; if (!id) return null;
     const s = SP[id], n = id === '04' ? 4 : (s.wtMax > 100 ? 1 : ri(1, 2));
     const minLen = s.wtMax <= 100 && Math.random() < .4 ? Math.round(s.lenMin + (s.lenMax - s.lenMin) * .4) : 0;
@@ -2123,7 +2221,8 @@ function openQuests() {
 async function talkNPC(g) {
   refreshOffers();
   const head = '<h3>' + WHO[g] + '</h3>';
-  if (await questTalk(g, head)) { renderPort(); return; }
+  const qt = await questTalk(g, head);
+  if (qt && g !== 'researcher') { renderPort(); return; }
   if (g === 'researcher') {
     const c = await modalAsk(head + '<div class="bubble">「' + esc(pick(NPCX[g])) + '」</div><p class="small">研究員的團隊在做淨灘、清除海底廢棄漁網和海龜救傷。捐 NT$1,000，海洋健康 +3。</p>', [{ t: '捐 NT$1,000', c: 'green', dis: G.money < 1000 }, { t: '好', c: 'grey' }]);
     if (c === 0 && G.money >= 1000) { G.money -= 1000; G.health = clamp(G.health + 3, 0, 100); G.ach = G.ach || {}; G.ach.don = (G.ach.don || 0) + 1000; addLog('捐款 NT$1,000 支持海洋保育'); saveNow(); await modalAsk(head + '<div class="bubble">「謝謝你！這筆錢會用在海裡。」</div><p style="color:#2e7d4a">海洋健康 +3</p>', [{ t: '好' }]); }
@@ -2298,6 +2397,7 @@ function achList() {
     ['與海豚同行', '讓海豚在船頭乘浪，陪你航行一段', A.bow ? 1 : 0, 1],
     ['漁港新面貌', '完成造船廠的所有升級與建設', Object.keys(UPG).filter(k => upDone(k)).length, Object.keys(UPG).length],
     ['海洋的守護金', '累計捐款 NT$10,000 支持海洋保育', Math.min(10000, A.don || 0), 10000],
+    ['夜裡的漁火', '用集魚燈夜釣 3 次', Math.min(3, A.night || 0), 3],
     ['海洋守護者', '第一年結束時，海洋健康在 70 以上', A.guard ? 1 : 0, 1],
     ['放流十次', '把未滿規定體長的小魚、鯊魚或誤捕的海龜放回海裡 10 次', Math.min(10, A.rel || 0), 10],
     ['丁挽', '用魚鏢獵到一尾旗魚', A.harpoon ? 1 : 0, 1],
@@ -2428,8 +2528,9 @@ function drawPersonSide(x, px, gy, pal, phase, face, sc) {
   x.fillStyle = pal.hat; x.beginPath(); x.ellipse(1, -53, 9, 3, 0, 0, Math.PI * 2); x.fill(); rrect(x, -5, -60, 11, 7, 3); x.fill();
   x.restore();
 }
-function drawBoatSide(x, cx, wy, t, sc) {
+function drawBoatSide(x, cx, wy, t, sc, lk) {
   sc = sc || 1;
+  const bc = lk ? BOATC[lk.boat] || BOATC.red : BOATC.red;
   const bob = Math.sin(t * 1.6) * 2;
   x.save(); x.translate(cx, wy + bob); x.scale(sc, sc);
   x.fillStyle = '#7b4a2a'; x.fillRect(-4, -78, 4, 60);
@@ -2437,10 +2538,16 @@ function drawBoatSide(x, cx, wy, t, sc) {
   x.fillStyle = '#eef1f3'; rrect(x, -38, -36, 40, 22, 4); x.fill();
   x.fillStyle = '#5c86a8'; x.fillRect(-32, -31, 9, 8); x.fillRect(-19, -31, 9, 8);
   x.beginPath(); x.moveTo(-74, -16); x.lineTo(62, -16); x.quadraticCurveTo(72, -14, 78, -24); x.lineTo(70, 6); x.quadraticCurveTo(0, 14, -66, 6); x.closePath();
-  const g = x.createLinearGradient(0, -16, 0, 10); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#e9edf0'); g.addColorStop(.56, '#c4443a'); g.addColorStop(1, '#8e2e27'); x.fillStyle = g; x.fill();
+  const g = x.createLinearGradient(0, -16, 0, 10); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#e9edf0'); g.addColorStop(.56, bc[1]); g.addColorStop(1, bc[2]); x.fillStyle = g; x.fill();
   x.strokeStyle = '#2b3b4b'; x.lineWidth = 1.2; x.stroke();
   x.strokeStyle = '#5a3a22'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(70, -22); x.lineTo(104, -26); x.stroke();
   x.lineWidth = 1; x.beginPath(); x.moveTo(84, -24); x.lineTo(84, -36); x.moveTo(94, -25); x.lineTo(94, -37); x.moveTo(82, -36); x.lineTo(96, -37); x.stroke();
+  if (lk && lk.flag) {
+    x.strokeStyle = '#555'; x.lineWidth = .8; x.beginPath(); x.moveTo(-2, -78); x.lineTo(76, -24); x.moveTo(-2, -78); x.lineTo(-72, -18); x.stroke();
+    const C2 = ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#e67e22'];
+    for (let i = 1; i < 7; i++) { const u = i / 7; [[76, -24], [-72, -18]].forEach((e2, j) => { const fx = -2 + (e2[0] + 2) * u, fy = -78 + (e2[1] + 78) * u; x.fillStyle = C2[(i + j) % 6]; x.beginPath(); x.moveTo(fx - 4, fy); x.lineTo(fx + 4, fy); x.lineTo(fx, fy + 9 + Math.sin(t * 4 + i) * 1.5); x.fill(); }); }
+  }
+  if (lk && lk.name) { x.fillStyle = '#14202e'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText(lk.name + '號', -10, -3); }
   x.restore();
 }
 function waterBand(x, y0, y1, w, t, lvw, cam) {
@@ -2453,6 +2560,38 @@ function waterBand(x, y0, y1, w, t, lvw, cam) {
     for (let i = -20; i < w + 20; i += 16) { const xx = i - ((cam * .5 + t * 12 * (r % 2 ? 1 : -1)) % 16); x.moveTo(xx, yy + Math.sin(t * 2 + i * .1 + r) * lvw * .8); x.quadraticCurveTo(xx + 4, yy - 2 - lvw * .5, xx + 8, yy + Math.sin(t * 2 + i * .1 + r) * lvw * .8); }
     x.stroke();
   }
+}
+function drawHouse(x, gY, t) {
+  const hv = G && G.look ? G.look.house : 0;
+  const wall = hv === 2 ? '#f4f8fb' : '#f1e6cf', roof = hv === 2 ? '#2f6f9e' : '#b5473a';
+  x.fillStyle = wall; x.fillRect(40, gY - 92, 130, 92);
+  x.fillStyle = '#7a4b2a'; x.fillRect(92, gY - 48, 24, 48);
+  x.fillStyle = '#ffe9a6'; x.fillRect(56, gY - 70, 22, 18); x.fillRect(132, gY - 70, 22, 18);
+  let top = gY - 92;
+  if (hv >= 1) {
+    x.fillStyle = wall; x.fillRect(46, gY - 160, 118, 68);
+    x.fillStyle = '#ffe9a6'; x.fillRect(62, gY - 140, 20, 16); x.fillRect(128, gY - 140, 20, 16);
+    x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(40, gY - 94, 130, 4);
+    top = gY - 160;
+  }
+  if (hv >= 2) {
+    x.strokeStyle = '#5c6b78'; x.lineWidth = 2; x.beginPath(); x.moveTo(36, gY - 92); x.lineTo(174, gY - 92); x.stroke();
+    for (let i = 40; i <= 170; i += 10) { x.beginPath(); x.moveTo(i, gY - 92); x.lineTo(i, gY - 106); x.stroke(); }
+    x.beginPath(); x.moveTo(36, gY - 106); x.lineTo(174, gY - 106); x.stroke();
+    [[48, '#3f9d5a'], [160, '#3f9d5a']].forEach(p => { x.fillStyle = '#a0522d'; x.fillRect(p[0] - 6, gY - 12, 12, 12); x.fillStyle = p[1]; oval(x, p[0], gY - 18, 9, 8); x.fill(); });
+    for (let i = 0; i < 9; i++) { x.fillStyle = ['#ffd36b', '#ff8a7a', '#7ee08f', '#7fc8ff'][i % 4]; oval(x, 48 + i * 14, top - 2 + Math.sin(i) * 2, 2.5, 2.5); x.fill(); }
+  }
+  x.fillStyle = roof; x.beginPath(); x.moveTo(28, top + 2); x.lineTo(105, top - 40); x.lineTo(182, top + 2); x.fill();
+}
+function drawLighthouse(x, gY, t) {
+  if (!(G && G.up && G.up.lighthouse)) return;
+  const lx = 748, by = gY + 4;
+  x.fillStyle = '#e9eef2'; x.beginPath(); x.moveTo(lx - 11, by); x.lineTo(lx - 7, by - 120); x.lineTo(lx + 7, by - 120); x.lineTo(lx + 11, by); x.fill();
+  x.fillStyle = '#c0392b'; for (let i = 0; i < 3; i++) x.fillRect(lx - 10 + i, by - 30 - i * 34, 20 - i * 2, 12);
+  x.fillStyle = '#2b3b4b'; x.fillRect(lx - 9, by - 132, 18, 12);
+  x.fillStyle = '#ffe7a0'; x.fillRect(lx - 6, by - 130, 12, 8);
+  x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(lx - 10, by - 132); x.lineTo(lx, by - 142); x.lineTo(lx + 10, by - 132); x.fill();
+  if (G.eve) { const a = Math.sin(t * 1.5); x.fillStyle = 'rgba(255,235,160,.25)'; x.beginPath(); x.moveTo(lx, by - 126); x.lineTo(lx + 160 * a, by - 150); x.lineTo(lx + 160 * a, by - 102); x.fill(); }
 }
 function drawPort(c, t) {
   const x = c.x, w = c.w, h = c.h;
@@ -2478,10 +2617,8 @@ function drawPort(c, t) {
   x.fillStyle = '#8a6a46'; x.fillRect(pierX, gY - 2, PORT.W - pierX, 9);
   for (let i = pierX; i < PORT.W; i += 22) { x.fillStyle = '#6e5235'; x.fillRect(i, gY + 7, 5, h - gY); }
   for (let i = pierX; i < PORT.W; i += 10) { x.fillStyle = i % 20 ? '#9a7850' : '#8a6a46'; x.fillRect(i, gY - 2, 1, 9); }
-  x.fillStyle = '#f1e6cf'; x.fillRect(40, gY - 92, 130, 92);
-  x.fillStyle = '#b5473a'; x.beginPath(); x.moveTo(28, gY - 90); x.lineTo(105, gY - 132); x.lineTo(182, gY - 90); x.fill();
-  x.fillStyle = '#7a4b2a'; x.fillRect(92, gY - 48, 24, 48);
-  x.fillStyle = '#ffe9a6'; x.fillRect(56, gY - 70, 22, 18); x.fillRect(132, gY - 70, 22, 18);
+  drawHouse(x, gY, t);
+  drawLighthouse(x, gY, t);
   if (G && G.up && G.up.school) {
     x.fillStyle = '#e8f1f6'; x.fillRect(190, gY - 70, 62, 70); x.fillStyle = '#2f78b0'; x.beginPath(); x.moveTo(184, gY - 68); x.lineTo(221, gY - 92); x.lineTo(258, gY - 68); x.fill();
     x.fillStyle = '#7a4b2a'; x.fillRect(214, gY - 30, 14, 30); x.fillStyle = '#9fd3ff'; x.fillRect(196, gY - 56, 12, 12); x.fillRect(234, gY - 56, 12, 12);
@@ -2493,16 +2630,18 @@ function drawPort(c, t) {
   [380, 545].forEach(bx => { x.fillStyle = '#4a4f55'; rrect(x, bx, gY - 14, 12, 14, 3); x.fill(); });
   x.fillStyle = '#9b7a52'; x.fillRect(560, gY - 22, 26, 22); x.fillStyle = '#6e5235'; x.fillRect(560, gY - 22, 26, 3);
   x.fillStyle = '#e9eef2'; x.fillRect(612, gY - 84, 186, 84);
-  for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#fff' : '#2f78b0'; x.beginPath(); x.moveTo(604 + i * 22, gY - 96); x.lineTo(626 + i * 22, gY - 96); x.lineTo(626 + i * 22, gY - 80); x.arc(615 + i * 22, gY - 80, 11, 0, Math.PI); x.fill(); }
-  x.fillStyle = '#2f78b0'; rrect(x, 664, gY - 122, 84, 24, 6); x.fill();
-  x.fillStyle = '#fff'; x.font = 'bold 14px sans-serif'; x.fillText('魚市場', 706, gY - 105);
+  const mk2 = G && G.up && G.up.market2, awn = mk2 ? '#e67e22' : '#2f78b0';
+  for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#fff' : awn; x.beginPath(); x.moveTo(604 + i * 22, gY - 96); x.lineTo(626 + i * 22, gY - 96); x.lineTo(626 + i * 22, gY - 80); x.arc(615 + i * 22, gY - 80, 11, 0, Math.PI); x.fill(); }
+  x.fillStyle = awn; rrect(x, 664, gY - 122, 84, 24, 6); x.fill();
+  x.fillStyle = '#fff'; x.font = 'bold 14px sans-serif'; x.fillText(mk2 ? '新魚市場' : '魚市場', 706, gY - 105);
+  if (mk2) for (let i = 0; i < 10; i++) { x.fillStyle = ['#ffd36b', '#ff8a7a', '#7ee08f'][i % 3]; oval(x, 616 + i * 19, gY - 100 + Math.sin(t * 3 + i) * 1.5, 2.5, 2.5); x.fill(); }
   x.fillStyle = '#a8865c'; x.fillRect(632, gY - 30, 60, 30); x.fillRect(720, gY - 30, 60, 30);
   if (SP['03']) { drawSpecies(x, SP['03'], 660, gY - 36, .9, false, t); drawSpecies(x, SP['05'], 750, gY - 36, .9, false, t); }
   x.fillStyle = '#8d99a6'; x.fillRect(1062, gY - 100, 140, 100); x.fillStyle = '#6f7b88'; x.beginPath(); x.moveTo(1052, gY - 98); x.lineTo(1132, gY - 132); x.lineTo(1212, gY - 98); x.fill();
   x.fillStyle = '#4a545e'; x.fillRect(1100, gY - 64, 60, 64);
   x.fillStyle = '#c0392b'; rrect(x, 1084, gY - 126, 96, 22, 5); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText('造船廠', 1132, gY - 110);
   x.strokeStyle = '#e0b341'; x.lineWidth = 4; x.beginPath(); x.moveTo(1210, gY); x.lineTo(1210, gY - 150); x.lineTo(1150, gY - 150); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.moveTo(1160, gY - 150); x.lineTo(1160, gY - 120 + Math.sin(t) * 4); x.stroke();
-  drawBoatSide(x, 960, gY + 18, t, .9);
+  drawBoatSide(x, 960, gY + 18, t, .9, look());
   x.fillStyle = '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 955, gY - 86);
   x.restore();
   const npc = [{ id: 'captain', x: 280, pal: { shirt: '#2f4a63', pants: '#3b3b3b', hat: '#20303f', beard: true } }, { id: 'sailor', x: 365, pal: { shirt: '#c0392b', pants: '#2b4f73', hat: '#f2f2f2' } },
@@ -2514,7 +2653,7 @@ function drawPort(c, t) {
     const mk = G && G.qIdx != null ? questMark(n.id) : '';
     if (mk) { const by = top - 6 + Math.sin(t * 3) * 2; x.fillStyle = mk === 'done' ? '#3f9d5a' : '#f0b429'; oval(x, n.x, by, 10, 10); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText(mk === 'done' ? '✔' : '！', n.x, by + 5); }
   });
-  drawPersonSide(x, S.px, gY, { shirt: '#f0b429', pants: '#334e68', hat: '#f0b429' }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
+  drawPersonSide(x, S.px, gY, { shirt: WEARC[look().shirt][1], pants: '#334e68', hat: WEARC[look().hat][1] }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
   const sp = nearSpot();
   if (sp && sp.id !== 'captain' && sp.id !== 'sailor') { x.fillStyle = '#ffd36b'; const ay = gY - 150 + Math.sin(t * 4) * 4; x.beginPath(); x.moveTo(sp.x - 8, ay); x.lineTo(sp.x + 8, ay); x.lineTo(sp.x, ay + 10); x.fill(); }
   if (S.npcSay && sp && sp.id === S.npcSay.who) {
@@ -2629,11 +2768,19 @@ function drawSea(c, t) {
   if (T.line && T.line.ready) arrowTo(T.line.x, T.line.y, '#ff9a3c');
   T.floats.forEach(f => { x.globalAlpha = clamp(f.life / 1.2, 0, 1); x.font = 'bold 15px sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(f.t, f.x, f.y); x.fillStyle = f.c; x.fillText(f.t, f.x, f.y); x.globalAlpha = 1; });
   x.restore();
+  if (T.nf) {
+    const bx0 = b.x - cx, by0 = b.y - cy, flick = 1 + .02 * Math.sin(t * 9);
+    const dg = x.createRadialGradient(bx0, by0, 30, bx0, by0, 250 * flick); dg.addColorStop(0, 'rgba(2,6,18,0)'); dg.addColorStop(.4, 'rgba(2,6,18,.3)'); dg.addColorStop(1, 'rgba(2,6,18,.93)');
+    x.fillStyle = dg; x.fillRect(0, 0, w, h);
+    const lg2 = x.createRadialGradient(bx0, by0, 4, bx0, by0, 120); lg2.addColorStop(0, 'rgba(255,240,180,.28)'); lg2.addColorStop(1, 'rgba(255,240,180,0)'); x.fillStyle = lg2; x.fillRect(0, 0, w, h);
+    T.ents.forEach(e => { if (e.kind !== 'eel') return; const ex = e.x - cx, ey = e.y - cy; if (ex < -80 || ex > w + 80 || ey < -80 || ey > h + 80) return; for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(255,240,170,' + (.6 + .35 * Math.sin(t * 3 + i * 1.7)).toFixed(2) + ')'; oval(x, ex - 50 + i * 18, ey - 30 + (i % 2) * 22, 3, 3); x.fill(); } });
+    const P2 = SEA.port; if (G.up && G.up.lighthouse) { const px = P2.x + 110 - cx, py = P2.y - 70 - cy; x.fillStyle = 'rgba(255,235,160,.9)'; oval(x, px, py, 4, 4); x.fill(); const a = t * 1.2; x.fillStyle = 'rgba(255,235,160,.12)'; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a - .15) * 300, py + Math.sin(a - .15) * 300); x.lineTo(px + Math.cos(a + .15) * 300, py + Math.sin(a + .15) * 300); x.fill(); }
+  }
   if (['rain', 'coldfront', 'typhoon'].includes(T.wx)) drawRain(x, w, h, t, 90, 3 + lvw);
   if (G.health < 50) { x.fillStyle = 'rgba(95,95,80,' + ((50 - G.health) / 50 * .28).toFixed(3) + ')'; x.fillRect(0, 0, w, h); }
   else if (G.health > 85) { x.fillStyle = 'rgba(120,225,255,.07)'; x.fillRect(0, 0, w, h); }
   if (T.wx === 'rain' || T.wx === 'coldfront') { x.fillStyle = 'rgba(200,210,220,.10)'; x.fillRect(0, 0, w, h); }
-  const dusk = clamp((T.time - (T.limit - 40)) / 40, 0, 1);
+  const dusk = T.nf ? 0 : clamp((T.time - (T.limit - 40)) / 40, 0, 1);
   if (dusk > 0) { x.fillStyle = 'rgba(255,120,60,' + (.18 * Math.sin(dusk * Math.PI)).toFixed(3) + ')'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(10,15,45,' + (dusk * .45).toFixed(3) + ')'; x.fillRect(0, 0, w, h); }
   if (S.joy) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; oval(x, S.joy.ox, S.joy.oy, 40, 40); x.stroke(); x.fillStyle = 'rgba(255,255,255,.5)'; oval(x, S.joy.ox + S.joy.dx * 40, S.joy.oy + S.joy.dy * 40, 14, 14); x.fill(); }
   const mw = 62, mh = 90, mx = w - mw - 8, my = 80;
@@ -2662,6 +2809,8 @@ function fishShape(x, id, px, py, ang, L, a) {
   } else if (id === '06') {
     oval(x, 0, 0, L * .58, L * .07); x.fill();
     x.beginPath(); x.moveTo(-L * .55, 0); x.lineTo(-L * .72, -L * .14); x.lineTo(-L * .64, 0); x.lineTo(-L * .72, L * .14); x.fill();
+  } else if (id === '14') {
+    x.lineWidth = Math.max(2, L * .08); x.lineCap = 'round'; x.beginPath(); x.moveTo(L * .55, 0); for (let i = 1; i <= 12; i++) { const u = i / 12; x.lineTo(L * .55 - u * L * 1.15, Math.sin(u * 7 + performance.now() / 260) * L * .05 * u); } x.stroke();
   } else if (id === '09') {
     oval(x, L * .1, 0, L * .32, L * .12); x.fill();
     x.lineWidth = 1.2; for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(-L * .2, i * L * .03); x.quadraticCurveTo(-L * .38, i * L * .06, -L * .5, i * L * .08); x.stroke(); }
@@ -2707,6 +2856,11 @@ function drawBirds(x, cx, cy, t, n) {
 function drawEnt(x, e, t, vis) {
   const ang = Math.atan2(e.vy, e.vx), s = SP[e.id];
   const wob = Math.sin(t * 3 + e.seed) * .15;
+  if (e.kind === 'eel') {
+    for (let i = 0; i < 6; i++) { const lx = e.x - 50 + i * 18, ly = e.y - 30 + (i % 2) * 22; const al = .6 + .35 * Math.sin(t * 3 + i * 1.7); x.fillStyle = 'rgba(255,240,170,' + al.toFixed(2) + ')'; oval(x, lx, ly, 3, 3); x.fill(); x.fillStyle = 'rgba(255,240,170,.12)'; oval(x, lx + 8, ly + 6, 12, 6); x.fill(); }
+    if (T && dist(T.boat, e) < 420) { x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; const lw = x.measureText('河口的燈火').width + 12; x.fillStyle = 'rgba(255,248,225,.92)'; rrect(x, e.x - lw / 2, e.y - 64, lw, 18, 7); x.fill(); x.fillStyle = '#14202e'; x.fillText('河口的燈火', e.x, e.y - 51); }
+    return;
+  }
   if (e.kind === 'larvae') {
     if (T && dist(T.boat, e) < 420) { x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; const lw = x.measureText('✨ 細碎的銀光').width + 12; x.fillStyle = 'rgba(255,248,225,.92)'; rrect(x, e.x - lw / 2, e.y - 58, lw, 18, 7); x.fill(); x.fillStyle = '#14202e'; x.fillText('✨ 細碎的銀光', e.x, e.y - 45); }
     x.fillStyle = 'rgba(200,235,255,' + (.10 + .06 * Math.sin(t * 2)).toFixed(3) + ')'; oval(x, e.x, e.y, 46, 32); x.fill();
@@ -2815,12 +2969,13 @@ function drawBoatTop(x, bx, by, a, t) {
   x.fillStyle = 'rgba(0,0,0,.18)'; oval(x, 1, 3, 24, 10); x.fill();
   x.beginPath(); x.moveTo(-20, -9); x.lineTo(8, -9); x.quadraticCurveTo(24, -6, 28, 0); x.quadraticCurveTo(24, 6, 8, 9); x.lineTo(-20, 9); x.quadraticCurveTo(-23, 0, -20, -9); x.closePath();
   x.fillStyle = '#f4f1ea'; x.fill(); x.strokeStyle = '#2b3b4b'; x.lineWidth = 1.2; x.stroke();
-  x.strokeStyle = '#c4443a'; x.lineWidth = 2; x.beginPath(); x.moveTo(-18, -7); x.lineTo(8, -7); x.quadraticCurveTo(21, -5, 25, 0); x.quadraticCurveTo(21, 5, 8, 7); x.lineTo(-18, 7); x.stroke();
+  x.strokeStyle = (BOATC[look().boat] || BOATC.red)[1]; x.lineWidth = 2; x.beginPath(); x.moveTo(-18, -7); x.lineTo(8, -7); x.quadraticCurveTo(21, -5, 25, 0); x.quadraticCurveTo(21, 5, 8, 7); x.lineTo(-18, 7); x.stroke();
   x.fillStyle = '#dfe6ea'; rrect(x, -14, -6, 13, 12, 2); x.fill(); x.fillStyle = '#5c86a8'; x.fillRect(-3, -4, 2, 8);
   x.strokeStyle = '#5a3a22'; x.lineWidth = 2; x.beginPath(); x.moveTo(26, 0); x.lineTo(38, 0); x.stroke();
   x.fillStyle = '#7b4a2a'; oval(x, -6, 0, 2, 2); x.fill();
   if (T && T.crew) { if (T.crew.captain) { x.fillStyle = '#20303f'; oval(x, 3, -3, 3, 3); x.fill(); } if (T.crew.sailor) { x.fillStyle = '#c0392b'; oval(x, 3, 4, 3, 3); x.fill(); } }
-  x.fillStyle = '#f0b429'; oval(x, -18 + 2, 0, 3, 3); x.fill();
+  x.fillStyle = WEARC[look().shirt][1]; oval(x, -18 + 2, 0, 3, 3); x.fill();
+  if (look().flag) { for (let i = 0; i < 4; i++) { x.fillStyle = ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db'][i]; x.fillRect(-14 + i * 4, -12 - Math.sin(t * 5 + i) * 1, 3, 3); } }
   x.restore();
 }
 
@@ -2889,6 +3044,18 @@ function drawSpecies(x, s, cx, cy, k, lock, t) {
     P([[0, -3.5], [3, -8], [5, -3]], '#6b7f93');
     P([[11, -.8], [16, .2], [11, 1.4]], '#7d8fa3');
     body(12, 3.8, '#6b7f93', '#e8edf1'); eye(8, -1);
+    return;
+  }
+  if (id === '14') {
+    x.beginPath(); x.moveTo(cx + 15 * k, cy - .6 * k); x.quadraticCurveTo(cx, cy - 2.6 * k, cx - 17 * k, cy + .4 * k); x.quadraticCurveTo(cx - 18 * k, cy + .8 * k, cx - 17 * k, cy + 1 * k); x.quadraticCurveTo(cx, cy + 2 * k, cx + 15 * k, cy + 1 * k); x.closePath();
+    if (lock) x.fillStyle = dark; else { const g = x.createLinearGradient(0, cy - 2 * k, 0, cy + 2 * k); g.addColorStop(0, '#9fb3c6'); g.addColorStop(.5, '#f2f6fa'); g.addColorStop(1, '#c9d5df'); x.fillStyle = g; }
+    x.fill();
+    if (!lock) { x.strokeStyle = 'rgba(120,150,180,.8)'; x.lineWidth = .5 * k; x.beginPath(); x.moveTo(cx + 12 * k, cy - 1.6 * k); x.quadraticCurveTo(cx, cy - 3.2 * k, cx - 15 * k, cy - .4 * k); x.stroke(); }
+    eye(12.5, -.3);
+    return;
+  }
+  if (id === '15') {
+    for (let j = 0; j < 3; j++) { x.strokeStyle = lock ? dark : 'rgba(225,240,250,.85)'; x.lineWidth = .9 * k; x.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20, px2 = cx - 9 * k + u * 18 * k, py2 = cy + (j - 1) * 4 * k + Math.sin(u * 9 + j + (t || 0) * 3) * 1.2 * k; i ? x.lineTo(px2, py2) : x.moveTo(px2, py2); } x.stroke(); if (!lock) { x.fillStyle = '#111'; oval(x, cx + 9 * k, cy + (j - 1) * 4 * k + Math.sin(9 + j + (t || 0) * 3) * 1.2 * k, .5 * k, .5 * k); x.fill(); } }
     return;
   }
   body(8, 3, '#567', '#ccd');
