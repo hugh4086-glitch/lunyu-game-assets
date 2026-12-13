@@ -2122,10 +2122,10 @@ function estSell(id, n) {
 function stay(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
 function mqStep(id, d) { S.mq[id] = (S.mq[id] || 1) + d; stay(() => openMarket()); }
 function bqStep(k, d) { S.bq[k] = clamp((S.bq[k] || 1) + d, 1, 99); stay(() => openMarket()); }
-function sellN(id, n) {
+async function sellN(id, n) {
   const ms = [];
   for (let k = 0; k < n; k++) { const list = sellOrder(id); if (!list.length) break; ms.push(sellOne(list[0])); }
-  S.mq[id] = 1; saveNow(); mktStay(ms);
+  S.mq[id] = 1; saveNow(); const y = window.scrollY; await mktStory(); window.scrollTo(0, y); mktStay(ms);
 }
 function buyN(k, n) {
   const c = ITEMS[k].price * n;
@@ -2147,12 +2147,20 @@ function sellOne(i) {
   if (!f) return s.name + '放太久壞掉了，只能丟掉。';
   if (x.illegal && Math.random() < .4) { G.money -= 30000; G.health = clamp(G.health - 5, 0, 100); addLog('賣小魚被查到，罰款 3 萬元'); return '稽查人員查到未滿 ' + s.minLen + ' 公分的' + s.name + '，罰款 3 萬元，魚也被沒收。'; }
   const v = fishValue(x);
-  G.money += v; G.sold[x.id] = (G.sold[x.id] || 0) + 1; td().sold = true; if ((x.id === '05' || x.id === '06') && !x.illegal) S.mktEv = 'mkt:' + x.id;
+  G.money += v; G.sold[x.id] = (G.sold[x.id] || 0) + 1; td().sold = true; if (!x.illegal) { G.ach = G.ach || {}; G.ach.legal = (G.ach.legal || 0) + 1; } if ((x.id === '05' || x.id === '06') && !x.illegal) S.mktEv = 'mkt:' + x.id;
   addLog('賣出' + s.name + ' ' + money(v));
   if (guideClass(s.guide) === 'r') { G.health = clamp(G.health - 3, 0, 100); return s.name + '賣得 ' + money(v) + '。魚販嘆了口氣：「' + s.name.replace(/（.*）/, '') + '的價錢這麼高，是因為真的越來越難抓了……」（海洋健康 −3）'; }
   return s.name + '賣得 ' + money(v) + '。';
 }
-async function mktStory() { const k = S.mktEv; S.mktEv = ''; if (!k || !storyOn()) return; const rows = evOnce(k); if (!rows.length) return; await storySeq('魚市場', rows); const q = (stories().quiz || []).find(x => x.when === k && ST().q[x.id] !== 'ok' && readable(x)); if (q) await askQuiz(q); saveNow(); }
+async function mongerPast() {
+  if (!storyOn() || ST().ch > 9) return;
+  const n = (G.ach || {}).legal || 0, s = ST();
+  const r = (stories().daily || []).find(x => /^sold\d+$/.test(x.ctx) && x.text && n >= Number(x.ctx.slice(4)) && !s.seen[x.ctx]);
+  if (!r) return;
+  s.seen[r.ctx] = true; saveNow();
+  await modalAsk(npcHead('monger') + '<div class="bubble">「' + esc(r.text) + '」</div>', [{ t: '好' }]);
+}
+async function mktStory() { await mongerPast(); const k = S.mktEv; S.mktEv = ''; if (!k || !storyOn()) return; const rows = evOnce(k); if (!rows.length) return; await storySeq('魚市場', rows); const q = (stories().quiz || []).find(x => x.when === k && ST().q[x.id] !== 'ok' && readable(x)); if (q) await askQuiz(q); saveNow(); }
 function mktStay(ms) { const y = window.scrollY; openMarket(); window.scrollTo(0, y); mtoast(ms.filter(Boolean).join('\n')); }
 function mtoast(t) { if (!t) return; const x = $('toast'); x.textContent = t; x.style.whiteSpace = 'pre-line'; x.style.display = 'block'; clearTimeout(S.tt); S.tt = setTimeout(() => { x.style.display = 'none'; x.style.whiteSpace = ''; }, 2600 + Math.min(6000, t.length * 70)); }
 async function sellFish(i) { const y = window.scrollY; const m = sellOne(i); saveNow(); await mktStory(); openMarket(); window.scrollTo(0, y); mtoast(m); }
@@ -2955,7 +2963,7 @@ function spr(k) {
 function drawSchool(x, gY) {
   if (!(G && G.up && G.up.school)) return;
   const im = spr('school' + (G.eve ? '_eve' : '_day'));
-  if (im) { const w = 74, hh = w * im.height / im.width; x.drawImage(im, 184, gY + 2 - hh, w, hh); x.fillStyle = '#2f78b0'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText('海洋教室', 221, gY - hh - 4); return; }
+  if (im) { const w = 96, hh = w * im.height / im.width; x.drawImage(im, 190, gY + 2 - hh, w, hh); x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(20,40,60,.85)'; x.strokeText('海洋教室', 238, gY - hh - 4); x.fillStyle = '#fff'; x.fillText('海洋教室', 238, gY - hh - 4); return; }
     x.fillStyle = '#e8f1f6'; x.fillRect(190, gY - 70, 62, 70); x.fillStyle = '#2f78b0'; x.beginPath(); x.moveTo(184, gY - 68); x.lineTo(221, gY - 92); x.lineTo(258, gY - 68); x.fill();
     x.fillStyle = '#7a4b2a'; x.fillRect(214, gY - 30, 14, 30); x.fillStyle = '#9fd3ff'; x.fillRect(196, gY - 56, 12, 12); x.fillRect(234, gY - 56, 12, 12);
     x.fillStyle = '#2f78b0'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText('海洋教室', 221, gY - 96);
