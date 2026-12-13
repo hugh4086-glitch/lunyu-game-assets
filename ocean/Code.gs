@@ -17,8 +17,9 @@
  *   改「台詞、選項、回應、題目」等文字欄即可；「條件代碼、時機代碼、情境代碼、結局代碼」是程式判斷用的，請不要改。
  */
 
+const BRANCH = 'main';
 const CFG = {
-  RAW: 'https://raw.githubusercontent.com/hugh4086-glitch/lunyu-game-assets/main/ocean/',
+  RAW: 'https://raw.githubusercontent.com/hugh4086-glitch/lunyu-game-assets/' + BRANCH + '/ocean/',
   TZ: 'Asia/Taipei',
   HTML_TTL: 600,
   CONTENT_TTL: 300
@@ -82,7 +83,7 @@ function getHtml_(name) {
   }
   const html = UrlFetchApp.fetch(CFG.RAW + name + '.html?t=' + Date.now(), { muteHttpExceptions: true });
   if (html.getResponseCode() !== 200) throw new Error('抓不到網頁（' + html.getResponseCode() + '），請稍後再試。');
-  const text = html.getContentText('UTF-8');
+  const text = html.getContentText('UTF-8').split('@@BRANCH@@').join(BRANCH);
   const size = 90000, parts = {};
   let n = 0;
   for (let i = 0; i < text.length; i += size) { parts['html_' + name + '_' + n] = text.slice(i, i + size); n++; }
@@ -144,6 +145,12 @@ function setupStory_(force) {
 
 /** 想把劇情分頁恢復成 GitHub 上的預設內容時執行（會覆蓋你在試算表改過的劇情文字）。 */
 function resetStoryFromGitHub() { setupStory_(true); clearCache(); }
+
+/** 只把「台詞」分頁換成 GitHub 上的最新版（魚種、書籍不動；會覆蓋你在台詞分頁改過的文字）。 */
+function updateLinesFromGitHub() {
+  writeTable_(SH.LINE, LINE_COLS, fetchDefaultContent_().lines);
+  clearCache();
+}
 
 /** 想把魚種、台詞、書籍恢復成 GitHub 上的預設內容時執行（會覆蓋你在試算表改過的文字）。 */
 function resetContentFromGitHub() {

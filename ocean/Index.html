@@ -2241,7 +2241,7 @@ async function microscope(q) {
 
 /* ---------- 任務 ---------- */
 const NPCX = {
-  monger: ['今天的魚價還可以。', '客人最近都在問有沒有新鮮的魚。', '魚要新鮮，才賣得到好價錢。'],
+  monger: ['今天的魚價還可以。', '客人最近都在問有沒有新鮮的魚。', '魚要新鮮，才賣得到好價錢。', '我爸那個人，嘴硬心軟。'],
   researcher: ['我在做東部海域的生物調查。', '每一筆觀察紀錄，都能幫我們更了解這片海。', '延繩如果沒收回來，會變成纏住海龜的幽靈漁具。']
 };
 function monthIdx(d) { return Math.floor((d == null ? G.days : d) / S.days); }
@@ -2276,28 +2276,28 @@ function makeQuest(g) {
     return Object.assign({ g: g, got: 0, due: due, pay: 300, health: 3, xpK: 8 }, q);
   }
   if (g === 'captain') {
-    if (seasonOk('01') || seasonOk('02')) return { g: g, type: 'land', sp: seasonOk('01') ? '01' : '02', m: 'harpoon', n: 1, got: 0, due: due, aff: 10, xpK: 6, item: ['harpoon', 1], text: '用鏢的，抓一尾' + SP[seasonOk('01') ? '01' : '02'].name.replace(/（.*）/, '') + '給我看。那才是真正的討海人。' };
+    if (seasonOk('01') || seasonOk('02')) return { g: g, type: 'land', sp: seasonOk('01') ? '01' : '02', m: 'harpoon', n: 1, got: 0, due: due, aff: 10, xpK: 6, item: ['harpoon', 1], text: '這季有' + SP[seasonOk('01') ? '01' : '02'].name.replace(/（.*）/, '') + '。用鏢的，抓一尾回來。' };
     const id = seasonOk('03') ? '03' : (seasonOk('05') ? '05' : '09');
-    return { g: g, type: 'land', sp: id, m: '', n: 2, got: 0, due: due, aff: 10, xpK: 6, item: ['lure', 2], text: '這季的' + SP[id].name + '正好。抓 2 尾給我看看你的本事。' };
+    return { g: g, type: 'land', sp: id, m: '', n: 2, got: 0, due: due, aff: 10, xpK: 6, item: ['lure', 2], text: '這季' + SP[id].name + '正好。抓 2 尾回來，我看看。' };
   }
   if (g === 'sailor') {
-    if (seasonOk('04')) return { g: g, type: 'land', sp: '04', m: 'net', n: 3, got: 0, due: due, aff: 10, xpK: 4, item: ['live', 4], text: '我想吃飛魚！用手抄網幫我撈 3 尾好不好？' };
+    if (seasonOk('04')) return { g: g, type: 'land', sp: '04', m: 'net', n: 3, got: 0, due: due, aff: 10, xpK: 4, item: ['live', 4], text: '飛魚季到了，這幾天好賣。用手抄網撈 3 尾回來。' };
     const id = seasonOk('09') ? '09' : '05';
-    return { g: g, type: 'land', sp: id, m: 'hand', n: 1, got: 0, due: due, aff: 10, xpK: 4, item: ['live', 3], text: '教你一招：用手釣抓一尾' + SP[id].name + '，我請你喝飲料。' };
+    return { g: g, type: 'land', sp: id, m: 'hand', n: 1, got: 0, due: due, aff: 10, xpK: 4, item: ['live', 3], text: '用手釣抓一尾' + SP[id].name + '，我教你怎麼下餌。' };
   }
   return null;
 }
 const QLINE = {
   captain: [
-    { type: 'land', sp: '03', m: 'troll', n: 2, aff: 0, pay: 300, aff2: 10, xpK: 8, item: ['lure', 2], text: '先練基本功：用拖釣抓 2 尾鬼頭刀給我看。', hint: '鬼頭刀春天（3～6 月）和秋冬（9～12 月）最多，1、2 月幾乎看不到。牠們常躲在漂流木或漂浮物底下，也會跟著海鳥；飛魚群後面，常跟著追獵的鬼頭刀。用拖釣最好抓。' },
+    { type: 'land', sp: '03', m: 'troll', n: 2, aff: 0, pay: 300, aff2: 10, xpK: 8, item: ['lure', 2], text: '先練拖釣。抓 2 尾鬼頭刀回來。', hint: '鬼頭刀春天（3～6 月）和秋冬（9～12 月）最多，1、2 月幾乎看不到。牠們常躲在漂流木或漂浮物底下，也會跟著海鳥；飛魚群後面，常跟著追獵的鬼頭刀。用拖釣最好抓。' },
     { type: 'land', sp: '05', m: 'hand', n: 1, aff: 20, pay: 400, aff2: 10, xpK: 8, item: ['live', 3], text: '用手釣抓一尾鰹。', hint: '鰹在秋冬（9 月到隔年 2 月）成群在外海游。海面翻騰冒泡、海鳥俯衝的地方就是牠們。手釣要用活餌。' },
-    { type: 'land', sp: '01|02', m: 'harpoon', n: 1, aff: 40, pay: 800, aff2: 15, xpK: 12, item: ['harpoon', 1], text: '是時候上鏢台了。用魚鏢獵一尾旗魚給我看。', hint: '白皮旗魚 10 月到隔年 1 月最多，黑皮旗魚在 1～3 月。東北季風、冷鋒過境，浪越大，牠們越常浮上海面露出尾鰭。往外海黑潮那邊找長長的影子。' },
-    { type: 'bow', sp: '12', n: 1, aff: 60, aff2: 15, xpK: 12, health: 3, text: '帶我出海去看一次海豚吧。', hint: '海豚 3～10 月最常見，喜歡風平浪靜的晴天。牠們會自己游到船頭乘浪：慢慢開、別急轉彎，也別追過去。這次要帶老船長一起出海。' }
+    { type: 'land', sp: '01|02', m: 'harpoon', n: 1, aff: 40, pay: 800, aff2: 15, xpK: 12, item: ['harpoon', 1], text: '鏢台，你可以試試了。鏢一尾旗魚回來。', hint: '白皮旗魚 10 月到隔年 1 月最多，黑皮旗魚在 1～3 月。東北季風、冷鋒過境，浪越大，牠們越常浮上海面露出尾鰭。往外海黑潮那邊找長長的影子。' },
+    { type: 'bow', sp: '12', n: 1, aff: 60, aff2: 15, xpK: 12, health: 3, text: '下次出海，帶我一起。我想看看海豚。', hint: '海豚 3～10 月最常見，喜歡風平浪靜的晴天。牠們會自己游到船頭乘浪：慢慢開、別急轉彎，也別追過去。這次要帶老船長一起出海。' }
   ],
   sailor: [
-    { type: 'land', sp: '04', m: 'net', n: 3, aff: 0, pay: 200, aff2: 10, xpK: 6, item: ['live', 4], text: '我想吃飛魚！用手抄網幫我撈 3 尾。', hint: '飛魚在春夏（3～6 月最多）跟著黑潮來，成群躍出水面滑翔。靠近牠們時用手抄網撈。' },
-    { type: 'land', sp: '09', m: '', n: 2, aff: 20, pay: 300, aff2: 10, xpK: 6, item: ['live', 4], text: '幫我抓 2 尾烏賊，我想做烏賊米粉。', hint: '烏賊多在近岸，天氣平靜時比較好找。靠近時牠會噴墨。用活餌手釣最有效。' },
-    { type: 'land', sp: '06', m: '', n: 1, aff: 40, pay: 600, aff2: 10, xpK: 8, item: ['longb', 1], text: '冬天到了，幫我抓一尾土魠。', hint: '土魠在冬天（12 月到隔年 2 月）東北季風起時洄游過來，影子細細長長，游得很快。拖釣或延繩都可以。' },
+    { type: 'land', sp: '04', m: 'net', n: 3, aff: 0, pay: 200, aff2: 10, xpK: 6, item: ['live', 4], text: '飛魚季到了，這幾天好賣。用手抄網撈 3 尾回來。', hint: '飛魚在春夏（3～6 月最多）跟著黑潮來，成群躍出水面滑翔。靠近牠們時用手抄網撈。' },
+    { type: 'land', sp: '09', m: '', n: 2, aff: 20, pay: 300, aff2: 10, xpK: 6, item: ['live', 4], text: '抓 2 尾烏賊回來，晚上煮烏賊米粉。', hint: '烏賊多在近岸，天氣平靜時比較好找。靠近時牠會噴墨。用活餌手釣最有效。' },
+    { type: 'land', sp: '06', m: '', n: 1, aff: 40, pay: 600, aff2: 10, xpK: 8, item: ['longb', 1], text: '土魠季到了，價錢好。抓一尾回來。', hint: '土魠在冬天（12 月到隔年 2 月）東北季風起時洄游過來，影子細細長長，游得很快。拖釣或延繩都可以。' },
     { type: 'line', n: 1, aff: 60, pay: 400, aff2: 15, xpK: 8, health: 2, text: '教你放延繩：放一次，記得收回來。', hint: '延繩放下後要等一陣子再收，浮標會發亮提醒你。沒收回的延繩會變成纏住海龜的幽靈漁具。' }
   ],
   researcher: [
@@ -2853,7 +2853,8 @@ function drawLighthouse(x, gY, t) {
   x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(lx - 10, by - 132); x.lineTo(lx, by - 142); x.lineTo(lx + 10, by - 132); x.fill();
   if (G.eve) { const a = Math.sin(t * 1.5); x.fillStyle = 'rgba(255,235,160,.25)'; x.beginPath(); x.moveTo(lx, by - 126); x.lineTo(lx + 160 * a, by - 150); x.lineTo(lx + 160 * a, by - 102); x.fill(); }
 }
-const OASSET = window.__OASSET || (HTTPS + ['cdn.jsdelivr.net', 'gh', 'hugh4086-glitch', 'lunyu-game-assets@main', 'ocean', 'img', ''].join('/'));
+const OBR = '@@BRANCH@@';
+const OASSET = window.__OASSET || (HTTPS + ['cdn.jsdelivr.net', 'gh', 'hugh4086-glitch', 'lunyu-game-assets@' + (OBR.indexOf('@@') === 0 ? 'main' : OBR), 'ocean', 'img', ''].join('/'));
 const PBG = {};
 function portBg(eve) {
   const k = eve ? 'port_eve' : 'port_day';

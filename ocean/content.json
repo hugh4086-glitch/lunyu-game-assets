@@ -430,36 +430,29 @@
    "who": "captain",
    "ctx": "idle",
    "aff": 30,
-   "text": "海洋充滿無限驚奇。",
-   "src": "〈丁挽〉"
-  },
-  {
-   "who": "captain",
-   "ctx": "idle",
-   "aff": 30,
-   "text": "海湧親像水查某。",
+   "text": "手腳比以前俐落了嘛。",
    "src": "〈丁挽〉"
   },
   {
    "who": "captain",
    "ctx": "idle",
    "aff": 50,
-   "text": "少年家，為什麼出來討海？",
-   "src": "〈丁挽〉"
+   "text": "船顧好，魚自然會來。",
+   "src": ""
   },
   {
    "who": "captain",
    "ctx": "idle",
    "aff": 50,
-   "text": "為著魚，還是為著海？",
-   "src": "〈丁挽〉"
+   "text": "別光顧著賺，也看看海。",
+   "src": ""
   },
   {
    "who": "captain",
    "ctx": "idle",
    "aff": 70,
-   "text": "鏢丁挽？無輸無贏啦。",
-   "src": "〈丁挽〉"
+   "text": "下次出海，你自己拿主意。",
+   "src": ""
   },
   {
    "who": "captain",
@@ -507,21 +500,21 @@
    "who": "captain",
    "ctx": "weather:typhoon",
    "aff": 0,
-   "text": "颱風天出海是找死。",
+   "text": "颱風天，船就留在港裡。",
    "src": ""
   },
   {
    "who": "captain",
    "ctx": "fish:01",
    "aff": 0,
-   "text": "紅咧！紅咧！",
-   "src": "〈丁挽〉"
+   "text": "看清楚，再決定。",
+   "src": ""
   },
   {
    "who": "captain",
    "ctx": "fish:02",
    "aff": 0,
-   "text": "是大的！看前面！",
+   "text": "是黑皮。穩住。",
    "src": ""
   },
   {
@@ -570,7 +563,7 @@
    "who": "sailor",
    "ctx": "idle",
    "aff": 0,
-   "text": "你也是新來的？我叫你少年家好了。",
+   "text": "我叫阿傑。在這艘船上，先學會做事。",
    "src": ""
   },
   {
@@ -591,7 +584,7 @@
    "who": "sailor",
    "ctx": "idle",
    "aff": 20,
-   "text": "聽說未滿 50 公分的鬼頭刀，現在不能抓了。",
+   "text": "未滿 50 公分的鬼頭刀不能留，再可惜也得放。",
    "src": ""
   },
   {
@@ -659,9 +652,16 @@
   },
   {
    "who": "sailor",
+   "ctx": "fish:01",
+   "aff": 0,
+   "text": "紅咧！在那裡紅咧！",
+   "src": "〈丁挽〉"
+  },
+  {
+   "who": "sailor",
    "ctx": "fish:03",
    "aff": 0,
-   "text": "是鬼頭刀！綠色的，好漂亮！",
+   "text": "鬼頭刀！這尾能賣錢。",
    "src": ""
   },
   {
@@ -675,7 +675,7 @@
    "who": "sailor",
    "ctx": "fish:12",
    "aff": 0,
-   "text": "海豚！牠們在笑！",
+   "text": "海豚來了，船開慢一點。",
    "src": ""
   },
   {
@@ -689,7 +689,7 @@
    "who": "sailor",
    "ctx": "escape",
    "aff": 0,
-   "text": "差一點點！",
+   "text": "可惜，那尾不小。",
    "src": ""
   },
   {
