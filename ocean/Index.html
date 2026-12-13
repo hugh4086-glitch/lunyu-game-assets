@@ -2952,6 +2952,14 @@ function spr(k) {
   if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; }; im.src = OASSET + k + '.png'; PBG[k] = im; }
   return PBG[k].ok ? PBG[k] : null;
 }
+function drawSchool(x, gY) {
+  if (!(G && G.up && G.up.school)) return;
+  const im = spr('school' + (G.eve ? '_eve' : '_day'));
+  if (im) { const w = 74, hh = w * im.height / im.width; x.drawImage(im, 184, gY + 2 - hh, w, hh); x.fillStyle = '#2f78b0'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText('海洋教室', 221, gY - hh - 4); return; }
+    x.fillStyle = '#e8f1f6'; x.fillRect(190, gY - 70, 62, 70); x.fillStyle = '#2f78b0'; x.beginPath(); x.moveTo(184, gY - 68); x.lineTo(221, gY - 92); x.lineTo(258, gY - 68); x.fill();
+    x.fillStyle = '#7a4b2a'; x.fillRect(214, gY - 30, 14, 30); x.fillStyle = '#9fd3ff'; x.fillRect(196, gY - 56, 12, 12); x.fillRect(234, gY - 56, 12, 12);
+    x.fillStyle = '#2f78b0'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText('海洋教室', 221, gY - 96);
+  }
 function drawHouseImg(x, gY, eve) {
   const im = spr('house' + (look().house || 0) + (eve ? '_eve' : '_day'));
   if (!im) return false;
@@ -2977,6 +2985,7 @@ function drawPort(c, t) {
     drawPortBg(x, BG, w, h, gY, cam, wx);
     x.save(); x.translate(-cam, 0);
     if (!drawHouseImg(x, gY, G && G.eve)) drawHouse(x, gY, t);
+    drawSchool(x, gY);
     drawLighthouse(x, gY, t);
     x.textAlign = 'center';
     x.save(); x.translate(-140, 0);
@@ -3003,11 +3012,7 @@ function drawPort(c, t) {
   for (let i = pierX; i < PORT.W; i += 10) { x.fillStyle = i % 20 ? '#9a7850' : '#8a6a46'; x.fillRect(i, gY - 2, 1, 9); }
   drawHouse(x, gY, t);
   drawLighthouse(x, gY, t);
-  if (G && G.up && G.up.school) {
-    x.fillStyle = '#e8f1f6'; x.fillRect(190, gY - 70, 62, 70); x.fillStyle = '#2f78b0'; x.beginPath(); x.moveTo(184, gY - 68); x.lineTo(221, gY - 92); x.lineTo(258, gY - 68); x.fill();
-    x.fillStyle = '#7a4b2a'; x.fillRect(214, gY - 30, 14, 30); x.fillStyle = '#9fd3ff'; x.fillRect(196, gY - 56, 12, 12); x.fillRect(234, gY - 56, 12, 12);
-    x.fillStyle = '#2f78b0'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText('海洋教室', 221, gY - 96);
-  }
+  drawSchool(x, gY);
   x.textAlign = 'center';
   x.save(); x.translate(-140, 0);
   [590].forEach(lx => { x.fillStyle = '#39434d'; x.fillRect(lx, gY - 74, 4, 74); x.fillStyle = '#ffe7a0'; oval(x, lx + 2, gY - 78, 6, 5); x.fill(); });
