@@ -2638,7 +2638,7 @@ function drawPort(c, t) {
   if (BG) {
     drawPortBg(x, BG, w, h, gY, cam, wx);
     x.save(); x.translate(-cam, 0);
-    if (look().house) drawHouse(x, gY, t);
+    drawHouse(x, gY, t);
     drawLighthouse(x, gY, t);
     x.textAlign = 'center';
     x.save(); x.translate(-140, 0);
@@ -2688,12 +2688,13 @@ function drawPort(c, t) {
   x.fillStyle = '#c0392b'; rrect(x, 1084, gY - 126, 96, 22, 5); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText('造船廠', 1132, gY - 110);
   x.strokeStyle = '#e0b341'; x.lineWidth = 4; x.beginPath(); x.moveTo(1210, gY); x.lineTo(1210, gY - 150); x.lineTo(1150, gY - 150); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.moveTo(1160, gY - 150); x.lineTo(1160, gY - 120 + Math.sin(t) * 4); x.stroke();
   }
-  drawBoatSide(x, 960, gY + 18, t, .9, look());
-  x.fillStyle = '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 955, gY - 86);
+  const boatY = BG ? Math.min(gY + 66, h - 6) : gY + 18;
+  drawBoatSide(x, 960, boatY, t, .9, look());
+  x.fillStyle = BG ? '#fff' : '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 955, boatY - 82);
   x.restore();
   const npc = [{ id: 'captain', x: 280, pal: { shirt: '#5a6f8e', pants: '#434c5a', hair: '#d4d2cc', skin: '#c58c63', towel: true } },
     { id: 'sailor', x: 365, pal: { shirt: '#f1ece2', sleeve: '#c88f66', pants: '#33507f', apron: '#33507f', hair: '#262321', spiky: true, skin: '#c88f66' } },
-    { id: 'kid', x: 418, pal: { kid: true, shirt: '#eef0ee', sleeve: '#4c76ad', pants: '#8a7a64', hair: '#262321', spiky: true, skin: '#e0a985' } },
+    { id: 'kid', x: 400, pal: { kid: true, shirt: '#eef0ee', sleeve: '#4c76ad', pants: '#8a7a64', hair: '#262321', spiky: true, skin: '#e0a985' } },
     { id: 'monger', x: 470, pal: { shirt: '#b95549', pants: '#33507f', apron: '#33507f', hair: '#2e2420', curly: true, gloves: '#f2c230', skin: '#e0a985' } },
     { id: 'researcher', x: 690, pal: { shirt: '#4a6d99', vest: '#cdb88c', pants: '#5c5a50', hair: '#262321', tail: true, hat: '#e8d3a3', band: '#b95549', wide: true, skin: '#e7b894' } }];
   npc.forEach(n => {
