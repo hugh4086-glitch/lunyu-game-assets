@@ -2593,11 +2593,36 @@ function drawLighthouse(x, gY, t) {
   x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(lx - 10, by - 132); x.lineTo(lx, by - 142); x.lineTo(lx + 10, by - 132); x.fill();
   if (G.eve) { const a = Math.sin(t * 1.5); x.fillStyle = 'rgba(255,235,160,.25)'; x.beginPath(); x.moveTo(lx, by - 126); x.lineTo(lx + 160 * a, by - 150); x.lineTo(lx + 160 * a, by - 102); x.fill(); }
 }
+const OASSET = window.__OASSET || (HTTPS + ['cdn.jsdelivr.net', 'gh', 'hugh4086-glitch', 'lunyu-game-assets@main', 'ocean', 'img', ''].join('/'));
+const PBG = {};
+function portBg(eve) {
+  const k = eve ? 'port_eve' : 'port_day';
+  if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; }; im.src = OASSET + k + '.jpg'; PBG[k] = im; }
+  return PBG[k].ok ? PBG[k] : null;
+}
+function drawPortBg(x, im, w, h, gY, cam, wx) {
+  const k = PORT.W / im.width, ih = im.height * k, top = gY - im.height * .725 * k;
+  if (top > 0) x.drawImage(im, 0, 0, im.width, 2, -cam, 0, PORT.W, top + 1);
+  x.drawImage(im, -cam, top, PORT.W, ih);
+  if (top + ih < h) x.drawImage(im, 0, im.height - 2, im.width, 2, -cam, top + ih - 1, PORT.W, h - top - ih + 1);
+  const tint = { cloudy: .12, rain: .25, monsoon: .22, coldfront: .3, typhoon: .38 }[wx];
+  if (tint) { x.fillStyle = 'rgba(60,72,90,' + tint + ')'; x.fillRect(0, 0, w, h); }
+}
 function drawPort(c, t) {
   const x = c.x, w = c.w, h = c.h;
   const wx = (G && G.fc) || 'calm', lvw = WX[wx].lv;
   const gY = Math.round(h * .74);
   const cam = clamp(S.px - w / 2, 0, PORT.W - w); S.cam = cam;
+  const BG = portBg(G && G.eve);
+  if (BG) {
+    drawPortBg(x, BG, w, h, gY, cam, wx);
+    x.save(); x.translate(-cam, 0);
+    if (look().house) drawHouse(x, gY, t);
+    drawLighthouse(x, gY, t);
+    x.textAlign = 'center';
+    x.save(); x.translate(-140, 0);
+    if (G && G.up && G.up.market2) for (let i = 0; i < 10; i++) { x.fillStyle = ['#ffd36b', '#ff8a7a', '#7ee08f'][i % 3]; oval(x, 616 + i * 19, gY - 100 + Math.sin(t * 3 + i) * 1.5, 2.5, 2.5); x.fill(); }
+  } else {
   x.fillStyle = skyGrad(x, wx, h * .5); x.fillRect(0, 0, w, h);
   if (wx === 'calm' || wx === 'cloudy') { const g = x.createRadialGradient(w * .8, 34, 4, w * .8, 34, 60); g.addColorStop(0, 'rgba(255,245,200,1)'); g.addColorStop(.25, 'rgba(255,236,160,.9)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(w * .8 - 60, 0, 120, 100); }
   drawClouds(x, w, h, t, wx, { calm: 2, cloudy: 4, rain: 5, monsoon: 4, coldfront: 6, typhoon: 7 }[wx]);
@@ -2641,6 +2666,7 @@ function drawPort(c, t) {
   x.fillStyle = '#4a545e'; x.fillRect(1100, gY - 64, 60, 64);
   x.fillStyle = '#c0392b'; rrect(x, 1084, gY - 126, 96, 22, 5); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText('造船廠', 1132, gY - 110);
   x.strokeStyle = '#e0b341'; x.lineWidth = 4; x.beginPath(); x.moveTo(1210, gY); x.lineTo(1210, gY - 150); x.lineTo(1150, gY - 150); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.moveTo(1160, gY - 150); x.lineTo(1160, gY - 120 + Math.sin(t) * 4); x.stroke();
+  }
   drawBoatSide(x, 960, gY + 18, t, .9, look());
   x.fillStyle = '#c0392b'; x.font = 'bold 12px sans-serif'; x.fillText('你的船', 955, gY - 86);
   x.restore();
@@ -2672,7 +2698,7 @@ function drawPort(c, t) {
   x.restore();
   if (['rain', 'coldfront', 'typhoon'].includes(wx)) drawRain(x, w, h, t, wx === 'rain' ? 70 : 120, 4 + lvw);
   if (wx === 'coldfront' || wx === 'typhoon') { x.fillStyle = 'rgba(20,30,45,.18)'; x.fillRect(0, 0, w, h); }
-  if (G && G.eve) {
+  if (G && G.eve && !BG) {
     const dg = x.createLinearGradient(0, 0, 0, h); dg.addColorStop(0, 'rgba(30,18,80,.62)'); dg.addColorStop(1, 'rgba(15,15,45,.45)'); x.fillStyle = dg; x.fillRect(0, 0, w, h);
     const hx = 100 - cam; x.fillStyle = 'rgba(255,214,120,' + (.75 + .15 * Math.sin(t * 2)).toFixed(2) + ')'; x.fillRect(hx - 12, gY - 70, 24, 18);
     x.fillStyle = 'rgba(255,214,120,.18)'; oval(x, hx, gY - 60, 46, 30); x.fill();
