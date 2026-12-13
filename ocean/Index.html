@@ -120,6 +120,9 @@ textarea{min-height:160px}
 .talk.on{display:flex;animation:talkIn .25s ease-out}
 .talk img.av{object-fit:cover;background:#ddd}
 .sbox{max-height:58vh;overflow-y:auto}
+.idcard{background:#fff6dc;border:2px solid #e0b341;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:16px}
+.idcard .idt{font-weight:900;color:#8a5a00;margin-bottom:4px}
+.idcard p{margin:3px 0;line-height:1.5}
 .nhead{display:flex;align-items:center;gap:12px;margin-bottom:4px}
 .nhead h3{margin:0}
 .nav{flex:0 0 64px;width:64px;height:64px;border-radius:50%;object-fit:cover;background:#e8e2d4;box-shadow:0 2px 6px rgba(0,0,0,.2)}
@@ -608,6 +611,7 @@ function portAct() {
   if (sp.id === 'boat') openSail();
 }
 function goPort() {
+  if (G && G.look && G.look.sex) avSrc('player');
   ensureForecast();
   refreshOffers();
   if (G.cycle === 1 && !G.reflected && S.reflectDays > 0 && G.days >= S.reflectDays) G.diaryDue = true;
@@ -772,7 +776,7 @@ function td() { if (!G.td || G.td.d !== G.days) G.td = { d: G.days, ret: [], h0:
 function tdRet(code) { const t = td(); if (t.ret.indexOf(code) < 0) t.ret.push(code); }
 function capMood(text) { return /規矩|違規|沒顧好|含糊|找死/.test(text) ? 'stern' : 'calm'; }
 function avSrc(id, text) {
-  if ((id === 'player' || id === 'inner') && G && G.look && G.look.sex) { const k = 'p_player_' + G.look.sex; if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = OASSET + k + '.jpg'; PBG[k] = im; } return PBG[k].ok ? OASSET + k + '.jpg' : ''; }
+  if ((id === 'player' || id === 'inner') && G && G.look && G.look.sex) { const k = 'p_player_' + G.look.sex + '_' + (WEARC[G.look.shirt] ? G.look.shirt : 'yellow'); if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = OASSET + k + '.jpg'; PBG[k] = im; } return PBG[k].ok ? OASSET + k + '.jpg' : ''; }
   if (id === 'captain') return OASSET + 'p_captain_' + capMood(text || '') + '.jpg';
   if (NM[id] && id !== 'player' && id !== 'inner') return OASSET + 'p_' + id + '.jpg';
   return '';
@@ -2244,11 +2248,11 @@ async function microscope(q) {
   for (let i = 0; i < (summer ? 4 : 2); i++) list.push(pick(others));
   list.sort(() => Math.random() - .5);
   const keys = Object.keys(LARVAE);
-  const ref = '<details class="small" style="margin:6px 0"><summary><b>辨識小卡</b>（點開看特徵）</summary>' + keys.map(k => '<p style="margin:2px 0"><b>' + LARVAE[k].n + '</b>：' + LARVAE[k].key + '</p>').join('') + '</details>';
+  const ref = '<div class="idcard"><div class="idt">辨識小卡：先比對特徵再選</div>' + keys.map(k => '<p><b>' + LARVAE[k].n + '</b>：' + LARVAE[k].key + '</p>').join('') + '</div>';
   let ok = 0;
   for (let i = 0; i < list.length; i++) {
     const k = list[i];
-    const pr = modalAsk('<h3>顯微鏡下的吻仔魚（' + (i + 1) + '/' + list.length + '）</h3><p class="small">研究員：「看看這一隻，牠長大會是什麼魚？」</p><canvas id="mscope" width="320" height="140" style="width:100%;border-radius:70px;background:radial-gradient(circle,#2d4f63,#0d1f2b)"></canvas>' + ref, keys.map(x => ({ t: LARVAE[x].n, c: 'white' })));
+    const pr = modalAsk('<h3>顯微鏡下的吻仔魚（' + (i + 1) + '/' + list.length + '）</h3>' + lineHtml({ who: '林研究員', text: '看看這一隻，牠長大會是什麼魚？' }) + '<canvas id="mscope" width="320" height="140" style="width:100%;border-radius:70px;background:radial-gradient(circle,#2d4f63,#0d1f2b)"></canvas>' + ref, keys.map(x => ({ t: LARVAE[x].n, c: 'white' })));
     const cv = $('mscope'), x = cv.getContext('2d');
     drawLarva(x, k, 160, 70, 2.6);
     const c = await pr;
@@ -2259,7 +2263,14 @@ async function microscope(q) {
   }
   const cnt = {}; list.forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const oth = Object.keys(cnt).filter(k => k !== 'anch').map(k => LARVAE[k].n + ' ' + cnt[k] + ' 隻').join('、');
-  await modalAsk('<h3>調查結果</h3><p>你看的 ' + list.length + ' 隻魚苗裡，鯷魚苗有 ' + (cnt.anch || 0) + ' 隻；其他還有' + oth + '。你認對了 ' + ok + ' 隻。</p><div class="bubble">研究員：「漁業單位的調查說，吻仔魚主要是三種鯷魚的幼魚。可是你也看到了，別種魚的魚苗也會混在裡面一起被撈上來，這叫做混獲。牠們如果長大，就是鯖、鰺、鰻……」</div>' + (summer ? '<div class="bubble">「現在是夏天，正是許多魚苗長大的季節，所以混得特別多。很多縣市在夏天實施吻仔魚禁漁期，就是這個原因。」</div>' : '<div class="bubble">「到了夏天，許多魚苗正在長大，混在網裡的會更多。所以很多縣市在夏天實施吻仔魚禁漁期。」</div>') + '<p class="small muted">有人說吻仔魚是兩百多種魚苗，也有人說主要只是鯷魚苗。你覺得呢？可以把你的想法寫進航海日記。</p>', [{ t: '收下研究報酬' }]);
+  const rl = ['漁業單位的調查說，吻仔魚主要是三種鯷魚的幼魚。可是你也看到了，別種魚的魚苗也會混在裡面一起被撈上來，這叫做混獲。牠們如果長大，就是鯖、鰺、鰻……', summer ? '現在是夏天，正是許多魚苗長大的季節，所以混得特別多。很多縣市在夏天實施吻仔魚禁漁期，就是這個原因。' : '到了夏天，許多魚苗正在長大，混在網裡的會更多。所以很多縣市在夏天實施吻仔魚禁漁期。'];
+  let rh = '<p class="snar">你看的 ' + list.length + ' 隻魚苗裡，鯷魚苗有 ' + (cnt.anch || 0) + ' 隻；其他還有' + oth + '。你認對了 <b>' + ok + '</b> 隻。</p>';
+  await modalAsk('<h3>調查結果</h3><div class="sbox">' + rh + '</div>', [{ t: '繼續' }]);
+  for (let i = 0; i < rl.length; i++) {
+    rh += lineHtml({ who: '林研究員', text: rl[i] });
+    const last = i === rl.length - 1;
+    await modalAsk('<h3>調查結果</h3><div class="sbox">' + rh + '</div>' + (last ? '<p class="small muted">有人說吻仔魚是兩百多種魚苗，也有人說主要只是鯷魚苗。你覺得呢？可以把你的想法寫進航海日記。</p>' : ''), [{ t: last ? '收下研究報酬' : '繼續' }]);
+  }
   S.mood = null;
   return ok;
 }
