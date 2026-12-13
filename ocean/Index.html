@@ -1857,7 +1857,7 @@ async function landed(s, fi, method) {
   unlock(s.id, { count: 1, len: fi.len, wt: fi.wt });
   if (method === 'harpoon' && (s.id === '01' || s.id === '02') && !tutOn()) { G.ach = G.ach || {}; G.ach.harpoon = true; }
   if (tutOn()) { T.tutGot++; G.health = clamp(G.health - 1, 0, 100); seaLog('老船長幫你把魚拖上甲板。'); if (T.tutGot === 1) sayF('老船長', '「帶走一尾，海裡就少一尾。」'); return; }
-  questEv('land', s.id, method);
+  const qHit = questEv('land', s.id, method);
   if (method === 'harpoon' && (s.id === '01' || s.id === '02')) { td().harp = 'hit'; tdRet('ret:harp:hit'); }
   const twinP = s.id === '03' && T.twinPend; if (s.id === '03') T.twinPend = false;
   if (s.minLen && fi.len < s.minLen) {
@@ -1878,6 +1878,7 @@ async function landed(s, fi, method) {
     return;
   }
   const h = { id: s.id, len: fi.len, wt: fi.wt, age: 0, illegal: false };
+  if (qHit) h.q = 1;
   G.hold.push(h);
   if (T.landed.length + 1 >= holdCap()) seaLog('冰艙滿了。', 'hl');
   G.health = clamp(G.health - 1, 0, 100);
@@ -2448,10 +2449,11 @@ function qDone(q) {
   if (q.type === 'deliver') return qMatch(q).length >= q.n;
   return q.got >= q.n;
 }
-function qMatch(q) { return G.hold.map((h, i) => [h, i]).filter(x => x[0].id === q.sp && x[0].len >= (q.minLen || 0) && !x[0].illegal && fresh(x[0].age) > 0); }
+function qMatch(q) { return G.hold.map((h, i) => [h, i]).filter(x => x[0].id === q.sp && x[0].len >= (q.minLen || 0) && !x[0].illegal && !x[0].q && fresh(x[0].age) > 0); }
 function qProg(q) { if (q.type === 'health') return Math.round(G.health) + '/80'; return (q.type === 'deliver' ? Math.min(q.n, qMatch(q).length) : q.got) + '/' + q.n; }
 function questEv(ev, sp, m) {
   G.ach = G.ach || {};
+  let hit = 0;
   if (ev === 'release') G.ach.rel = (G.ach.rel || 0) + 1;
   (G.quests || []).forEach(q => {
     if (q.got >= q.n) return;
@@ -2463,10 +2465,11 @@ function questEv(ev, sp, m) {
     if (ev === 'line' && q.type === 'line') ok = true;
     if (ev === 'larva' && q.type === 'larva') { ok = true; q.month = G.month; }
     if (!ok) return;
-    q.got++;
+    q.got++; if (ev === 'land') hit++;
     if (q.got >= q.n && T) seaLog('任務完成！回港找' + WHO[q.g] + '回報。', 'good');
   });
   if (T) hudHold();
+  return hit;
 }
 function questExpire() {
   (G.quests || []).forEach(q => { if (q.due != null && G.days > q.due && !qDone(q)) { q.dead = true; addLog(WHO[q.g] + '的任務逾期了'); if (G.aff[q.g] != null) G.aff[q.g] = Math.max(0, G.aff[q.g] - 3); } });
@@ -2592,7 +2595,7 @@ function openBag() {
   else h += G.hold.map((f, i) => {
     const s = SP[f.id], fr = fresh(f.age), cl = guideClass(s.guide);
     const one = String(s.fact || '').split('。')[0];
-    return '<div class="bagItem" onclick="openCard(\'' + f.id + '\')"><canvas width="96" height="60" data-sp="' + f.id + '"></canvas><div><b>' + esc(s.name) + '</b> <span class="small">' + f.len + ' 公分・' + f.wt + ' 公斤</span><br><span class="small">新鮮度 ' + Math.round(fr * 100) + '%' + (f.illegal ? '・<span class="bad">未滿規定體長</span>' : '') + '</span>' + (s.guide ? ' <span class="light ' + cl + '">' + esc(s.guide) + '</span>' : '') + '<div class="small muted">' + esc(one) + (one ? '。' : '') + '</div></div></div>';
+    return '<div class="bagItem" onclick="openCard(\'' + f.id + '\')"><canvas width="96" height="60" data-sp="' + f.id + '"></canvas><div><b>' + esc(s.name) + '</b> <span class="small">' + f.len + ' 公分・' + f.wt + ' 公斤</span><br><span class="small">新鮮度 ' + Math.round(fr * 100) + '%' + (f.illegal ? '・<span class="bad">未滿規定體長</span>' : '') + (f.q ? '・已算進捕魚任務，不能再交給美玲姨' : '') + '</span>' + (s.guide ? ' <span class="light ' + cl + '">' + esc(s.guide) + '</span>' : '') + '<div class="small muted">' + esc(one) + (one ? '。' : '') + '</div></div></div>';
   }).join('');
   h += '<h3 style="margin-top:12px">漁具</h3><div class="stats">' + Object.keys(ITEMS).map(k => '<span class="chip">' + ITEMS[k].n + ' ' + (G.inv[k] || 0) + '</span>').join('') + '</div>';
   h += kidNotes();
