@@ -120,6 +120,8 @@ textarea{min-height:160px}
 .talk.on{display:flex;animation:talkIn .25s ease-out}
 .talk img.av{object-fit:cover;background:#ddd}
 .sbox{max-height:58vh;overflow-y:auto}
+.said{background:#fff6dc;border-radius:12px;padding:10px 12px;margin:8px 0}
+.said1{font-size:18px;font-weight:700;line-height:1.6;margin:2px 0 8px}
 .rnote{background:#eef5fb;border:1px dashed #2f6f9e;border-radius:10px;padding:8px 10px;margin:8px 0}
 .rnote b{color:#2f6f9e}
 .keyl{font-size:18px;font-weight:700;line-height:1.55;background:#fff6dc;border-left:5px solid #e0b341;border-radius:8px;padding:10px 12px;margin:10px 0}
@@ -848,7 +850,7 @@ async function playChapter(n) {
   if (g) {
     const lines = g.rows.filter(r => !r.opt), ch = g.rows.filter(r => r.opt).map(r => ({ opt: r.opt, resp: r.resp, who: r.who }));
     const c = await storySeq(chTitle(n), lines, ch);
-    if (c >= 0) { s.ans[n] = c; afterChoice(ch[c].opt); }
+    if (c >= 0) { s.ans[n] = c; s.ansT = s.ansT || {}; s.ansT[n] = ch[c].opt; afterChoice(ch[c].opt); }
   }
   s.ch = n + 1;
   addLog('劇情：第 ' + n + ' 章');
@@ -896,7 +898,7 @@ async function askQuiz(q) {
   const s = ST();
   const opts = [q.a, q.b, q.c].filter(Boolean);
   const head = npcHead('kid');
-  const c = await modalAsk(head + '<div class="bubble">「' + esc(q.q) + '」</div>', opts.map(o => ({ t: esc(o), c: 'white' })));
+  const c = await modalAsk(head + '<p class="small muted" style="margin:4px 0">小安好奇地問你：</p><div class="bubble">「' + esc(q.q) + '」</div>', opts.map(o => ({ t: esc(o), c: 'white' })));
   const ok = 'ABC'.charAt(c) === String(q.ans || '').trim().toUpperCase();
   s.q[q.id] = ok ? 'ok' : 'ng';
   s.kidLast = q.q;
@@ -2786,10 +2788,20 @@ function keyEvents() {
   if (G.qDone) L.push('你完成了 ' + G.qDone + ' 個任務');
   return '<div class="book"><p class="small"><b>你的這一年</b></p><ul class="list small" style="margin:4px 0">' + L.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul><p class="small muted">可以挑一件最難忘的事，連到〈鬼頭刀〉、〈丁挽〉或《老人與海》來寫。</p></div>';
 }
+function saidHtml() {
+  const s = G.st || {}, A = s.ansT || {}, ks = Object.keys(A).map(Number).sort((a, b) => a - b);
+  if (!ks.length) return '';
+  let h = '<div class="said">';
+  if (A[1]) h += '<p class="said1">第一晚，阿成伯問你為什麼出來討海。<br>你說：「' + esc(A[1]) + '」</p>';
+  const rest = ks.filter(k => k !== 1);
+  if (rest.length) h += '<p class="small"><b>這一年，你在港口還說過：</b></p><ul class="list small">' + rest.map(k => '<li>' + esc(chTitle(k)) + '：「' + esc(A[k]) + '」</li>').join('') + '</ul>';
+  if (s.endName) h += '<p class="small">這一年的結局：<b>' + esc(s.endName) + '</b></p>';
+  return h + '</div>';
+}
 function reflectForm() {
   show('s-shore'); drawShore('home');
   $('s-shore').querySelector('.topbar').style.display = G.reflected ? '' : 'none';
-  $('shoreBody').innerHTML = '<div class="panel"><h3>航海日記：這一年的心得</h3>' + keyEvents() + '<p class="small">可以寫：你最難忘的一次出海、你對某一種魚的想法、你在海上做過最難的選擇，或你怎麼看「為著魚，還是為著海」。</p><textarea id="refl" maxlength="3000"></textarea><div class="err" id="reflErr"></div><button class="btn" id="reflBtn" onclick="sendReflect()">交出心得</button></div>';
+  $('shoreBody').innerHTML = '<div class="panel"><h3>航海日記：這一年的心得</h3>' + saidHtml() + keyEvents() + '<p class="small">可以寫：你最難忘的一次出海、你對某一種魚的想法、你在海上做過最難的選擇，或你怎麼看「為著魚，還是為著海」，現在的你還會這樣回答嗎？</p><textarea id="refl" maxlength="3000"></textarea><div class="err" id="reflErr"></div><button class="btn" id="reflBtn" onclick="sendReflect()">交出心得</button></div>';
 }
 async function sendReflect() {
   const t = $('refl').value.trim(), btn = $('reflBtn');

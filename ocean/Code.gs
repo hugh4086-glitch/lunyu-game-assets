@@ -323,7 +323,7 @@ function teacherData(pw) {
 function statsOf_(json) {
   try {
     const g = JSON.parse(json || '{}'), a = g.ach || {};
-    return { dexTotal: g.dexTotal || 0, twin: !!a.twin, rel: a.rel || 0, illegal: a.illegal || 0, ghost: a.ghost || 0, theft: a.theft || 0, bow: !!a.bow, harpoon: !!a.harpoon, quests: g.qDone || 0, reflected: !!g.reflected };
+    return { dexTotal: g.dexTotal || 0, twin: !!a.twin, rel: a.rel || 0, illegal: a.illegal || 0, ghost: a.ghost || 0, theft: a.theft || 0, bow: !!a.bow, harpoon: !!a.harpoon, quests: g.qDone || 0, reflected: !!g.reflected, said: (g.st && g.st.ansT) || {}, ending: (g.st && g.st.endName) || '' };
   } catch (e) { return {}; }
 }
 

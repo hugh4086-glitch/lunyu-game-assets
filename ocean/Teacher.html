@@ -33,6 +33,7 @@ th{background:#f3f6f9;position:sticky;top:0}
 .wrapT{overflow:auto}
 .chipT{display:inline-block;background:#e3ebf2;border-radius:10px;padding:4px 10px;font-size:14px}
 .stat{background:rgba(255,255,255,.12);padding:3px 10px;border-radius:8px;font-size:14px}
+.sd{margin:8px 0 12px}.sdr{display:grid;grid-template-columns:minmax(0,9em) 1fr 4em;gap:8px;align-items:center;font-size:14px;margin:3px 0}.sdb{background:#e3e8ee;border-radius:6px;height:12px;overflow:hidden}.sdb i{display:block;height:100%;background:#2f78b0}
 </style>
 </head>
 <body>
@@ -56,6 +57,7 @@ th{background:#f3f6f9;position:sticky;top:0}
     <div class="box">
       <div class="row"><b>篩選</b><select id="fCls" onchange="renderPlay()"></select><span class="muted">「傷害保育」大於 0 的玩家會以紅字標示，可作為課堂討論素材。</span></div>
       <div id="classStat" class="row"></div>
+      <div id="saidStat"></div>
       <div class="wrapT"><table id="tPlay"></table></div>
     </div>
   </div>
@@ -134,6 +136,10 @@ function renderPlay() {
   const avg = n ? Math.round(rows.reduce((a, p) => a + (Number(p.health) || 0), 0) / n) : 0;
   const cnt = f => st.filter(f).length;
   $('classStat').innerHTML = n ? ['人數 ' + n, '平均海洋健康 ' + avg, '為一對鬼頭刀鬆手 ' + cnt(x => x.twin) + ' 人', '偷留小魚 ' + cnt(x => x.illegal > 0) + ' 人', '留下幽靈漁具 ' + cnt(x => x.ghost > 0) + ' 人', '傷害保育 ' + rows.filter(p => Number(p.harm) > 0).length + ' 人', '放流總次數 ' + st.reduce((a, x) => a + (x.rel || 0), 0), '鏢到旗魚 ' + cnt(x => x.harpoon) + ' 人', '看過海豚乘浪 ' + cnt(x => x.bow) + ' 人', '寫完航海日記 ' + cnt(x => x.reflected) + ' 人'].map(t => '<span class="chipT">' + t + '</span>').join('') : '';
+  const said = {}, ends = {};
+  st.forEach(x => { Object.keys(x.said || {}).forEach(k => { said[k] = said[k] || {}; const o = x.said[k]; said[k][o] = (said[k][o] || 0) + 1; }); if (x.ending) ends[x.ending] = (ends[x.ending] || 0) + 1; });
+  const ks = Object.keys(said).map(Number).sort((a, b) => a - b);
+  $('saidStat').innerHTML = ks.length || Object.keys(ends).length ? '<h3>劇情選擇分布</h3>' + ks.map(k => { const tot = Object.values(said[k]).reduce((a, b) => a + b, 0); return '<div class="sd"><b>第 ' + k + ' 章</b>' + Object.keys(said[k]).sort((a, b) => said[k][b] - said[k][a]).map(o => '<div class="sdr"><span>' + esc(o) + '</span><div class="sdb"><i style="width:' + Math.round(said[k][o] / tot * 100) + '%"></i></div><span>' + said[k][o] + ' 人</span></div>').join('') + '</div>'; }).join('') + (Object.keys(ends).length ? '<div class="sd"><b>結局</b>' + Object.keys(ends).map(e => '<div class="sdr"><span>' + esc(e) + '</span><div class="sdb"><i style="width:' + Math.round(ends[e] / n * 100) + '%"></i></div><span>' + ends[e] + ' 人</span></div>').join('') + '</div>' : '') : '';
   let h = '<tr><th>班級</th><th>座號／訪客</th><th>月份</th><th>階段</th><th>天數</th><th>圖鑑</th><th>金錢</th><th>海洋健康</th><th>傷害保育</th><th>更新時間</th><th></th></tr>';
   rows.forEach((p, i) => {
     h += '<tr><td>' + esc(groupOf(p)) + '</td><td>' + esc(who(p, i)) + '</td><td>' + esc(p.month) + ' 月</td><td>' + esc(p.status) + '</td><td>' + esc(p.days) + '</td><td>' + esc(p.dex) + ' / ' + esc((p.st && p.st.dexTotal) || 14) + '</td><td>' + esc(p.money) + '</td><td>' + esc(p.health) + '</td><td class="' + (Number(p.harm) > 0 ? 'bad' : '') + '">' + esc(p.harm) + '</td><td class="muted">' + esc(p.time) + '</td><td><button class="grey" onclick="resetP(this,\'' + esc(p.key) + '\')">清除存檔</button></td></tr>';
@@ -144,8 +150,9 @@ function renderPlay() {
 function renderRefl() {
   const f = $('fCls2').value || '全部';
   const rows = D.reflections.filter(r => f === '全部' || groupOf(r) === f).slice().reverse();
-  $('reflList').innerHTML = rows.length ? rows.map((r, i) => '<div class="refl"><b>' + esc(whoR(r, i)) + '</b> <span class="muted">' + esc(r.time) + '</span>\n' + esc(r.text) + '</div>').join('') : '<p class="muted">還沒有心得。學生走完一年後，會在遊戲裡回家寫下航海日記。</p>';
+  $('reflList').innerHTML = rows.length ? rows.map((r, i) => '<div class="refl"><b>' + esc(whoR(r, i)) + '</b> <span class="muted">' + esc(r.time) + '</span>' + firstSaid(r.key) + '\n' + esc(r.text) + '</div>').join('') : '<p class="muted">還沒有心得。學生走完一年後，會在遊戲裡回家寫下航海日記。</p>';
 }
+function firstSaid(key) { const p = D.players.find(x => x.key === key); const v = p && p.st && p.st.said && p.st.said['1']; return v ? ' <span class="chipT">第一晚：' + esc(v) + '</span>' : ''; }
 function reflRows() { const f = $('fCls2').value || '全部'; return D.reflections.filter(r => f === '全部' || groupOf(r) === f).slice().reverse(); }
 function exportRefl() {
   const rows = reflRows();
