@@ -2556,6 +2556,9 @@ function drawBoatSide(x, cx, wy, t, sc, lk) {
   x.save(); x.translate(cx, wy + bob); x.scale(sc, sc);
   x.fillStyle = '#7b4a2a'; x.fillRect(-4, -78, 4, 60);
   x.fillStyle = '#e8463a'; x.beginPath(); x.moveTo(0, -78); x.lineTo(22, -72); x.lineTo(0, -66); x.fill();
+  const bi = lk ? spr('boat_' + (BOATC[lk.boat] ? lk.boat : 'red')) : null;
+  if (bi) x.drawImage(bi, -78, -46, 162, 162 * bi.height / bi.width);
+  else {
   x.fillStyle = '#eef1f3'; rrect(x, -38, -36, 40, 22, 4); x.fill();
   x.fillStyle = '#5c86a8'; x.fillRect(-32, -31, 9, 8); x.fillRect(-19, -31, 9, 8);
   x.beginPath(); x.moveTo(-74, -16); x.lineTo(62, -16); x.quadraticCurveTo(72, -14, 78, -24); x.lineTo(70, 6); x.quadraticCurveTo(0, 14, -66, 6); x.closePath();
@@ -2563,12 +2566,13 @@ function drawBoatSide(x, cx, wy, t, sc, lk) {
   x.strokeStyle = '#2b3b4b'; x.lineWidth = 1.2; x.stroke();
   x.strokeStyle = '#5a3a22'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(70, -22); x.lineTo(104, -26); x.stroke();
   x.lineWidth = 1; x.beginPath(); x.moveTo(84, -24); x.lineTo(84, -36); x.moveTo(94, -25); x.lineTo(94, -37); x.moveTo(82, -36); x.lineTo(96, -37); x.stroke();
+  }
   if (lk && lk.flag) {
     x.strokeStyle = '#555'; x.lineWidth = .8; x.beginPath(); x.moveTo(-2, -78); x.lineTo(76, -24); x.moveTo(-2, -78); x.lineTo(-72, -18); x.stroke();
     const C2 = ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#e67e22'];
     for (let i = 1; i < 7; i++) { const u = i / 7; [[76, -24], [-72, -18]].forEach((e2, j) => { const fx = -2 + (e2[0] + 2) * u, fy = -78 + (e2[1] + 78) * u; x.fillStyle = C2[(i + j) % 6]; x.beginPath(); x.moveTo(fx - 4, fy); x.lineTo(fx + 4, fy); x.lineTo(fx, fy + 9 + Math.sin(t * 4 + i) * 1.5); x.fill(); }); }
   }
-  if (lk && lk.name) { x.fillStyle = '#14202e'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText(lk.name + '號', -10, -3); }
+  if (lk && lk.name) { x.fillStyle = '#14202e'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center'; x.fillText(lk.name + '號', -10, bi ? -8 : -3); }
   x.restore();
 }
 function waterBand(x, y0, y1, w, t, lvw, cam) {
@@ -2621,6 +2625,17 @@ function portBg(eve) {
   if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; }; im.src = OASSET + k + '.jpg'; PBG[k] = im; }
   return PBG[k].ok ? PBG[k] : null;
 }
+function spr(k) {
+  if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { im.bad = true; }; im.src = OASSET + k + '.png'; PBG[k] = im; }
+  return PBG[k].ok ? PBG[k] : null;
+}
+function drawHouseImg(x, gY, eve) {
+  const im = spr('house' + (look().house || 0) + (eve ? '_eve' : '_day'));
+  if (!im) return false;
+  const w = 180, hh = w * im.height / im.width;
+  x.drawImage(im, 12, gY + 3 - hh, w, hh);
+  return true;
+}
 function drawPortBg(x, im, w, h, gY, cam, wx) {
   const k = PORT.W / im.width, ih = im.height * k, top = gY - im.height * .725 * k;
   if (top > 0) x.drawImage(im, 0, 0, im.width, 2, -cam, 0, PORT.W, top + 1);
@@ -2638,7 +2653,7 @@ function drawPort(c, t) {
   if (BG) {
     drawPortBg(x, BG, w, h, gY, cam, wx);
     x.save(); x.translate(-cam, 0);
-    drawHouse(x, gY, t);
+    if (!drawHouseImg(x, gY, G && G.eve)) drawHouse(x, gY, t);
     drawLighthouse(x, gY, t);
     x.textAlign = 'center';
     x.save(); x.translate(-140, 0);
