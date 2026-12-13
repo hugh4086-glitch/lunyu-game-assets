@@ -120,6 +120,9 @@ textarea{min-height:160px}
 .talk.on{display:flex;animation:talkIn .25s ease-out}
 .talk img.av{object-fit:cover;background:#ddd}
 .sbox{max-height:58vh;overflow-y:auto}
+.nhead{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.nhead h3{margin:0}
+.nav{flex:0 0 64px;width:64px;height:64px;border-radius:50%;object-fit:cover;background:#e8e2d4;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .sl{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
 .sav{flex:0 0 52px;width:52px;height:52px;border-radius:50%;object-fit:cover;background:#e8e2d4}
 .sav.me{display:flex;align-items:center;justify-content:center;background:#334e68;color:#fff;font-weight:900}
@@ -608,7 +611,7 @@ function goPort() {
   ensureForecast();
   refreshOffers();
   if (G.cycle === 1 && !G.reflected && S.reflectDays > 0 && G.days >= S.reflectDays) G.diaryDue = true;
-  if (G.health < 60 && !G.hpWarn && G.tutDone) { G.hpWarn = true; whenFree(async () => { const head = '<h3>研究員急急忙忙地跑來</h3>'; await questTalk('researcher', head); renderPort(); }); }
+  if (G.health < 60 && !G.hpWarn && G.tutDone) { G.hpWarn = true; whenFree(async () => { const head = '<div class="nhead">' + avTag('researcher', '', 'nav') + '<h3>林研究員急急忙忙地跑來</h3></div>'; await questTalk('researcher', head); renderPort(); }); }
   if (G.health >= 70) G.hpWarn = false;
   if (G.inv.lure + G.inv.live < 1 && G.money < ITEMS.live.price) { G.inv.lure = 1; toast('老船長塞給你一個舊假餌：「先拿去用。」'); }
   S.lastSpot = null;
@@ -718,7 +721,7 @@ async function chatNPC(who) {
   }
   if (today) addLog('和' + WHO[who] + '聊天');
   saveNow();
-  const head = '<h3>' + NM[who] + ' <span class="hearts">' + hearts(G.aff[who]) + '</span></h3>';
+  const head = npcHead(who, ' <span class="hearts">' + hearts(G.aff[who]) + '</span>');
   await modalAsk(head + '<div class="bubble">' + (say ? '「' + esc(say) + '」' : (l ? '「' + esc(l.text) + '」' + (l.src ? ' <span class="src">——' + esc(l.src) + '</span>' : '') : '……')) + '</div>' + extra, [{ t: '好' }]);
   refreshOffers();
   await questTalk(who, head);
@@ -880,13 +883,13 @@ function quizFor(chPlayed) {
 async function askQuiz(q) {
   const s = ST();
   const opts = [q.a, q.b, q.c].filter(Boolean);
-  const head = '<h3>' + NM.kid + '</h3>';
-  const c = await modalAsk(head + lineHtml({ who: '小安', text: q.q }), opts.map(o => ({ t: esc(o), c: 'white' })));
+  const head = npcHead('kid');
+  const c = await modalAsk(head + '<div class="bubble">「' + esc(q.q) + '」</div>', opts.map(o => ({ t: esc(o), c: 'white' })));
   const ok = 'ABC'.charAt(c) === String(q.ans || '').trim().toUpperCase();
   s.q[q.id] = ok ? 'ok' : 'ng';
   s.kidLast = q.q;
   if (ok) { G.xpK += 2; if (s.kidQ === q.id) s.kidQ = ''; } else s.kidQ = q.id;
-  await modalAsk(head + lineHtml({ who: '小安', text: ok ? q.ok : q.ng }) + (ok ? '<p class="small" style="color:#2e7d4a">海識 +2</p>' : '<p class="small muted">答案在圖鑑裡。之後走到小安旁邊，可以再回答一次。</p>'), [{ t: '好' }]);
+  await modalAsk(head + '<div class="bubble">「' + esc(ok ? q.ok : q.ng) + '」</div>' + (ok ? '<p class="small" style="color:#2e7d4a">海識 +2</p>' : '<p class="small muted">答案在圖鑑裡。之後走到小安旁邊，可以再回答一次。</p>'), [{ t: '好' }]);
   if (!ok && opts.length) S.afterStory = S.afterStory || 'dex';
 }
 async function storyEvening(noAfter) {
@@ -944,12 +947,13 @@ async function storyCh1() {
   if (q) await askQuiz(q);
   saveNow();
 }
+function npcHead(who, extra) { return '<div class="nhead">' + avTag(who, '', 'nav') + '<h3>' + (NM[who] || WHO[who] || '') + (extra || '') + '</h3></div>'; }
 function kidLine() { const s = ST(); return s.kidLast || ''; }
 async function kidTalk() {
   const s = ST();
   const q = s.kidQ && (stories().quiz || []).find(x => x.id === s.kidQ);
   if (q && readable(q)) { await askQuiz(q); saveNow(); renderPort(); const a = S.afterStory; S.afterStory = ''; if (a === 'dex') openDex(); return; }
-  await modalAsk('<h3>' + NM.kid + '</h3>' + (kidLine() ? lineHtml({ who: '小安', text: kidLine() }) : '<p class="muted">小安正看著海。</p>'), [{ t: '好' }]);
+  await modalAsk(npcHead('kid') + (kidLine() ? '<div class="bubble">「' + esc(kidLine()) + '」</div>' : '<p class="muted">小安正看著海。</p>'), [{ t: '好' }]);
 }
 function dexAddHtml(id, tab) {
   return (stories().dexadd || []).filter(r => String(r.sp).padStart(2, '0') === id && r.tab === tab && r.text).map(r => '<p>' + esc(r.text) + '</p>' + (r.src ? '<p class="muted small">資料來源：' + esc(r.src) + '</p>' : '')).join('');
@@ -1376,12 +1380,14 @@ function updateSea(dt) {
 const TALKC = { '老船長': ['#2f4a63', '船'], '水手': ['#c0392b', '水'], '研究員': ['#2f6f9e', '研'] };
 function say(name, text) {
   if (!T) return;
+  if (T.tut && !S.sayForce) return;
   T.logs.push({ t: '<b>' + name + '</b>：' + text, c: 'hl' });
   S.talkQ = S.talkQ || [];
   if (S.talkQ.length > 5) S.talkQ.shift();
   S.talkQ.push({ n: name, t: text });
   if (!S.talkOn) talkNext();
 }
+function sayF(name, text) { S.sayForce = true; say(name, text); S.sayForce = false; }
 function talkNext() {
   clearTimeout(S.talkT);
   const box = $('seaTalk'), st = $('seaStage');
@@ -1421,7 +1427,7 @@ function choose(opts, html) {
   });
 }
 function shout(who, ctx) {
-  if (!T || !T.crew[who]) return;
+  if (!T || !T.crew[who] || T.tut) return;
   const now = performance.now(); if (T.lastShout && now - T.lastShout < 5000) return; T.lastShout = now;
   const l = C.lines.filter(x => x.who === who && x.ctx === ctx);
   if (!l.length) return;
@@ -1448,8 +1454,7 @@ async function encounterEnt(e) {
       if (T.tutGot >= T.tut) {
         T.tut++; coach(TUTC[T.tut]);
         if (T.tut === 2) await xpkIntro();
-        if (T.tut === 3) { T.wx = 'monsoon'; $('seaInfo').textContent = dayLabel() + '・' + WX.monsoon.n + '・老船長'; seaLog('東北季風吹起來了，白浪一片接一片。', 'hl'); seaLog('<b>老船長</b>：「浪大，船走不快，鏢台也晃。可是丁挽就愛這種天氣浮上來。」', 'hl'); }
-        if (T.tut === 4) seaLog('<b>老船長</b>：「看，海龜。」', 'hl');
+        if (T.tut === 3) { T.wx = 'monsoon'; $('seaInfo').textContent = dayLabel() + '・' + WX.monsoon.n + '・老船長'; seaLog('東北季風吹起來了，白浪一片接一片。', 'hl'); }
         if (T.tut < 5) tutSpawn();
       }
       else if (!T.ents.some(x => x.tut && !x.done)) tutSpawn();
@@ -1800,7 +1805,7 @@ async function landed(s, fi, method) {
   G.xpS += 6 + Math.round(fi.f * 6);
   unlock(s.id, { count: 1, len: fi.len, wt: fi.wt });
   if (method === 'harpoon' && (s.id === '01' || s.id === '02') && !tutOn()) { G.ach = G.ach || {}; G.ach.harpoon = true; }
-  if (tutOn()) { T.tutGot++; G.health = clamp(G.health - 1, 0, 100); seaLog('老船長幫你把魚拖上甲板。'); if (T.tutGot === 1) seaLog('<b>老船長</b>：「每帶走一尾，海裡就少一尾。海的健康，是大家一起顧的。」', 'hl'); return; }
+  if (tutOn()) { T.tutGot++; G.health = clamp(G.health - 1, 0, 100); seaLog('老船長幫你把魚拖上甲板。'); if (T.tutGot === 1) sayF('老船長', '「帶走一尾，海裡就少一尾。」'); return; }
   questEv('land', s.id, method);
   if (method === 'harpoon' && (s.id === '01' || s.id === '02')) { td().harp = 'hit'; tdRet('ret:harp:hit'); }
   const twinP = s.id === '03' && T.twinPend; if (s.id === '03') T.twinPend = false;
@@ -1909,7 +1914,7 @@ function nightfall() {
 }
 function askReturn() {
   if (!T || T.ended || T.fight || T.aim) return;
-  if (tutOn()) { seaLog('老船長：「教完再回去。」', 'hl'); return; }
+  if (tutOn()) { sayF('老船長', '「教完再回去。」'); return; }
   const b = $('bHome');
   if (!b.classList.contains('red')) { b.classList.add('red'); b.textContent = '再按一次返航'; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('red'); b.textContent = '返航'; }, 3000); return; }
   b.classList.remove('red'); b.textContent = '返航';
@@ -2461,7 +2466,7 @@ function openQuests() {
 }
 async function talkNPC(g) {
   refreshOffers();
-  const head = '<h3>' + (NM[g] || WHO[g]) + '</h3>';
+  const head = npcHead(g, '');
   const qt = await questTalk(g, head);
   if (qt && g !== 'researcher') { renderPort(); return; }
   if (g === 'researcher') {
