@@ -618,6 +618,7 @@ function goPort() {
   show('s-port');
   renderPort();
   if (G.eve && storyOn() && ST().played !== G.days) whenFree(() => { if (G.eve && ST().played !== G.days) storyEvening(); });
+  if (G.tutDone && !look().sex) whenFree(() => { if (!look().sex) askSex().then(renderPort); });
   if (G.fcSeen !== G.days) whenFree(() => { if (G.fcSeen === G.days) return; G.fcSeen = G.days; showForecast(); });
   if ((G.yearEnd || G.diaryDue) && !G.reflected) whenFree(() => { if ((G.yearEnd || G.diaryDue) && !G.reflected && $('s-port').classList.contains('on')) yearEndPrompt(); });
   if (G.yearEnd && G.reflected && !G.journal) whenFree(async () => { if (G.journal) return; G.cycle = 2; G.journal = true; addLog('走完一年，開啟海洋日誌'); saveNow(); await modalAsk('<h3>一年過去了</h3><p>你在黑潮上走過了四季。「海洋日誌」開啟了：從現在起，可以在港口選擇要出海的月份，去找錯過的魚。</p>', [{ t: '好' }]); renderPort(); });
@@ -771,6 +772,7 @@ function td() { if (!G.td || G.td.d !== G.days) G.td = { d: G.days, ret: [], h0:
 function tdRet(code) { const t = td(); if (t.ret.indexOf(code) < 0) t.ret.push(code); }
 function capMood(text) { return /規矩|違規|沒顧好|含糊|找死/.test(text) ? 'stern' : 'calm'; }
 function avSrc(id, text) {
+  if ((id === 'player' || id === 'inner') && G && G.look && G.look.sex) { const k = 'p_player_' + G.look.sex; if (!PBG[k]) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = OASSET + k + '.jpg'; PBG[k] = im; } return PBG[k].ok ? OASSET + k + '.jpg' : ''; }
   if (id === 'captain') return OASSET + 'p_captain_' + capMood(text || '') + '.jpg';
   if (NM[id] && id !== 'player' && id !== 'inner') return OASSET + 'p_' + id + '.jpg';
   return '';
@@ -780,8 +782,10 @@ function avTag(id, text, cls) {
   if (src) return '<img class="' + (cls || 'sav') + '" src="' + src + '" alt="">';
   return '<div class="' + (cls || 'sav') + ' me">' + (id === 'inner' ? '…' : '你') + '</div>';
 }
+function pText(t) { t = String(t || ''); return G && G.look && G.look.sex === 'f' ? t.replace('讓他來', '讓她來') : t; }
 function lineHtml(l) {
   const id = whoId(l.who), inner = id === 'inner';
+  l = Object.assign({}, l, { text: pText(l.text) });
   const nm = id === 'player' ? '' : (NM[id] || esc(l.who || ''));
   const tx = inner ? '<i>（' + esc(l.text) + '）</i>' : '「' + esc(l.text) + '」';
   return '<div class="sl">' + avTag(id, l.text) + '<div><div class="snm">' + nm + '</div><div class="stx">' + tx + (l.src ? '<span class="src">——' + esc(l.src) + '</span>' : '') + '</div></div></div>';
@@ -938,6 +942,10 @@ async function playEnding() {
     await modalAsk('<h3>結局｜' + esc(s.endName) + '</h3><div class="sbox">' + h + '</div>', [{ t: i === rows.length - 1 ? '好' : '繼續' }]);
   }
 }
+async function askSex() {
+  const c = await modalAsk('<h3>你的角色</h3><p>選一個你在遊戲裡的樣子。之後可以到「設定」更改。</p>', [{ t: '男生', c: 'blue' }, { t: '女生', c: 'blue' }]);
+  look().sex = c === 1 ? 'f' : 'm'; saveNow();
+}
 async function storyCh1() {
   if (!storyOn()) return;
   const s = ST();
@@ -964,6 +972,7 @@ async function prologue() {
   ensureForecast();
   show('s-port');
   renderPort();
+  if (!look().sex) await askSex();
   await modalAsk('<h3>序章</h3><p>《老人與海》的聖地牙哥出海八十五天，最後只帶回一副大魚的骨架。</p><p>讀完這個故事，你決定回到黑潮，當一個討海人。</p><div class="bubble">老船長：「先跟我出海一趟，我教你。」</div>', [{ t: '上船' }]);
   G.intro = true;
   startSea({ tut: true });
@@ -1027,6 +1036,7 @@ const UPG = {
   circle: { n: '圓形鉤', cost: 2500, d: '延繩改用圓形鉤。圓形鉤比較不容易被海龜吞進喉嚨，誤捕海龜大大減少。', k: 'eco' },
   clean: { n: '認養海岸', cost: 4000, d: '出錢請人定期淨灘、清海廢。每個月海洋健康 +1。', k: 'eco' }
 };
+function yardStay(msg) { stay(() => openYard()); mtoast(msg); }
 function openYard(msg) {
   G.up = G.up || {};
   show('s-shore'); drawShore('yard'); $('s-shore').querySelector('.topbar').style.display = '';
@@ -1069,27 +1079,27 @@ async function buyLook(k, v) {
   if (k === 'name') { v = ($('bName').value || '').trim().slice(0, 6); if (!v) return toast('先輸入船名'); c = 600; msg = '船身漆上「' + v + '號」了！'; }
   if (k === 'shirt' || k === 'hat') { if (L[k] === v) return; c = 300; msg = '換好了！'; }
   c = lookCost(c);
-  if (G.money < c) return stay(() => openYard('錢不夠，還差 ' + money(c - G.money) + '。'));
+  if (G.money < c) return yardStay('錢不夠，還差 ' + money(c - G.money) + '。');
   const what = { house: '改建家', boat: '把漁船漆成' + (BOATC[v] ? BOATC[v][0] : '') + '色', flag: '掛上大漁旗', name: '漆上船名「' + esc(v) + '號」', shirt: '換衣服顏色', hat: '換帽子顏色' }[k];
   const pv = k === 'boat' ? '<div style="text-align:center;background:#1d6596;border-radius:10px;padding:10px;margin:6px 0"><img src="' + OASSET + 'boat_' + v + '.png" alt="" style="width:70%;max-width:260px"></div>' : '';
   const ok = await modalAsk('<h3>確定要' + what + '嗎？</h3>' + pv + '<p>要花 <b>' + money(c) + '</b>，買完剩 ' + money(G.money - c) + '。</p>', [{ t: '確定購買', c: 'green' }, { t: '再想想', c: 'grey' }]);
   if (ok !== 0) return stay(() => openYard());
-  if (G.money < c) return stay(() => openYard('錢不夠，還差 ' + money(c - G.money) + '。'));
+  if (G.money < c) return yardStay('錢不夠，還差 ' + money(c - G.money) + '。');
   G.money -= c;
   if (k === 'house') L.house++; else if (k === 'flag') L.flag = true; else L[k] = v;
-  addLog('外觀：' + msg); saveNow(); toast(msg); stay(() => openYard());
+  addLog('外觀：' + msg); saveNow(); yardStay(msg);
 }
 function upCost(k) { const c = k === 'hold' ? HOLDC[Math.min(2, holdLv())] : UPG[k].cost; return shortMode() ? Math.round(c * .6 / 100) * 100 : c; }
 function buyUp(k) {
   const u = UPG[k];
   if (upDone(k)) return;
   const cst = upCost(k);
-  if (G.money < cst) return openYard('錢不夠，還差 ' + money(cst - G.money) + '。');
+  if (G.money < cst) return yardStay('錢不夠，還差 ' + money(cst - G.money) + '。');
   G.money -= cst;
   if (k === 'hold') G.up.hold = holdLv() + 1; else G.up[k] = true;
   addLog((u.k === 'boat' ? '升級' : '建造') + u.n); saveNow();
   if (k === 'lamp') toast('出海回來的晚上，到船邊就能夜釣');
-  openYard(k === 'hold' ? '冰艙加大了！現在一趟能裝 ' + holdCap() + ' 尾。' : u.n + (u.k === 'boat' ? '升級完成！' : '蓋好了！'));
+  yardStay(k === 'hold' ? '冰艙加大了！現在一趟能裝 ' + holdCap() + ' 尾。' : u.n + (u.k === 'boat' ? '升級完成！' : '蓋好了！'));
 }
 function readShelf(id) {
   const b = C.books.find(x => x.id === id); if (!b) return;
@@ -2112,8 +2122,8 @@ function buyItem(k) {
 }
 function repairBoat() {
   const c = (100 - Math.round(G.boat)) * REPAIR;
-  if (G.money < c) return openYard('錢不夠修船，還差 ' + money(c - G.money) + '。');
-  G.money -= c; G.boat = 100; saveNow(); openYard('船修好了！船況回到 100。');
+  if (G.money < c) return yardStay('錢不夠修船，還差 ' + money(c - G.money) + '。');
+  G.money -= c; G.boat = 100; saveNow(); yardStay('船修好了！船況回到 100。');
 }
 function walletBar() { return '<div class="wallet">💰 ' + money(G.money) + '</div>'; }
 
@@ -2174,8 +2184,10 @@ function toggleMusic() {
 }
 function openSettings() {
   const one = document.body.classList.contains('onehand');
-  modal('<h3>設定</h3><div class="setRow"><div><b>單手操作</b><div class="small muted">點港口畫面，人物就會走過去；點到人或建築會直接進入。</div></div><button class="btn ' + (one ? 'green' : 'grey') + '" onclick="setOneHand(' + (!one) + ')">' + (one ? '已開啟' : '已關閉') + '</button></div><div class="setRow"><div><b>背景音樂</b></div><button class="btn ' + (MU.on ? 'green' : 'grey') + '" onclick="toggleMusic();openSettings()">' + (MU.on ? '已開啟' : '已關閉') + '</button></div><button class="btn" onclick="closeModal()">關閉</button>');
+  const sx = look().sex;
+  modal('<h3>設定</h3><div class="setRow"><div><b>你的角色</b><div class="small muted">港口裡的樣子和對話頭像。</div></div><div style="display:flex;gap:6px"><button class="btn ' + (sx === 'm' ? 'green' : 'grey') + '" style="width:auto;margin:0;padding:8px 14px" onclick="setSex(\'m\')">男生</button><button class="btn ' + (sx === 'f' ? 'green' : 'grey') + '" style="width:auto;margin:0;padding:8px 14px" onclick="setSex(\'f\')">女生</button></div></div><div class="setRow"><div><b>單手操作</b><div class="small muted">點港口畫面，人物就會走過去；點到人或建築會直接進入。</div></div><button class="btn ' + (one ? 'green' : 'grey') + '" onclick="setOneHand(' + (!one) + ')">' + (one ? '已開啟' : '已關閉') + '</button></div><div class="setRow"><div><b>背景音樂</b></div><button class="btn ' + (MU.on ? 'green' : 'grey') + '" onclick="toggleMusic();openSettings()">' + (MU.on ? '已開啟' : '已關閉') + '</button></div><button class="btn" onclick="closeModal()">關閉</button>');
 }
+function setSex(v) { look().sex = v; saveNow(); S.lastSpot = '?'; openSettings(); }
 function setOneHand(v) {
   document.body.classList.toggle('onehand', !!v);
   try { localStorage.setItem('oceanOneHand', v ? '1' : '0'); } catch (e) {}
@@ -2968,7 +2980,7 @@ function drawPort(c, t) {
     const mk = n.id !== 'kid' && G && G.qIdx != null ? questMark(n.id) : '';
     if (mk) { const by = top - 6 + Math.sin(t * 3) * 2; x.fillStyle = mk === 'done' ? '#3f9d5a' : '#f0b429'; oval(x, n.x, by, 10, 10); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText(mk === 'done' ? '✔' : '！', n.x, by + 5); }
   });
-  drawPersonSide(x, S.px, gY, { shirt: WEARC[look().shirt][1], pants: '#334e68', hat: WEARC[look().hat][1], hair: '#262321' }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
+  drawPersonSide(x, S.px, gY, { shirt: WEARC[look().shirt][1], pants: '#334e68', hat: WEARC[look().hat][1], hair: '#262321', tail: look().sex === 'f' }, S.keys.left || S.keys.right || S.keys.auto ? S.walk : 0, S.face, 1.3);
   const sp = nearSpot();
   if (sp && sp.id !== 'captain' && sp.id !== 'sailor') { x.fillStyle = '#ffd36b'; const ay = gY - 150 + Math.sin(t * 4) * 4; x.beginPath(); x.moveTo(sp.x - 8, ay); x.lineTo(sp.x + 8, ay); x.lineTo(sp.x, ay + 10); x.fill(); }
   if (S.npcSay && sp && sp.id === S.npcSay.who) {
