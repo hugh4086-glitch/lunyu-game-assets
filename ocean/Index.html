@@ -110,7 +110,7 @@ textarea{min-height:160px}
 .tipBox{border-left:5px solid #f0b429;padding-left:8px}
 .wallet{position:sticky;top:0;z-index:3;background:#f0b429;color:#14202e;font-weight:900;font-size:20px;text-align:center;border-radius:12px;padding:8px;margin:8px 0;box-shadow:0 3px 8px rgba(0,0,0,.3)}
 .book .clue{font-size:16px;line-height:1.6;margin:2px 0}
-.seaBtns.three{grid-template-columns:.8fr 1.3fr 1fr}
+.seaBtns.three{grid-template-columns:.75fr .75fr 1.3fr .9fr;gap:6px}
 .hud .tag.money{background:rgba(240,180,41,.96);color:#14202e;font-weight:900;font-size:15px;padding:3px 12px}
 .hud .tag.money.bump{animation:bump .5s}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -120,6 +120,9 @@ textarea{min-height:160px}
 .talk.on{display:flex;animation:talkIn .25s ease-out}
 .talk img.av{object-fit:cover;background:#ddd}
 .sbox{max-height:58vh;overflow-y:auto}
+.rnote{background:#eef5fb;border:1px dashed #2f6f9e;border-radius:10px;padding:8px 10px;margin:8px 0}
+.rnote b{color:#2f6f9e}
+.keyl{font-size:18px;font-weight:700;line-height:1.55;background:#fff6dc;border-left:5px solid #e0b341;border-radius:8px;padding:10px 12px;margin:10px 0}
 .idcard{background:#fff6dc;border:2px solid #e0b341;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:16px}
 .idcard .idt{font-weight:900;color:#8a5a00;margin-bottom:4px}
 .idcard p{margin:3px 0;line-height:1.5}
@@ -257,6 +260,7 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
   </div>
   <div class="seaBtns three">
     <button class="btn white" id="bDexSea" onclick="seaDex()">圖鑑</button>
+    <button class="btn white" id="bRecSea" onclick="seaRec()">成就</button>
     <button class="btn blue" id="bLine" onclick="dropLine()">放延繩</button>
     <button class="btn" id="bHome" onclick="askReturn()">返航</button>
   </div>
@@ -284,7 +288,7 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
 </div>
 
 <div class="screen" id="s-rec">
-  <div class="topbar"><button onclick="backPort()">回港口</button></div>
+  <div class="topbar"><button id="recBack" onclick="recBack()">回港口</button></div>
   <div class="panel" id="recBody"></div>
   <p class="mini">設計者 © Hugh.J</p>
 </div>
@@ -766,7 +770,7 @@ function modalAsk(html, opts) {
 
 /* ---------- 劇情（V2.1） ---------- */
 const NM = { captain: '老船長 阿成伯', sailor: '水手 阿傑', monger: '魚販 美玲姨', researcher: '林研究員', kid: '漁村孩子 小安', player: '你', inner: '你心裡想' };
-const CNW = { '阿成伯': 'captain', '老船長': 'captain', '阿傑': 'sailor', '水手': 'sailor', '美玲姨': 'monger', '魚販': 'monger', '林研究員': 'researcher', '研究員': 'researcher', '小安': 'kid', '玩家': 'player', '你': 'player', '玩家（內心）': 'inner' };
+const CNW = { '（你心裡想）': 'inner', '阿成伯': 'captain', '老船長': 'captain', '阿傑': 'sailor', '水手': 'sailor', '美玲姨': 'monger', '魚販': 'monger', '林研究員': 'researcher', '研究員': 'researcher', '小安': 'kid', '玩家': 'player', '你': 'player', '玩家（內心）': 'inner' };
 const CHEV = { 3: 'ret:larvae', 4: 'ret:bow', 5: 'ret:twin', 6: 'ret:under', 7: 'ret:hairtail', 8: 'ret:line', 10: 'ret:shark', 11: 'ret:harp' };
 function whoId(n) { return CNW[String(n || '').trim()] || ''; }
 function stories() { return (C && C.story) || {}; }
@@ -876,7 +880,7 @@ function dailyPick() {
   if (!L.length) return null;
   const r = pick(L); s.dl[r.text] = G.days; return r;
 }
-function readable(q) { const id = String(q.dex || '').replace(/\D/g, ''); return !id || !!G.dex[id.length < 2 ? '0' + id : id]; }
+function readable(q) { const id = String(q.dex || '').replace(/\D/g, ''); if (NOTEQ[q.id] && !notesOn()) return false; return !id || !!G.dex[id.length < 2 ? '0' + id : id]; }
 function quizFor(chPlayed) {
   const s = ST(), Q = (stories().quiz || []).filter(q => q.q && s.q[q.id] !== 'ok' && readable(q));
   if (chPlayed) {
@@ -898,8 +902,16 @@ async function askQuiz(q) {
   s.kidLast = q.q;
   if (ok) { G.xpK += 2; if (s.kidQ === q.id) s.kidQ = ''; } else s.kidQ = q.id;
   await modalAsk(head + '<div class="bubble">「' + esc(ok ? q.ok : q.ng) + '」</div>' + (ok ? '<p class="small" style="color:#2e7d4a">海識 +2</p>' : '<p class="small muted">答案在圖鑑裡。之後走到小安旁邊，可以再回答一次。</p>'), [{ t: '好' }]);
-  if (!ok && opts.length) S.afterStory = S.afterStory || 'dex';
+  if (!ok) {
+    const id = String(q.dex || '').replace(/\D/g, '').padStart(2, '0');
+    if (SP[id] && G.dex[id]) {
+      const g = await modalAsk(head + '<p>要不要去圖鑑找答案？看完回來可以再答一次。</p>', [{ t: '去圖鑑找答案', c: 'green' }, { t: '之後再說', c: 'grey' }]);
+      if (g === 0) { await cardPopupTab(id, quizTab(q)); await askQuiz(q); }
+    }
+  }
 }
+function quizTab(q) { const t = q.q + (q.ng || ''); if (/老人|魚骨|小說|故事/.test(t)) return 'lit'; if (/指南|保育|規範|可以賣|留下|海豚|海龜|漁具|魚線|選擇性|公分/.test(t)) return 'law'; return 'fact'; }
+function cardPopupTab(id, tab) { return new Promise(ok => { S.cardCb = ok; openCard(id, false, true); const b = $('mdlBody').querySelector('.tabs2 button[data-t="' + tab + '"]'); if (b) b.click(); }); }
 async function storyEvening(noAfter) {
   if (!storyOn()) return;
   const s = ST();
@@ -960,6 +972,10 @@ async function storyCh1() {
   saveNow();
 }
 function npcHead(who, extra) { return '<div class="nhead">' + avTag(who, '', 'nav') + '<h3>' + (NM[who] || WHO[who] || '') + (extra || '') + '</h3></div>'; }
+function kidNotes() {
+  const s = ST(), L = (stories().quiz || []).filter(q => s.q[q.id] === 'ok');
+  return '<h3 style="margin-top:12px">小安的海洋筆記</h3>' + (L.length ? L.map(q => { const a = [q.a, q.b, q.c]['ABC'.indexOf(String(q.ans || '').trim().toUpperCase())] || ''; return '<div class="book"><p class="small"><b>' + esc(q.q) + '</b><br>' + esc(a) + '　<span class="muted">' + esc(q.ok) + '</span></p></div>'; }).join('') : '<p class="muted">答對小安的問題，他會記在筆記裡。</p>');
+}
 function kidLine() { const s = ST(); return s.kidLast || ''; }
 async function kidTalk() {
   const s = ST();
@@ -967,8 +983,13 @@ async function kidTalk() {
   if (q && readable(q)) { await askQuiz(q); saveNow(); renderPort(); const a = S.afterStory; S.afterStory = ''; if (a === 'dex') openDex(); return; }
   await modalAsk(npcHead('kid') + (kidLine() ? '<div class="bubble">「' + esc(kidLine()) + '」</div>' : '<p class="muted">小安正看著海。</p>'), [{ t: '好' }]);
 }
+function notesOn() { return (((G.ach || {}).by || {}).researcher || 0) >= 1; }
+const NOTEQ = { Q03: 1, Q07: 1, Q08: 1, 'Q09-B': 1, Q12: 1 };
 function dexAddHtml(id, tab) {
-  return (stories().dexadd || []).filter(r => String(r.sp).padStart(2, '0') === id && r.tab === tab && r.text).map(r => '<p>' + esc(r.text) + '</p>' + (r.src ? '<p class="muted small">資料來源：' + esc(r.src) + '</p>' : '')).join('');
+  const L = (stories().dexadd || []).filter(r => String(r.sp).padStart(2, '0') === id && r.tab === tab && r.text);
+  if (!L.length) return '';
+  if (!notesOn()) return '<div class="rnote locked"><b>林研究員的筆記</b><p class="small muted">完成一次林研究員的任務，她會把觀察筆記借給你。</p></div>';
+  return '<div class="rnote"><b>林研究員的筆記</b>' + L.map(r => '<p>' + esc(r.text) + '</p>' + (r.src ? '<p class="muted small">資料來源：' + esc(r.src) + '</p>' : '')).join('') + '</div>';
 }
 
 /* ---------- 序章與說明 ---------- */
@@ -1480,7 +1501,23 @@ async function encounterEnt(e) {
   saveLocal();
   if (T && !T.ended && !G.over && !T.night) T.pause = false;
 }
-function cardPopup(id) { return new Promise(ok => { S.cardCb = ok; openCard(id, false, true); }); }
+function keyLine(s) {
+  const first = t => String(t || '').split('。')[0].trim();
+  const law = first(s.law);
+  if (law && /禁止|保育|避免|請勿|罰|禁漁|放回/.test(s.law || '')) return law + '。';
+  const f = first(s.fact);
+  return f ? f + '。' : law ? law + '。' : '';
+}
+function cardPopup(id) {
+  return new Promise(ok => {
+    const s = SP[id];
+    if (!s) { ok(); return; }
+    const cl = guideClass(s.guide);
+    const pr = modalAsk('<div class="muted" style="text-align:center">✦ 圖鑑收錄 ✦</div><h3 style="text-align:center;margin:4px 0">No.' + id + '　' + esc(s.name) + '</h3><canvas id="kcv" width="300" height="120" style="width:100%;border-radius:12px;background:#173a5c"></canvas><div class="keyl">' + esc(keyLine(s)) + '</div>' + (s.guide ? '<p class="small" style="text-align:center">海鮮指南：<span class="light ' + cl + '">' + esc(s.guide) + '</span></p>' : ''), [{ t: '好' }, { t: '看完整圖鑑卡', c: 'white' }]);
+    try { const x = $('kcv').getContext('2d'); drawSpecies(x, s, 150, 60, 3, false, 0); } catch (e) {}
+    pr.then(c => { if (c === 1) { S.cardCb = ok; openCard(id, false, true); } else ok(); });
+  });
+}
 function cardClose() { closeModal(); const f = S.cardCb; S.cardCb = null; if (f) f(); }
 function tipOnce(k, t) { if (!T || T.tips[k]) return; T.tips[k] = 1; T.tip = t; }
 function saveLocal() { try { localStorage.setItem('oceanBak_' + S.key, JSON.stringify(G)); } catch (e) {} }
@@ -1493,7 +1530,7 @@ async function fishMeet(s, e) {
   else d = '水面下有一道' + sizeWord(s) + '黑影，正緩緩游動。';
   seaLog(d);
   let guess = '';
-  if (G.dex[e.id] && lv(G.xpK) >= 3) guess = '<p class="small">依你的經驗，看起來像是' + esc(s.name) + '。</p>';
+  if (G.dex[e.id] && lv(G.xpK) >= 3) { guess = '<p class="small">依你的經驗，看起來像是' + esc(s.name) + '。</p>'; if (s.minLen) guess += '<p class="small hl">📖 圖鑑：未滿 ' + s.minLen + ' 公分要放回海裡。</p>'; else if (guideClass(s.guide) === 'r') guess += '<p class="small hl">📖 圖鑑：海鮮指南建議避免食用。</p>'; }
   if (T.crew.captain && (e.kind === 'billfish' || e.kind === 'shark')) shout('captain', 'fish:' + e.id);
   if (G.inv.lure + G.inv.live < 1) tipOnce('nobait', '你身上沒有餌了。回港到魚市場買，一趟大約要 2 個假餌、4～5 份活餌。');
   const canH = e.kind === 'billfish' && e.surf;
@@ -1674,7 +1711,7 @@ async function twinEvent(F) {
   seaEv(T.crew.sailor ? 'sea:twin:sailor' : 'sea:twin:alone');
   td().twin = true;
   const c = await choose([{ t: '繼續收線', c: 'blue' }, { t: '鬆開手中的線', c: 'green' }], '<p>中鉤的是母魚。陪著她一起翻滾的，是一條沒有中鉤的公魚。</p>');
-  if (c === 1) { tdRet('ret:twin:release'); td().freeLegal = true; } else T.twinPend = true;
+  if (c === 1) { tdRet('ret:twin:release'); td().freeLegal = true; questEv('release', '03'); } else T.twinPend = true;
   if (c === 1) {
     G.ach = G.ach || {}; G.ach.twin = true;
     seaLog('你的手臂不再有力。線鬆了，魚鉤斷了，兩條鬼頭刀一起潛進深藍的海裡。', 'good');
@@ -1773,7 +1810,7 @@ async function protectedMeet(s, e) {
   opts.push({ t: '離開', c: 'grey' });
   const tt = tutOn() && e.tut;
   if (tt) opts.forEach((o2, i) => { if (i) o2.dis = true; });
-  const c = await choose(opts, '<p>' + (turtle ? '一隻海龜在船邊。' : '一群海豚在船邊。') + '</p>' + (tt ? '<p class="hl">老船長：「綠蠵龜是保育類，看看就好。」</p>' : ''));
+  const c = await choose(opts, '<p>' + (turtle ? '一隻海龜在船邊。' : '一群海豚在船邊。') + '</p><p class="small hl">📖 ' + esc(String(s.law || '').split('。')[0]) + '。</p>' + (tt ? '<p class="hl">老船長：「綠蠵龜是保育類，看看就好。」</p>' : ''));
   if (tt) T.tutGot++;
   const act = opts[c].t;
   if (act === '離開') return;
@@ -2447,12 +2484,14 @@ async function questTalk(g, head) {
     if (q.item) { G.inv[q.item[0]] += q.item[1]; r.push(ITEMS[q.item[0]].n + ' ×' + q.item[1]); }
     G.quests = G.quests.filter(x => x !== q); G.qDone = (G.qDone || 0) + 1;
     if (q.line) { const d = lineD(g); const li = q.li != null ? q.li : QLINE[g].findIndex((x, i) => d.indexOf(i) < 0); if (d.indexOf(li) < 0) d.push(li); }
-    G.ach = G.ach || {}; G.ach.by = G.ach.by || {}; G.ach.by[g] = (G.ach.by[g] || 0) + 1; if (g === 'researcher') td().rq = true;
+    G.ach = G.ach || {}; const nb = notesOn(); G.ach.by = G.ach.by || {}; G.ach.by[g] = (G.ach.by[g] || 0) + 1; if (g === 'researcher') td().rq = true;
+    if (!nb && notesOn()) S.noteGift = true;
     if (q.type === 'larva' && !G.dex['13']) { G.dex['13'] = { n: 1, first: dayLabel(), maxLen: 0, maxWt: 0 }; G.xpK += 6; addLog('收錄 吻仔魚'); checkAllDone(); S.larvaCard = true; }
     addLog('完成' + WHO[g] + '的任務');
     saveNow();
     await modalAsk(head + '<div class="bubble">「謝啦！說好的給你。」</div><p class="good" style="color:#2e7d4a">任務完成：' + esc(r.join('、')) + '</p>', [{ t: '好' }]);
     if (S.larvaCard) { S.larvaCard = false; await cardPopup('13'); }
+    if (S.noteGift) { S.noteGift = false; await modalAsk(npcHead('researcher') + '<div class="bubble">「這本觀察筆記借你。上面有我這幾年在海上記下的東西。」</div><p class="small">圖鑑卡上多了「林研究員的筆記」。</p>', [{ t: '好' }]); }
     return true;
   }
   const o = getOffer(g);
@@ -2548,6 +2587,7 @@ function openBag() {
     return '<div class="bagItem" onclick="openCard(\'' + f.id + '\')"><canvas width="96" height="60" data-sp="' + f.id + '"></canvas><div><b>' + esc(s.name) + '</b> <span class="small">' + f.len + ' 公分・' + f.wt + ' 公斤</span><br><span class="small">新鮮度 ' + Math.round(fr * 100) + '%' + (f.illegal ? '・<span class="bad">未滿規定體長</span>' : '') + '</span>' + (s.guide ? ' <span class="light ' + cl + '">' + esc(s.guide) + '</span>' : '') + '<div class="small muted">' + esc(one) + (one ? '。' : '') + '</div></div></div>';
   }).join('');
   h += '<h3 style="margin-top:12px">漁具</h3><div class="stats">' + Object.keys(ITEMS).map(k => '<span class="chip">' + ITEMS[k].n + ' ' + (G.inv[k] || 0) + '</span>').join('') + '</div>';
+  h += kidNotes();
   h += '<h3 style="margin-top:12px">學到的事</h3>' + ((G.learned || []).length ? G.learned.map(x => '<div class="book"><p class="small"><b>' + WHO[x.g] + '</b>：' + esc(x.t) + '</p></div>').join('') : '<p class="muted">接任務時，大家會告訴你找魚的訣竅。</p>');
   if (false) h += '<h3 style="margin-top:12px">老船長和水手說過的話</h3>';
   const heard = [];
@@ -2561,6 +2601,15 @@ function seaDex() {
   if (!T || T.ended || T.fight || T.aim) return;
   S.dexSea = true; S.dexPause = T.pause; T.pause = true; S.joy = null;
   openDex();
+}
+function seaRec() {
+  if (!T || T.ended || T.fight || T.aim) return;
+  S.recSea = true; S.recPause = T.pause; T.pause = true; S.joy = null;
+  showRec();
+}
+function recBack() {
+  if (S.recSea && T && !T.ended) { S.recSea = false; show('s-sea'); T.pause = S.recPause || $('seaOverlay').classList.contains('on'); return; }
+  S.recSea = false; backPort();
 }
 function dexBack() {
   if (S.dexSea && T && !T.ended) { S.dexSea = false; show('s-sea'); T.pause = S.dexPause || $('seaOverlay').classList.contains('on'); return; }
@@ -2641,7 +2690,9 @@ async function loadPhoto(s) {
 
 /* ---------- 紀錄、年終、遊戲結束 ---------- */
 function showRec() {
+  if (!(T && !T.ended)) S.recSea = false;
   show('s-rec');
+  $('recBack').textContent = S.recSea ? '回到海上' : '回港口';
   const who = S.kind === 's' ? S.label : S.label;
   S.forceTrack = null;
   let h = achHtml() + trackHtml() + '<h3 style="margin-top:14px">航海紀錄</h3><p class="small">' + esc(who) + '・' + (G.journal ? '海洋日誌' : '第一輪') + '・已出海過 ' + G.days + ' 天</p>';
