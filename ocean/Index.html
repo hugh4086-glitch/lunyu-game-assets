@@ -1055,7 +1055,7 @@ function lookShop() {
   });
   return h + '</div>';
 }
-function buyLook(k, v) {
+async function buyLook(k, v) {
   const L = look();
   let c = 0, msg = '';
   if (k === 'house') { const n = [['雙層樓', 5000], ['海景屋', 8000]][L.house]; if (!n) return; c = n[1]; msg = '家改建成' + n[0] + '了！'; }
@@ -1064,6 +1064,11 @@ function buyLook(k, v) {
   if (k === 'name') { v = ($('bName').value || '').trim().slice(0, 6); if (!v) return toast('先輸入船名'); c = 600; msg = '船身漆上「' + v + '號」了！'; }
   if (k === 'shirt' || k === 'hat') { if (L[k] === v) return; c = 300; msg = '換好了！'; }
   c = lookCost(c);
+  if (G.money < c) return stay(() => openYard('錢不夠，還差 ' + money(c - G.money) + '。'));
+  const what = { house: '改建家', boat: '把漁船漆成' + (BOATC[v] ? BOATC[v][0] : '') + '色', flag: '掛上大漁旗', name: '漆上船名「' + esc(v) + '號」', shirt: '換衣服顏色', hat: '換帽子顏色' }[k];
+  const pv = k === 'boat' ? '<div style="text-align:center;background:#1d6596;border-radius:10px;padding:10px;margin:6px 0"><img src="' + OASSET + 'boat_' + v + '.png" alt="" style="width:70%;max-width:260px"></div>' : '';
+  const ok = await modalAsk('<h3>確定要' + what + '嗎？</h3>' + pv + '<p>要花 <b>' + money(c) + '</b>，買完剩 ' + money(G.money - c) + '。</p>', [{ t: '確定購買', c: 'green' }, { t: '再想想', c: 'grey' }]);
+  if (ok !== 0) return stay(() => openYard());
   if (G.money < c) return stay(() => openYard('錢不夠，還差 ' + money(c - G.money) + '。'));
   G.money -= c;
   if (k === 'house') L.house++; else if (k === 'flag') L.flag = true; else L[k] = v;
