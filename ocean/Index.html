@@ -107,6 +107,30 @@ textarea{min-height:160px}
 .coach{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,248,225,.96);color:#14202e;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.35);display:none;z-index:1;pointer-events:none;border-left:5px solid #f0b429}
 .coach.on{display:block}
 .tipBox{border-left:5px solid #f0b429;padding-left:8px}
+.hud .tag.money{background:rgba(240,180,41,.96);color:#14202e;font-weight:900;font-size:15px;padding:3px 12px}
+.hud .tag.money.bump{animation:bump .5s}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.mDelta{position:absolute;left:14px;top:40px;font-weight:900;font-size:16px;pointer-events:none;animation:mUp 1.8s forwards;z-index:7;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+@keyframes mUp{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+.talk{position:absolute;left:8px;right:116px;top:74px;display:none;align-items:flex-start;gap:9px;background:rgba(255,250,235,.97);color:#14202e;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.45);z-index:8;cursor:pointer}
+.talk.on{display:flex;animation:talkIn .25s ease-out}
+.talk .av{flex:0 0 40px;height:40px;border-radius:50%;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:18px}
+.talk .nm{font-weight:900;font-size:13px;color:#8a6410}
+.talk .tx{font-size:16px;line-height:1.45;font-weight:700}
+.talk .tx .muted{font-size:12px;color:#6b7c8c;font-weight:400}
+@keyframes talkIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.stage.talking .msgs{top:170px}
+.catchFx{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(255,250,235,.97);color:#14202e;border-radius:16px;padding:10px 18px 12px;text-align:center;box-shadow:0 6px 22px rgba(0,0,0,.5);z-index:9;pointer-events:none;animation:catchIn 2.6s forwards;min-width:210px}
+.catchFx.new{border:3px solid #f0b429}
+.catchFx canvas{display:block;margin:2px auto;border-radius:10px}
+.catchFx b.big{display:block;font-size:22px;letter-spacing:2px;color:#2e7d4a}
+.catchFx .nm{font-size:17px;font-weight:900}
+.catchFx .sm{font-size:13px;color:#4a5a6a}
+.catchFx .tagNew{display:inline-block;background:#f0b429;color:#14202e;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:900;margin-top:4px}
+@keyframes catchIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+.crewOpt{background:#eef4f8;border-radius:10px;padding:6px 10px;margin:6px 0}
+.crewOpt.off{opacity:.65}
+.crewOpt ul{margin:3px 0 0 18px;padding:0;font-size:13px}
 .bagItem{display:flex;gap:10px;align-items:center;background:#f4f7f9;border-radius:10px;padding:8px;margin:6px 0;cursor:pointer}
 .bagItem canvas{width:72px;height:45px;border-radius:6px;flex:none}
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:30px;height:30px;border-radius:50%;border:0;background:#dfe7ec;font-size:18px;font-weight:900;cursor:pointer}.qty b{min-width:18px;text-align:center}
@@ -174,7 +198,7 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
 <div class="screen" id="s-port">
   <div class="topbar"><button onclick="openTut()">說明</button><button onclick="openQuests()">任務 <span id="qCount"></span></button><button onclick="openBag()">背包</button><button onclick="openDex()">圖鑑 <span id="dexCount"></span></button><button onclick="showRec()">成就</button><button onclick="openSettings()">設定</button><button class="outBtn" onclick="logout(this)">登出</button></div>
   <div class="stage"><canvas id="cvPort"></canvas>
-    <div class="hud"><span class="tag" id="pDate"></span><span class="tag" id="pWx"></span><span class="tag">海洋健康 <b id="pHealthN"></b><div class="timeBar"><i id="pHealth" style="background:#3f9d5a"></i></div></span><span class="tag">船況 <b id="pBoatN"></b><div class="timeBar"><i id="pBoat" style="background:#5aa0d8"></i></div></span></div>
+    <div class="hud"><span class="tag money" id="pMoney"></span><span class="tag" id="pDate"></span><span class="tag" id="pWx"></span><span class="tag">海洋健康 <b id="pHealthN"></b><div class="timeBar"><i id="pHealth" style="background:#3f9d5a"></i></div></span><span class="tag">船況 <b id="pBoatN"></b><div class="timeBar"><i id="pBoat" style="background:#5aa0d8"></i></div></span></div>
   </div>
   <div class="ctrl">
     <button class="btn white" id="bL">◀&#xFE0E;</button>
@@ -192,6 +216,7 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
   <div class="stage" id="seaStage"><canvas id="cvSea"></canvas>
     <div class="hud"><span class="tag" id="seaInfo"></span><span class="tag" id="seaHold"></span><span class="tag">海洋健康<div class="timeBar"><i id="seaHealth" style="background:#3f9d5a"></i></div></span><span class="tag">天色<div class="timeBar"><i id="seaTime"></i></div></span></div>
     <div class="msgs" id="seaMsgs"></div>
+    <div class="talk" id="seaTalk" onclick="talkNext()"></div>
     <div class="qTrack" id="seaQuest" style="display:none"></div>
     <div class="coach" id="seaCoach"></div>
     <div class="overlay" id="seaOverlay"></div>
@@ -492,7 +517,7 @@ function animFor(id) {
 const PORT = {
   W: 1080,
   spots: [
-    { id: 'home', x: 100, label: '回家休息' },
+    { id: 'home', x: 100, label: '回家' },
     { id: 'captain', x: 280, label: '和老船長聊天' },
     { id: 'sailor', x: 365, label: '和水手聊天' },
     { id: 'monger', x: 470, label: '和魚販說話' },
@@ -519,7 +544,7 @@ function updatePort(dt) {
   if (S.lastSpot !== id) {
     S.lastSpot = id;
     const b = $('bAct');
-    b.textContent = sp ? sp.label : (document.body.classList.contains('onehand') ? '點畫面走過去' : '走近建築物或人');
+    b.textContent = sp ? (sp.id === 'home' && G && G.eve ? '回家休息（進入明天）' : (sp.id === 'boat' && G && G.eve ? '天黑了，先回家休息' : sp.label)) : (document.body.classList.contains('onehand') ? '點畫面走過去' : '走近建築物或人');
     b.className = 'btn act' + (sp ? ' green' : ' grey');
     if (sp && (sp.id === 'captain' || sp.id === 'sailor' || sp.id === 'monger' || sp.id === 'researcher')) S.npcSay = { who: sp.id, text: npcLine(sp.id) };
     else if (!sp) S.npcSay = null;
@@ -564,7 +589,7 @@ function whenFree(fn) {
 function backPort() { goPort(); }
 function renderPort() {
   const qn = (G.quests || []).length; if ($('qCount')) $('qCount').textContent = qn ? qn : '';
-  $('pDate').textContent = dayLabel() + (G.journal ? '・海洋日誌' : '・第 ' + Math.min(G.days + 1, 12 * S.days) + ' / ' + (12 * S.days) + ' 天');
+  $('pDate').textContent = dayLabel() + (G.eve ? '・晚上' : '') + (G.journal ? '・海洋日誌' : '・第 ' + Math.min(G.days + 1, 12 * S.days) + ' / ' + (12 * S.days) + ' 天');
   $('pWx').textContent = '預報：' + WX[G.fc].n;
   $('pJournal').style.display = G.journal ? 'block' : 'none';
   if (G.journal) $('jMonth').innerHTML = Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (G.month === i + 1 ? ' selected' : '') + '>' + (i + 1) + ' 月</option>').join('');
@@ -575,10 +600,19 @@ function renderPort() {
     '<span class="chip">漁獲艙 ' + G.hold.length + ' 條</span>',
     '<span class="chip">假餌 ' + G.inv.lure + '・活餌 ' + G.inv.live + '・延繩餌 ' + G.inv.longb + '・魚鏢 ' + G.inv.harpoon + '</span>'
   ].join('');
+  $('pMoney').textContent = '💰 ' + money(G.money);
+  if (S.lastMoney != null && S.lastMoney !== Math.round(G.money)) moneyDelta(Math.round(G.money) - S.lastMoney);
+  S.lastMoney = Math.round(G.money);
   setBar('pHealth', G.health); $('pHealthN').textContent = Math.round(G.health);
   setBar('pBoat', G.boat); $('pBoatN').textContent = Math.round(G.boat);
   $('dexCount').textContent = dexCount() + '/' + C.species.length;
   S.lastSpot = null;
+}
+function moneyDelta(d) {
+  const tg = $('pMoney'); tg.classList.remove('bump'); void tg.offsetWidth; tg.classList.add('bump');
+  const st = $('cvPort').parentElement, el = document.createElement('div');
+  el.className = 'mDelta'; el.style.color = d > 0 ? '#9cf0a8' : '#ffb0a3'; el.textContent = (d > 0 ? '+' : '-') + money(Math.abs(d));
+  st.appendChild(el); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
 }
 function setBar(id, v) { const e = $(id); e.style.width = clamp(v, 0, 100) + '%'; e.style.background = v < 30 ? '#e07060' : (v < 60 ? '#e0b341' : '#3f9d5a'); }
 function setJournalMonth(v) { G.month = Number(v); G.day = 1; G.fc = null; ensureForecast(); renderPort(); saveNow(); }
@@ -592,8 +626,30 @@ function showForecast() {
   const w = WX[G.fc];
   modal('<div class="fcCard"><h3>今日氣象預報</h3><div class="muted">' + esc(dayLabel()) + '</div><div class="ico">' + (WXICO[G.fc] || '') + '</div><div class="wx">' + esc(w.n) + '</div><p>' + esc(w.wave) + '</p>' + (G.fc === 'typhoon' ? '<p class="mark">颱風警報，今天漁港封港。</p>' : '') + '<p class="muted">海上的天氣，有時和預報不一樣。</p></div><button class="btn" onclick="closeModal()">知道了</button>');
 }
+function cantSail() {
+  if (G.fc === 'typhoon') return '颱風警報，漁港封港了。';
+  if (G.boat < 25) return '船況太差，出不了海。先到魚市場修船吧。';
+  if (G.rest) return '你的手還在痛，今天得休養。';
+  return '';
+}
 function restDay() {
-  modal('<h3>回家休息</h3><p>今天不出海，也不去別的地方，在家休息一天。</p><button class="btn" onclick="closeModal();addLog(\'休息了一天\');endDay();goPort()">休息一天</button><button class="btn grey" onclick="closeModal()">再想想</button>');
+  if (G.eve) {
+    modal('<h3>回家</h3><p>天黑了。你回到家，洗去一身的鹹味。窗外還聽得到防波堤外的浪聲。</p><p class="small muted">休息之後就是新的一天。魚市場、聊天、造船廠今晚都還可以去，不花時間。</p><button class="btn" onclick="sleepNow()">休息，迎接明天</button><button class="btn grey" onclick="closeModal()">再逛一下港口</button>');
+    return;
+  }
+  const why = cantSail();
+  if (why) { modal('<h3>家</h3><p>' + why + '</p><p class="small muted">今天出不了海，可以在家等到明天。</p><button class="btn" onclick="closeModal();addLog(\'在家等了一天\');endDay();goPort()">在家等明天</button><button class="btn grey" onclick="closeModal()">再想想</button>'); return; }
+  modal('<h3>家</h3><p>天還亮著，海在等你。到右邊的船上出海吧。</p><p class="small muted">出海回來之後，再回家休息，就會進入下一天。</p><button class="btn" onclick="closeModal()">好</button>');
+}
+function sleepNow() { closeModal(); G.eve = false; endDay(); goPort(); }
+const CREWB = {
+  captain: ['指出任務魚在哪個方向', '拉扯時提早喊「牠要衝了」', '出鏢比較準', '帶他去，才能完成看海豚的任務'],
+  sailor: ['幫你收線，收得比較快', '起魚的時間比較寬', '魚比較不容易脫鉤', '大浪、擦撞造成的船損減半']
+};
+function crewBox(g, id) {
+  const ok = G.aff[g] >= 50, li = '<ul>' + CREWB[g].map(t => '<li>' + t + '</li>').join('') + '</ul>';
+  if (ok) return '<div class="crewOpt"><label style="font-weight:700;margin:0"><input type="checkbox" id="' + id + '" checked style="width:auto"> 請' + WHO[g] + '同行</label>' + li + '</div>';
+  return '<div class="crewOpt off"><b>' + WHO[g] + '</b> <span class="hearts">' + hearts(G.aff[g]) + '</span><div class="small muted">還不夠熟。好感到 ♥♥♥ 才會跟你出海。同行的好處：</div>' + li + '</div>';
 }
 function hearts(a) { const n = Math.round(clamp(a, 0, 100) / 20); return '♥'.repeat(n) + '♡'.repeat(5 - n); }
 async function chatNPC(who) {
@@ -604,7 +660,7 @@ async function chatNPC(who) {
   const fresh2 = L.filter(l => l.aff > before - 15);
   const l = pick(fresh2.length ? fresh2 : L);
   let extra = '';
-  if (before < 50 && G.aff[who] >= 50) extra = '<div class="bubble">「下次出海，叫我一聲。」</div>';
+  if (before < 50 && G.aff[who] >= 50) extra = '<div class="bubble">「下次出海，叫我一聲。」</div><p class="small"><b>' + WHO[who] + '現在可以跟你出海了。</b>同行的好處：' + CREWB[who].join('、') + '。</p>';
   if (who === 'captain' && G.larvaDone && !G.larvaCap) { G.larvaCap = true; extra += '<p class="small">你跟老船長說起顯微鏡下的吻仔魚。他沉默了一下，說起一句很多討海人都聽過的話：</p><div class="bubble">「現在的魚仔，連談戀愛的機會都沒有！」<span class="src">——廖鴻基文章中轉述的老船長</span></div>'; }
   const tale = null;
   const why = lineWhy(who);
@@ -629,16 +685,13 @@ async function chatNPC(who) {
   renderPort();
 }
 function openSail() {
-  let why = '';
-  if (G.fc === 'typhoon') why = '颱風警報，漁港封港了。';
-  else if (G.boat < 25) why = '船況太差，出不了海。先到魚市場修船吧。';
-  else if (G.rest) why = '你的手還在痛，今天得休養。';
+  if (G.eve) { modal('<h3>天黑了</h3><p>今天已經出過海了。回到左邊的家休息，明天再出海。</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
+  const why = cantSail();
   if (why) { modal('<h3>今天不能出海</h3><p>' + why + '</p><button class="btn" onclick="closeModal()">知道了</button>'); return; }
-  const pc = G.aff.captain >= 50, ps = G.aff.sailor >= 50;
   let h = '<h3>上船出海</h3><p>今日預報：' + esc(WX[G.fc].n) + '・' + esc(WX[G.fc].wave) + '</p>';
   h += '<p class="small">假餌 ' + G.inv.lure + '・活餌 ' + G.inv.live + '・延繩餌 ' + G.inv.longb + '・魚鏢 ' + G.inv.harpoon + '</p>';
-  if (pc) h += '<label style="font-weight:400"><input type="checkbox" id="wC" checked style="width:auto"> 請老船長同行</label>';
-  if (ps) h += '<label style="font-weight:400"><input type="checkbox" id="wS" checked style="width:auto"> 請水手同行</label>';
+  if (G.inv.lure + G.inv.live < 1) h += '<p class="bad">你身上沒有餌！先到魚市場買一些再出海。</p>';
+  h += crewBox('captain', 'wC') + crewBox('sailor', 'wS');
   h += '<button class="btn blue" onclick="startSea()">出海</button><button class="btn grey" onclick="closeModal()">先不出海</button>';
   modal(h);
 }
@@ -682,10 +735,10 @@ function tutSpawn() {
 }
 const TUTC = ['', '按住海面拖曳開船（電腦用方向鍵），開到前方的魚影旁邊，用「拖釣」。', '很好！再找一尾，這次用「手釣」：掛上活餌，慢慢放線。', '起風了！浪變大，船變慢，還會被風往西南吹。旗魚浮上來、露出尾鰭了：靠過去「出鏢」，等白線進到黃色區再按。', '前面有一隻海龜。靠過去看看。', '教學完成！把船開回左下角的港口，或按下方的「返航」。'];
 async function portIntro() {
-  await modalAsk('<h3>回到港口</h3><ul class="list"><li>◀ ▶ 走動，靠近人或建築按中間的按鈕。</li><li><b>出海、回家休息</b>會過一天，其他都不花時間。</li><li>頭上有 <b>！</b> 的人有任務，接任務會附上找魚的線索。</li><li>賺的錢可以到右邊的<b>造船廠</b>升級漁船。</li><li>上方<b>「成就」</b>記錄你的圖鑑、任務、音軌等收集進度。</li></ul>', [{ t: '開始討海' }]);
+  await modalAsk('<h3>回到港口</h3><ul class="list"><li>◀ ▶ 走動，靠近人或建築按中間的按鈕。</li><li>出海回來後天就黑了，<b>回左邊的家休息</b>就進入下一天。聊天、市場、造船廠都不花時間。</li><li>頭上有 <b>！</b> 的人有任務，接任務會附上找魚的線索。</li><li>賺的錢可以到右邊的<b>造船廠</b>升級漁船。</li><li>上方<b>「成就」</b>記錄你的圖鑑、任務、音軌等收集進度。</li></ul>', [{ t: '開始討海' }]);
 }
 const TUT = [
-  '<h3>港口</h3><ul class="list"><li>◀ ▶ 走動，靠近後按中間的按鈕。</li><li>出海、回家休息會過一天（一個月 %D% 天；設定為 1 天時，每出海一次就是一個月）；聊天、市場、造船廠不花時間。</li><li>頭上有 ！ 的人有任務。</li></ul>',
+  '<h3>港口</h3><ul class="list"><li>◀ ▶ 走動，靠近後按中間的按鈕。</li><li>出海回來後，回家休息就進入下一天（一個月 %D% 天；設定為 1 天時，每出海一次就是一個月）；聊天、市場、造船廠不花時間。</li><li>頭上有 ！ 的人有任務。</li></ul>',
   '<h3>海上</h3><ul class="list"><li>拖曳海面開船，碰到魚再選釣法。</li><li>按住收線，張力變紅就放開；魚到船邊按「起魚」。</li><li>海識越高，越認得出海面上的魚影。</li><li>開回港口就能進港，天黑前要回來。</li></ul>',
   '<h3>海洋與成就</h3><ul class="list"><li>海洋健康越低，魚越少；海龜、海豚只能看。</li><li>上方「成就」收集圖鑑、任務線、音軌、造船廠升級等 16 項成就。</li><li>走完一年、寫下航海日記，會開啟「海洋日誌」。</li></ul>'
 ];
@@ -703,6 +756,7 @@ const SEA = { W: 1800, H: 2600, port: { x: 270, y: 2470 } };
 const HOLDCAP = 4;
 function holdCap() { return G.up && G.up.hold ? 6 : 4; }
 function dmg(d) { return G.up && G.up.hull ? Math.round(d / 2) : d; }
+function crewDmg(d) { return Math.max(1, Math.round(dmg(d) * (T && T.crew && T.crew.sailor ? .5 : 1))); }
 const UPG = {
   hold: { n: '大冰艙', cost: 4000, d: '一趟能裝的魚從 4 尾變 6 尾。', k: 'boat' },
   engine: { n: '新引擎', cost: 3000, d: '開船的速度加快兩成五。', k: 'boat' },
@@ -745,6 +799,23 @@ function openSchool() {
 }
 function coastX(y) { return 150 + 45 * Math.sin(y / 310) + 22 * Math.sin(y / 97 + 1); }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+let BWPTS = null;
+function bwPts() {
+  if (BWPTS) return BWPTS;
+  const P = SEA.port, pts = [];
+  const q = (x0, y0, qx, qy, x1, y1) => { for (let i = 0; i <= 40; i++) { const u = i / 40, a = (1 - u) * (1 - u), m = 2 * (1 - u) * u, c = u * u; pts.push({ x: a * x0 + m * qx + c * x1, y: a * y0 + m * qy + c * y1 }); } };
+  q(coastX(P.y - 120) + 4, P.y - 120, P.x + 70, P.y - 150, P.x + 110, P.y - 70);
+  q(coastX(P.y + 90) + 4, P.y + 90, P.x + 60, P.y + 100, P.x + 90, P.y + 40);
+  BWPTS = pts; return pts;
+}
+function bump(b, what) {
+  const sp = Math.hypot(b.vx, b.vy);
+  if (T.tut || sp < 85 || (T.bumpCd || 0) > 0) return;
+  T.bumpCd = 4;
+  const d = crewDmg(2); G.boat = clamp(G.boat - d, 0, 100);
+  T.floats.push({ t: '-' + d + ' 船況', c: '#ff8a7a', x: b.x, y: b.y - 30, life: 2 });
+  seaLog('船身擦到' + what + '，刮掉一塊漆。慢一點開！', 'bad');
+}
 const KIND = { '13': 'larvae', '01': 'billfish', '02': 'billfish', '03': 'shadow', '04': 'flyers', '05': 'school', '06': 'shadow', '07': 'shark', '08': 'shark', '09': 'shadow', '10': 'jelly', '11': 'turtle', '12': 'dolphins' };
 function zoneW(id, x) {
   const u = clamp((x - 400) / 1200, 0, 1);
@@ -759,7 +830,7 @@ function spawnPick(x) {
     if (s.type === 'prologue' || s.type === 'larva') return;
     const sw = [0.06, 1, 3][s.seasonArr[G.month - 1]] || 0;
     const ww = s.wxW[T.wx] != null ? s.wxW[T.wx] : 1;
-    const v = sw * ww * zoneW(s.id, x);
+    const v = sw * ww * zoneW(s.id, x) * (questSp(s.id) ? 1.5 : 1);
     if (v > 0) w[s.id] = v;
   });
   return Object.keys(w).length ? wpick(w) : null;
@@ -775,6 +846,28 @@ function newEnt(id, x, y) {
     surf: false, surfT: rnd(2, 5), birds: kind === 'school' || (id === '03' && Math.random() < .35), debris: id === '03' && Math.random() < .6
   };
 }
+function questSp(id) { return (G.quests || []).some(q => !qDone(q) && (q.type === 'land' || q.type === 'deliver' || q.type === 'observe') && (q.sp === id || q.sp2 === id)); }
+function dirWord(dx, dy) { const a = Math.atan2(-dy, dx) * 180 / Math.PI; const W = ['東', '東北', '北', '西北', '西', '西南', '南', '東南']; return W[((Math.round(a / 45) % 8) + 8) % 8]; }
+function questFishSpawn() {
+  const done = {};
+  (G.quests || []).forEach(q => {
+    if (qDone(q) || !(q.type === 'land' || q.type === 'deliver' || q.type === 'observe')) return;
+    let id = q.sp; if (q.sp2 && !seasonOk(q.sp) && seasonOk(q.sp2)) id = q.sp2;
+    if (!id || done[id] || !SP[id] || !seasonOk(id) || id === '12') return;
+    done[id] = 1;
+    for (let k = 0; k < 20; k++) {
+      const y = T.boat.y - rnd(450, 900);
+      const off = ['01', '02', '05', '07', '08'].includes(id), nearS = ['04', '09', '10', '11'].includes(id);
+      const x = off ? rnd(950, 1450) : (nearS ? coastX(y) + rnd(140, 320) : rnd(550, 950));
+      if (!okWater(x, y, 80)) continue;
+      const e = newEnt(id, x, y); e.qf = true; T.ents.push(e);
+      if (!T.qTarget) T.qTarget = e;
+      break;
+    }
+  });
+  const e = T.qTarget;
+  if (e && T.crew.captain) say('老船長', '我看' + dirWord(e.x - T.boat.x, e.y - T.boat.y) + '邊那片海，可能有' + esc(SP[e.id].name.replace(/（.*）/, '')) + '。照綠色箭頭開過去。');
+}
 function okWater(x, y, margin) { return x > coastX(y) + (margin || 60) && x < SEA.W - 40 && y > 40 && y < SEA.H - 40; }
 async function startSea(o) {
   o = o || {};
@@ -784,11 +877,12 @@ async function startSea(o) {
   const wx = o.tut ? G.fc : actualWeather();
   T = {
     wx: wx, crew: cr, time: 0, limit: 150, pause: false, ended: false,
-    boat: { x: SEA.port.x + 40, y: SEA.port.y - 60, vx: 0, vy: -20, a: -Math.PI / 2 },
+    boat: { x: SEA.port.x + 165, y: SEA.port.y - 30, vx: 0, vy: -20, a: -Math.PI / 2 },
     ents: [], wake: [], logs: [], newCards: [], floats: [], tutGot: 0, tips: {}, tip: '', tut: o.tut ? 1 : 0, line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
   };
   S.lastH = G.health; $('seaHealth').style.width = clamp(G.health, 0, 100) + '%';
-  if (T.tut) tutSpawn(); else { for (let i = 0; i < 10; i++) maintainSpawn(true); larvaSpawn(); }
+  S.talkQ = []; S.talkOn = false; clearTimeout(S.talkT); $('seaTalk').classList.remove('on'); $('seaStage').classList.remove('talking');
+  if (T.tut) tutSpawn(); else { for (let i = 0; i < 10; i++) maintainSpawn(true); larvaSpawn(); questFishSpawn(); }
   $('seaMsgs').innerHTML = '';
   coach(T.tut ? TUTC[1] : '');
   hideOv();
@@ -799,9 +893,11 @@ async function startSea(o) {
   else seaLog('海上天氣：' + WX[wx].n + '，' + WX[wx].wave + '。');
   if (!T.tut && wx === 'coldfront' && Math.random() < .25 || wx === 'monsoon' && Math.random() < .1) {
     const d = wx === 'coldfront' ? ri(8, 18) : ri(5, 10);
-    G.boat = clamp(G.boat - dmg(d), 0, 100);
+    G.boat = clamp(G.boat - crewDmg(d), 0, 100);
     seaLog('一陣大浪打上甲板，船身受損。', 'bad');
+    if (cr.sailor) S.afterStart = '水手';
   }
+  if (S.afterStart) { S.afterStart = null; say('水手', '我壓住了纜繩！有我在，船損減半。'); }
   if (cr.captain) G.aff.captain = Math.min(100, G.aff.captain + 3);
   if (cr.sailor) G.aff.sailor = Math.min(100, G.aff.sailor + 3);
   updateLineBtn();
@@ -814,7 +910,7 @@ function hudHold() {
   $('seaQuest').style.display = qs.length ? '' : 'none';
 }
 function maintainSpawn(init) {
-  const target = 2 + Math.round(G.health / 25);
+  const target = 4 + Math.round(G.health / 30);
   const real = T.ents.filter(e => !e.chaser && e.kind !== 'buoy' && e.kind !== 'larvae').length;
   if (real >= target) return;
   for (let k = 0; k < 12; k++) {
@@ -823,7 +919,9 @@ function maintainSpawn(init) {
     if (!okWater(x, y, 80) || dist({ x: x, y: y }, SEA.port) < 260) continue;
     const id = spawnPick(x);
     if (!id) return;
-    T.ents.push(newEnt(id, x, y));
+    const ne = newEnt(id, x, y);
+    T.ents.push(ne);
+    if (id === '04' && seasonOk('03') && Math.random() < .55) { const d = newEnt('03', x - Math.cos(ne.a) * 60, y - Math.sin(ne.a) * 60); d.follow = ne; d.hunt = true; d.birds = false; T.ents.push(d); }
     return;
   }
 }
@@ -859,7 +957,18 @@ function updateSea(dt) {
   if (b.x > 750) dy -= 14;
   b.x += dx * dt; b.y += dy * dt;
   const cx = coastX(b.y) + 28;
-  if (b.x < cx) { b.x = cx; b.vx = Math.abs(b.vx) * .3; }
+  T.bumpCd = Math.max(0, (T.bumpCd || 0) - dt);
+  if (b.x < cx) { bump(b, '岸邊的礁石'); b.x = cx; b.vx = Math.abs(b.vx) * .3; }
+  if (dist(b, SEA.port) < 320) {
+    for (const p of bwPts()) {
+      const d = dist(b, p);
+      if (d < 13 && d > 0.001) {
+        const nx = (b.x - p.x) / d, ny = (b.y - p.y) / d, dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) { bump(b, '防波堤'); b.vx -= 1.5 * dot * nx; b.vy -= 1.5 * dot * ny; b.vx *= .5; b.vy *= .5; }
+        b.x = p.x + nx * 13; b.y = p.y + ny * 13;
+      }
+    }
+  }
   b.x = clamp(b.x, 30, SEA.W - 30); b.y = clamp(b.y, 30, SEA.H - 30);
   const sp = Math.hypot(b.vx, b.vy);
   const a0 = b.a;
@@ -898,9 +1007,18 @@ function updateSea(dt) {
       e.life -= dt;
     } else {
       e.turn -= dt;
-      if (e.turn <= 0) { e.turn = rnd(1.5, 4); const a = Math.atan2(e.vy, e.vx) + rnd(-1.2, 1.2); const s = e.flee ? e.spd * 2.2 : e.spd; e.vx = Math.cos(a) * s; e.vy = Math.sin(a) * s; }
-      if (e.flee) { const a = Math.atan2(e.y - b.y, e.x - b.x); e.vx = Math.cos(a) * e.spd * 2.2; e.vy = Math.sin(a) * e.spd * 2.2; }
-      if (e.kind === 'billfish') { e.surfT -= dt; if (e.surfT <= 0) { e.surf = !e.surf && Math.random() < [0, .2, .28, .5, .6, .6][lvw]; e.surfT = e.surf ? rnd(3, 6) : rnd(3, 7); } }
+      const fk = e.fleeK || 2.2;
+      if (e.flee && e.fleeT != null) { e.fleeT -= dt; if (e.fleeT <= 0) { e.flee = false; e.fleeT = null; } }
+      if (e.turn <= 0) { e.turn = rnd(1.5, 4); const a = Math.atan2(e.vy, e.vx) + rnd(-1.2, 1.2); const s = e.flee ? e.spd * fk : e.spd; e.vx = Math.cos(a) * s; e.vy = Math.sin(a) * s; }
+      if (e.flee) { const a = Math.atan2(e.y - b.y, e.x - b.x); e.vx = Math.cos(a) * e.spd * fk; e.vy = Math.sin(a) * e.spd * fk; }
+      else if (e.follow) {
+        const f = e.follow;
+        if (f.done || T.ents.indexOf(f) < 0) e.follow = null;
+        else { const fa = Math.atan2(f.vy, f.vx), tx = f.x - Math.cos(fa) * 55, ty = f.y - Math.sin(fa) * 55, a = Math.atan2(ty - e.y, tx - e.x), sp = Math.hypot(tx - e.x, ty - e.y) > 20 ? f.spd * 1.15 : f.spd; e.vx = Math.cos(a) * sp; e.vy = Math.sin(a) * sp; }
+      }
+      if (e.hunt && !T.huntTold && dist(b, e) < 380) { T.huntTold = true; if (T.crew.captain) say('老船長', '看！飛魚在逃命，後面一定跟著鬼頭刀。'); else seaLog('飛魚一群群躍出水面，像在逃命……後面好像有大魚在追。', 'hl'); }
+      if (e.kind === 'billfish' && e.surf && !T.surfTold && dist(b, e) < 650) { T.surfTold = true; seaLog('旗魚浮上來了！看到尾鰭露出海面，趕快靠過去出鏢。', 'hl'); }
+      if (e.kind === 'billfish') { e.surfT -= dt; if (e.surfT <= 0) { e.surf = !e.surf && Math.random() < [0, .2, .28, .5, .6, .6][lvw]; e.surfT = e.surf ? rnd(4, 7) : rnd(3, 7); e.surfMax = e.surfT; } }
     }
     const nx = e.x + e.vx * dt, ny = e.y + e.vy * dt;
     if (okWater(nx, ny, 50) || e.chaser) { e.x = nx; e.y = ny; } else { e.vx *= -1; e.vy *= -1; }
@@ -908,12 +1026,12 @@ function updateSea(dt) {
   T.ents = T.ents.filter(e => {
     if (e.done) return false;
     if (e.chaser && (e.life <= 0 || dist(b, SEA.port) < 220)) { seaLog('鯊魚的背鰭消失在浪裡。'); return false; }
-    if (!e.chaser && e.kind !== 'buoy' && e.kind !== 'larvae' && dist(b, e) > 1300) return false;
+    if (!e.chaser && !e.qf && e.kind !== 'buoy' && e.kind !== 'larvae' && dist(b, e) > 1300) return false;
     return true;
   });
   T.spawnT -= dt;
   if (T.spawnT <= 0) { T.spawnT = .8; if (!T.tut) maintainSpawn(); }
-  if (T.line && !T.line.ready && T.time - T.line.t > 35) { T.line.ready = true; seaLog('延繩放得夠久了，可以回去收了。', 'hl'); }
+  if (T.line && !T.line.ready && T.time - T.line.t > 30) { T.line.ready = true; seaLog('延繩放得夠久了！照橘色箭頭開回浮標旁邊收繩。', 'hl'); updateLineBtn(); }
   const dp = dist(b, SEA.port);
   if (dp > 260) T.left = true;
   if (T.left && dp < 110 && !tutOn()) {
@@ -922,12 +1040,35 @@ function updateSea(dt) {
     return;
   }
   for (const e of T.ents) {
-    if (e.cd > 0) continue;
+    if (e.cd > 0 || (e.kind === 'buoy' && !e.ready)) continue;
     if (dist(b, e) < e.r + 20) { T.pause = true; b.vx = b.vy = 0; S.joy = null; encounterEnt(e); break; }
   }
   if (!tutOn() && T.time >= T.limit && !T.night) { T.night = true; T.pause = true; nightfall(); }
 }
+const TALKC = { '老船長': ['#2f4a63', '船'], '水手': ['#c0392b', '水'], '研究員': ['#2f6f9e', '研'] };
+function say(name, text) {
+  if (!T) return;
+  T.logs.push({ t: '<b>' + name + '</b>：' + text, c: 'hl' });
+  S.talkQ = S.talkQ || [];
+  if (S.talkQ.length > 2) S.talkQ.shift();
+  S.talkQ.push({ n: name, t: text });
+  if (!S.talkOn) talkNext();
+}
+function talkNext() {
+  clearTimeout(S.talkT);
+  const box = $('seaTalk'), st = $('seaStage');
+  const it = (S.talkQ || []).shift();
+  if (!it) { S.talkOn = false; box.classList.remove('on'); st.classList.remove('talking'); return; }
+  S.talkOn = true;
+  const c = TALKC[it.n] || ['#555', it.n.slice(0, 1)];
+  box.innerHTML = '<div class="av" style="background:' + c[0] + '">' + c[1] + '</div><div><div class="nm">' + it.n + '</div><div class="tx">' + it.t + '</div></div>';
+  box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); st.classList.add('talking');
+  const len = box.textContent.length;
+  S.talkT = setTimeout(talkNext, 2800 + len * 90);
+}
 function seaLog(t, cls) {
+  const mt = /^<b>(老船長|水手|研究員)<\/b>[：:]?([\s\S]*)$/.exec(t) || /^(老船長|水手)：([\s\S]*)$/.exec(t);
+  if (mt && T) { say(mt[1], mt[2]); return; }
   if (T) T.logs.push({ t: t, c: cls || '' });
   if (T && (T.fight || T.aim)) { $('fMsg').innerHTML = t; $('aMsg').innerHTML = t; }
   if (!cls) return;
@@ -983,7 +1124,7 @@ async function encounterEnt(e) {
       else if (!T.ents.some(x => x.tut && !x.done)) tutSpawn();
     }
   }
-  if (!e.done) { e.cd = e.noFlee ? 2.5 : 6; if (e.kind !== 'buoy' && !e.noFlee) e.flee = true; e.noFlee = false; }
+  if (!e.done) { e.cd = e.noFlee ? 2.5 : (e.kind === 'buoy' ? Math.max(e.cd || 0, 2) : 6); if (e.kind !== 'buoy' && !e.noFlee) { e.flee = true; e.fleeK = 1.15; e.fleeT = 5; } e.noFlee = false; }
   updateLineBtn();
   hideOv();
   saveLocal();
@@ -1004,12 +1145,22 @@ async function fishMeet(s, e) {
   let guess = '';
   if (G.dex[e.id] && lv(G.xpK) >= 3) guess = '<p class="small">依你的經驗，看起來像是' + esc(s.name) + '。</p>';
   if (T.crew.captain && (e.kind === 'billfish' || e.kind === 'shark')) shout('captain', 'fish:' + e.id);
+  if (G.inv.lure + G.inv.live < 1) tipOnce('nobait', '你身上沒有餌了。回港到魚市場買，一趟大約要 2 個假餌、4～5 份活餌。');
+  const canH = e.kind === 'billfish' && e.surf;
   const opts = [
     { t: '拖釣', s: '假餌 ' + G.inv.lure, dis: G.inv.lure < 1, m: 'troll' },
     { t: '手釣', s: '活餌 ' + G.inv.live + '（用掉一份）', dis: G.inv.live < 1, m: 'hand' },
-    { t: '出鏢', s: '魚鏢 ' + G.inv.harpoon, dis: G.inv.harpoon < 1, m: 'harpoon' },
+    { t: '出鏢', s: canH ? '魚鏢 ' + G.inv.harpoon : (e.kind === 'billfish' ? '要等牠浮上海面、露出尾鰭' : '只能鏢浮上海面的旗魚'), dis: G.inv.harpoon < 1 || !canH, m: 'harpoon' },
     { t: '放牠走', c: 'grey', m: 'leave' }
   ];
+  const known = G.dex[e.id] || G.reveal[e.id];
+  if (known && !e.tut) {
+    const best = e.kind === 'billfish' ? 'harpoon' : ((s.methodW.hand || 0) > (s.methodW.troll || 0) ? 'hand' : 'troll');
+    opts.forEach(o2 => { if (o2.m === best) o2.t = '⭐ ' + o2.t; });
+    guess += '<p class="small">⭐ 是你知道最適合這種魚的釣法。</p>';
+  } else if (!e.tut) guess += '<p class="small muted">還不熟悉這種魚，先試試看。釣到過、或聽過線索之後，會用 ⭐ 標出適合的釣法。</p>';
+  if (e.hunt) guess += '<p class="small hl">牠正追著飛魚，餓得很，容易咬餌。</p>';
+  if (e.wary) guess += '<p class="small muted">牠剛受過驚，比較警覺，不容易咬餌。</p>';
   if (tutOn() && e.tut) {
     const want = TUTM[T.tut - 1];
     if (want === 'troll' && G.inv.lure < 1) G.inv.lure = 1;
@@ -1030,7 +1181,7 @@ async function fishMeet(s, e) {
     return;
   }
   if (m === 'hand') G.inv.live--;
-  const p = .1 + .6 * Math.min(1, s.methodW[m] || 0) + .15 * easy();
+  const p = (.1 + .6 * Math.min(1, s.methodW[m] || 0) + .15 * easy() + (e.hunt ? .15 : 0)) * (e.wary ? .6 : 1);
   seaLog(m === 'troll' ? '你在船尾放出假餌，繞著那片水域拖行。' : '你把活餌掛上魚鉤，慢慢放下釣線。');
   if (!(tutOn() && e.tut) && Math.random() > p) {
     seaLog('牠沒咬餌，游走了。', 'hl');
@@ -1045,7 +1196,7 @@ async function fishMeet(s, e) {
   shout('captain', 'fish:' + s.id); shout('sailor', 'fish:' + s.id);
   const r = await fightRT(s, fi, { method: m, sta: tutOn() && e.tut ? .45 : 1, powK: tutOn() && e.tut ? .5 : 1 });
   if (r === 'win') await landed(s, fi, m);
-  else if (r !== 'twin') lost(s, r, m);
+  else if (r !== 'twin') { lost(s, r, m); e.done = false; e.wary = true; e.hunt = false; e.follow = null; }
 }
 function makeFish(s) {
   let f = Math.pow(Math.random(), 1.5);
@@ -1120,15 +1271,17 @@ function fightStep(dt) {
   const act = F.tele > 0 ? 'swim' : F.mode;
   if (F.tele > 0) F.tele -= dt;
   const hold = !!S.holding, sl = F.sl, pow = F.pow;
-  if (hold) { F.d -= (11 + sl * 1.2 + (T.crew.sailor ? 3 : 0)) * dt; F.t += 22 * (1 - .2 * F.ez) * dt; F.sta -= (5 + sl * .5) * dt; }
+  if (hold && T.crew.sailor && !T.sailorSaid) { T.sailorSaid = true; say('水手', '我來幫你收線！'); }
+  if (F.tele > 0 && F.see && T.crew.captain && !F.capSaid) { F.capSaid = true; say('老船長', '牠要衝了，先放線！'); }
+  if (hold) { F.d -= (11 + sl * 1.2 + (T.crew.sailor ? 4 : 0)) * dt; F.t += 22 * (1 - .2 * F.ez) * dt; F.sta -= (5 + sl * .5) * dt; }
   else { F.d += 6 * dt; F.t -= 35 * dt; }
   F.t -= 6 * dt;
   if (act === 'swim') { if (hold) F.t += pow * 2 * dt; else F.d += pow * .4 * dt; F.sta -= 1.5 * dt; }
   if (act === 'rush') { if (hold) F.t += pow * 12 * (1 - .15 * F.ez) * dt; else { F.d += pow * 1.5 * dt; F.t += pow * 1.2 * dt; } F.sta -= 6 * dt; }
   if (act === 'dive') { F.d += 4 * dt; if (hold) F.t += pow * 2 * dt; F.sta -= 2 * dt; }
-  if (act === 'jump') { if ((F.t < 20 || F.t > 88) && Math.random() < (.6 - .3 * F.ez) * dt) return endFight('jump'); F.sta -= 4 * dt; }
+  if (act === 'jump') { if ((F.t < 20 || F.t > 88) && Math.random() < (.42 - .22 * F.ez) * (T.crew.sailor ? .6 : 1) * dt) return endFight('jump'); F.sta -= 4 * dt; }
   if (act === 'rest') F.sta = Math.min(F.max, F.sta + 8 * dt);
-  if (F.t < 8 * (1 - .5 * F.ez)) { F.slack += dt; if (F.slack > 2.5 + .75 * F.ez && Math.random() < .35 * dt) return endFight('slack'); } else F.slack = 0;
+  if (F.t < 8 * (1 - .5 * F.ez)) { F.slack += dt; if (F.slack > 3 + .75 * F.ez + (T.crew.sailor ? 1 : 0) && Math.random() < .25 * dt) return endFight('slack'); } else F.slack = 0;
   F.t = Math.max(0, F.t); F.sta = Math.max(0, F.sta); F.d = Math.max(0, F.d);
   F.act = act;
   if (F.s.id === '03' && F.fi.sex === 'F' && !F.twinChecked && F.time > 4) {
@@ -1151,13 +1304,13 @@ function fightStep(dt) {
   else if (act === 'rush') h = '魚猛然往前衝！';
   if (!h && tutOn()) h = F.d <= 15 ? '魚靠近了，按「起魚」！' : '按住按鈕收線；張力變紅就放開。';
   $('fHint').textContent = h;
-  if (F.d <= 15) F.gaffT = 2.5; else F.gaffT = Math.max(0, (F.gaffT || 0) - dt);
+  if (F.d <= 15) F.gaffT = T.crew.sailor ? 4 : 3; else F.gaffT = Math.max(0, (F.gaffT || 0) - dt);
   $('gaffBtn').style.display = F.gaffT > 0 ? 'block' : 'none';
   if (F.gaffT > 0 && !G.seenGaff) { G.seenGaff = true; $('fMsg').innerHTML = '<b>起魚</b>：討海人的說法。魚拉到船邊時，用魚鉤把牠鉤上船，就是最後收尾的這一下。魚越累越容易成功。'; }
 }
 function gaff() {
   const F = T && T.fight; if (!F || F.paused) return;
-  const p = .3 + .9 * (1 - F.sta / F.max) + F.sl * .03 + .2 * F.ez - F.pow / 50 - Math.max(0, F.d - 8) * .02;
+  const p = .3 + .9 * (1 - F.sta / F.max) + F.sl * .03 + .2 * F.ez + (T.crew.sailor ? .08 : 0) - F.pow / 50 - Math.max(0, F.d - 8) * .02;
   if (Math.random() < p) return endFight('win');
   seaLog('起魚失敗，魚一甩頭又衝了出去！', 'bad');
   F.mode = 'rush'; F.mt = 1; F.tele = 0; F.d += 6;
@@ -1289,7 +1442,20 @@ async function harm(s) {
   await modalAsk('<h3>海巡登船</h3><p>回港時，海巡人員已經在碼頭等你。有人看見了你在海上做的事。</p><ul class="list"><li>漁獲全部沒收，漁船扣押一個月</li><li>罰款清空了你所有的積蓄</li><li>老船長和水手不再跟你說話</li><li>海洋健康大幅下降</li></ul><p class="muted">在臺灣，獵捕、宰殺保育類野生動物可處 6 個月至 5 年有期徒刑，得併科 30 萬至 150 萬元罰金。2024 年就有船長因獵殺 43 隻海豚，被判刑 2 年 2 個月。</p><p class="mark">再犯一次，遊戲就會結束。</p>', [{ t: '我知道了' }]);
   await endTrip('harm');
 }
+function catchFx(s, fi, isNew) {
+  const st = $('seaStage'); if (!st) return;
+  const old = st.querySelector('.catchFx'); if (old) old.remove();
+  const d = document.createElement('div');
+  d.className = 'catchFx' + (isNew ? ' new' : '');
+  d.innerHTML = '<b class="big">釣到了！</b><canvas width="150" height="78"></canvas><div class="nm">' + esc(s.name) + '</div><div class="sm">' + fi.len + ' 公分・約 ' + fi.wt + ' 公斤</div>' + (isNew ? '<div class="tagNew">圖鑑新增！</div>' : '');
+  st.appendChild(d);
+  const cv = d.querySelector('canvas'), x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 78); g.addColorStop(0, '#1f6fa3'); g.addColorStop(1, '#0d4a78'); x.fillStyle = g; x.fillRect(0, 0, 150, 78);
+  try { drawSpecies(x, s, 75, 40, 3.6, false, 0); } catch (err) {}
+  setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 2700);
+}
 async function landed(s, fi, method) {
+  catchFx(s, fi, !G.dex[s.id]);
   seaLog('起魚成功！' + esc(s.name) + '，體長 ' + fi.len + ' 公分，約 ' + fi.wt + ' 公斤' + sexText(fi) + '。', 'good');
   shout('captain', 'catch'); shout('sailor', 'catch');
   G.xpS += 6 + Math.round(fi.f * 6);
@@ -1346,21 +1512,28 @@ function updateLineBtn() {
   hudHold();
   const b = $('bLine');
   b.textContent = T && T.line ? (T.line.ready ? '延繩可以收了' : '延繩在海裡') : '放延繩（延繩餌 ' + G.inv.longb + '）';
-  b.disabled = !T || !!T.line || G.inv.longb < 1 || !!T.tut;
+  b.disabled = !T || (!!T.line && !T.line.ready) || (!T.line && G.inv.longb < 1) || !!T.tut;
+  if (T && T.line && T.line.ready) b.textContent = '收延繩（開到橘色浮標旁）';
   $('bHome').disabled = tutOn();
 }
 function dropLine() {
   if (!T || T.pause || T.ended || T.tut) return;
+  if (T.line && T.line.ready) {
+    if (dist(T.boat, T.line) < 220) { T.pause = true; T.boat.vx = T.boat.vy = 0; S.joy = null; encounterEnt(T.line); }
+    else seaLog('延繩在橘色浮標那裡。照橘色箭頭開過去，靠近浮標就會收。', 'hl');
+    return;
+  }
   if (T.line || G.inv.longb < 1) return;
   G.inv.longb--;
   G.health = clamp(G.health - 2, 0, 100);
   const e = { kind: 'buoy', id: '', x: T.boat.x, y: T.boat.y, r: 16, cd: 4, age: 0, t: T.time, ready: false };
   T.line = e; T.ents.push(e);
   seaLog('你放下長長的延繩，上面掛滿了魚鉤。浮標在浪上一起一伏。過一陣子再回來收。');
+  if (!G.lineTip) { G.lineTip = true; tipOnce('line', '先去別的地方釣魚，大約半分鐘後浮標會發亮、出現橘色箭頭。照箭頭開回橘色浮標旁邊，就會自動收繩。返航前一定要收，不然會變成「幽靈漁具」。'); const t = T.tip; T.tip = ''; T.pause = true; choose([{ t: '知道了', c: 'white' }], '<div class="tipBox"><b>💡 延繩怎麼收</b><p>' + t + '</p></div>').then(() => { hideOv(); if (T && !T.ended) T.pause = false; }); }
   updateLineBtn();
 }
 async function collectLine(e) {
-  if (!e.ready) { await choose([{ t: '再等一下', c: 'grey' }], '<p>延繩才剛放下，還要再等一會兒才能收。</p>'); e.cd = 5; return; }
+  if (!e.ready) { seaLog('延繩才剛放下，還要再等一會兒。先去別處釣魚吧。'); e.cd = 12; return; }
   e.done = true; T.line = null; questEv('line', '');
   seaLog('你把延繩一段一段收上船。');
   const n = ri(2, 3);
@@ -1403,6 +1576,7 @@ async function endTrip(reason) {
   const far = dist(T.boat, SEA.port) > 500;
   if (reason === 'night' && far) { G.boat = clamp(G.boat - dmg(5), 0, 100); notes.push('你摸黑回港，船身擦撞到消波塊。'); }
   if (reason === 'harm') {
+    G.eve = false;
     G.month = G.journal ? G.month : (G.month % 12 + 1); G.days += S.days; G.day = 1; G.fc = null;
     if (G.cycle === 1 && G.days >= 12 * S.days) G.yearEnd = true;
     ensureForecast(); await saveNow();
@@ -1414,8 +1588,9 @@ async function endTrip(reason) {
   S.mood = 'reflect';
   await modalAsk('<h3>回到港口</h3><p>防波堤把洶湧的浪隔在港外。</p>' + notes.map(n => '<p class="' + (n.indexOf('老船長') === 0 ? '' : 'bad') + '">' + esc(n) + '</p>').join('') + '<p>今天的漁獲：' + (got.length ? esc(got.join('、')) : '沒有') + '</p><h3>今日回顧</h3><div class="log" style="max-height:200px">' + (rev || '<p>平靜的一天。</p>') + '</div>', [{ t: '回到港口' }]);
   S.mood = null;
-  endDay();
-  const wasTut = T.tut; T = null; coach('');
+  const wasTut = T.tut;
+  if (wasTut) endDay(); else { G.eve = true; saveNow(); }
+  T = null; coach('');
   if (wasTut) { G.tutDone = true; saveNow(); }
   goPort();
   if (wasTut) await portIntro();
@@ -1506,7 +1681,9 @@ function guideClass(g) { g = String(g || ''); return g.indexOf('綠') === 0 ? 'g
 function openMarket(msg) {
   show('s-shore'); drawShore('market'); $('s-shore').querySelector('.topbar').style.display = '';
   S.mq = S.mq || {}; S.bq = S.bq || {};
-  let h = (msg ? '<div class="panel"><p class="good" style="color:#2e7d4a">' + msg + '</p></div>' : '') + '<div class="panel"><h3>賣漁獲</h3><p class="small">現有 ' + money(G.money) + '。魚越放越不新鮮；同一種魚這個月賣越多，價格越低。同一種魚會先賣最不新鮮的。</p>';
+  let tip = '';
+  if (!G.baitTip) { G.baitTip = true; saveNow(); tip = '<div class="panel"><div class="bubble">魚販：「第一次來買餌啊？出一趟海，帶 <b>2 個假餌、4～5 份活餌</b>差不多夠。假餌拖釣用，斷線才會被拉走；活餌手釣每下一次用一份。要放延繩，再買延繩餌。」</div></div>'; }
+  let h = tip + (msg ? '<div class="panel"><p class="good" style="color:#2e7d4a">' + msg + '</p></div>' : '') + '<div class="panel"><h3>賣漁獲</h3><p class="small">現有 ' + money(G.money) + '。魚越放越不新鮮；同一種魚這個月賣越多，價格越低。同一種魚會先賣最不新鮮的。</p>';
   const ids = []; G.hold.forEach(x => { if (ids.indexOf(x.id) < 0) ids.push(x.id); });
   if (!ids.length) h += '<p class="muted">漁獲艙是空的。</p>';
   ids.forEach(id => {
@@ -1522,7 +1699,7 @@ function openMarket(msg) {
     h += '<div class="bagItem" style="cursor:default;flex-wrap:wrap"><div style="flex:1;min-width:120px"><b>' + ITEMS[k].n + '</b> ' + money(ITEMS[k].price) + '<br><span class="small muted">' + ITEMS[k].note + '（現有 ' + G.inv[k] + '）</span></div><div class="qty"><button onclick="bqStep(\'' + k + '\',-1)">−</button><b>' + n + '</b><button onclick="bqStep(\'' + k + '\',1)">＋</button></div><button class="btn" style="width:auto;margin:0 0 0 6px;padding:8px 12px" onclick="buyN(\'' + k + '\',' + n + ')">買 ' + n + ' 份 ' + money(ITEMS[k].price * n) + '</button></div>';
   });
   const need = 100 - Math.round(G.boat);
-  if (G.money < 1000) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>打零工</b><div class="small muted">幫魚販卸貨、整理漁網一整天，賺 NT$400。會花掉一天。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="oddJob(this)">去打工</button></div>';
+  if (G.money < 1000 && !G.eve) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>打零工</b><div class="small muted">幫魚販卸貨、整理漁網一整天，賺 NT$400。會花掉一天。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="oddJob(this)">去打工</button></div>';
   if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b>（船況 ' + Math.round(G.boat) + '）</div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>';
   h += '</div>';
   $('shoreBody').innerHTML = h;
@@ -1547,6 +1724,7 @@ function buyN(k, n) {
 }
 const REPAIR = 20;
 async function oddJob(b) {
+  if (G.eve) { toast('天黑了，魚販也收工了。明天再來。'); return; }
   if (b) b.disabled = true;
   G.money += 400; const fix = G.boat < 100; G.boat = clamp(G.boat + 15, 0, 100); addLog('在魚市場打零工，賺 NT$400' + (fix ? '，也抽空補了船' : ''));
   await modalAsk('<h3>打零工</h3><p>你幫魚販卸了一整天的貨，手臂痠痛，賺到 NT$400。收工後，你也借了工具，自己把船補了補（船況 +15）。</p><div class="bubble">魚販：「年輕人肯做，海不會虧待你。」</div>', [{ t: '回港口' }]);
@@ -1665,8 +1843,8 @@ async function larvaMeet(e) {
 }
 const LARVAE = {
   anch: { n: '鯷', key: '身體細長透明，腸子是一條直線，沿著腸子有一排小黑點。' },
-  mack: { n: '鯖', key: '頭大、眼睛大，身體比較短。' },
-  jack: { n: '鰺', key: '身體比較高，頭上有小小的棘。' },
+  mack: { n: '鯖', key: '身體細長，頭和眼睛比較大。' },
+  jack: { n: '鰺', key: '側面看身體比較寬（背到肚子的距離大），頭上有小小的棘。' },
   eel: { n: '鰻', key: '像一片透明的柳葉，頭很小，身體扁平。' },
   goby: { n: '鰕虎', key: '身體短小，肚子下有一塊黑色色素，尾巴短。' }
 };
@@ -1761,7 +1939,7 @@ function makeQuest(g) {
 }
 const QLINE = {
   captain: [
-    { type: 'land', sp: '03', m: 'troll', n: 2, aff: 0, pay: 300, aff2: 10, xpK: 8, item: ['lure', 2], text: '先練基本功：用拖釣抓 2 尾鬼頭刀給我看。', hint: '鬼頭刀春天（3～6 月）和秋冬（9～12 月）最多，1、2 月幾乎看不到。牠們常躲在漂流木或漂浮物底下，也會跟著海鳥。用拖釣最好抓。' },
+    { type: 'land', sp: '03', m: 'troll', n: 2, aff: 0, pay: 300, aff2: 10, xpK: 8, item: ['lure', 2], text: '先練基本功：用拖釣抓 2 尾鬼頭刀給我看。', hint: '鬼頭刀春天（3～6 月）和秋冬（9～12 月）最多，1、2 月幾乎看不到。牠們常躲在漂流木或漂浮物底下，也會跟著海鳥；飛魚群後面，常跟著追獵的鬼頭刀。用拖釣最好抓。' },
     { type: 'land', sp: '05', m: 'hand', n: 1, aff: 20, pay: 400, aff2: 10, xpK: 8, item: ['live', 3], text: '用手釣抓一尾鰹。', hint: '鰹在秋冬（9 月到隔年 2 月）成群在外海游。海面翻騰冒泡、海鳥俯衝的地方就是牠們。手釣要用活餌。' },
     { type: 'land', sp: '01|02', m: 'harpoon', n: 1, aff: 40, pay: 800, aff2: 15, xpK: 12, item: ['harpoon', 1], text: '是時候上鏢台了。用魚鏢獵一尾旗魚給我看。', hint: '白皮旗魚 10 月到隔年 1 月最多，黑皮旗魚在 1～3 月。東北季風、冷鋒過境，浪越大，牠們越常浮上海面露出尾鰭。往外海黑潮那邊找長長的影子。' },
     { type: 'bow', sp: '12', n: 1, aff: 60, aff2: 15, xpK: 12, health: 3, text: '帶我出海去看一次海豚吧。', hint: '海豚 3～10 月最常見，喜歡風平浪靜的晴天。牠們會自己游到船頭乘浪：慢慢開、別急轉彎，也別追過去。這次要帶老船長一起出海。' }
@@ -1894,7 +2072,16 @@ async function questTalk(g, head) {
   const o = getOffer(g);
   if (o && (o.type === 'health' || (!q && G.quests.length < 3))) {
     const c = await modalAsk(head + '<div class="bubble">「' + esc(o.text) + '」</div>' + (o.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(o.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(o.due) + '</p>', [{ t: '接下任務', c: 'green' }, { t: '先不要', c: 'grey' }]);
-    if (c === 0) { G.quests.push(o); if (!o.line && o.type !== 'health') G.offers[g] = null; const rv = learn(o); addLog('接下' + WHO[g] + '的任務'); saveNow(); toast('已記在上方的「任務」裡' + (rv.length ? '；圖鑑多了筆記' : '')); }
+    if (c === 0) {
+      G.quests.push(o); if (!o.line && o.type !== 'health') G.offers[g] = null; const rv = learn(o); addLog('接下' + WHO[g] + '的任務'); saveNow(); toast('已記在上方的「任務」裡' + (rv.length ? '；圖鑑多了筆記' : ''));
+      const pg = g === 'captain' ? 'sailor' : (g === 'sailor' ? 'captain' : '');
+      const po = pg && !qActive(pg) && G.quests.length < 3 ? getOffer(pg) : null;
+      if (po && po.type !== 'health') {
+        const ph = '<h3>' + WHO[pg] + ' <span class="hearts">' + hearts(G.aff[pg]) + '</span></h3>';
+        const c2 = await modalAsk(ph + '<p class="small muted">' + WHO[pg] + '湊了過來：</p><div class="bubble">「欸，我這邊也有一件事拜託你，出海時順便。' + esc(po.text) + '」</div>' + (po.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(po.hint) + '</p></div>' : '') + '<p class="small">期限 ' + dueLabel(po.due) + '</p>', [{ t: '一起接下', c: 'green' }, { t: '先不要', c: 'grey' }]);
+        if (c2 === 0) { G.quests.push(po); if (!po.line) G.offers[pg] = null; learn(po); addLog('接下' + WHO[pg] + '的任務'); saveNow(); toast('兩個任務都記在「任務」裡了'); }
+      }
+    }
     return true;
   }
   if (q) { await modalAsk(head + '<div class="bubble">「' + esc(q.text) + '」</div>' + (q.hint ? '<div class="book"><p class="small"><b>線索</b>：' + esc(q.hint) + '</p></div>' : '') + '<p class="small">進度 ' + qProg(q) + '・期限 ' + dueLabel(q.due) + '</p>', [{ t: '好' }]); return true; }
@@ -2318,6 +2505,11 @@ function drawPort(c, t) {
   x.restore();
   if (['rain', 'coldfront', 'typhoon'].includes(wx)) drawRain(x, w, h, t, wx === 'rain' ? 70 : 120, 4 + lvw);
   if (wx === 'coldfront' || wx === 'typhoon') { x.fillStyle = 'rgba(20,30,45,.18)'; x.fillRect(0, 0, w, h); }
+  if (G && G.eve) {
+    const dg = x.createLinearGradient(0, 0, 0, h); dg.addColorStop(0, 'rgba(30,18,80,.62)'); dg.addColorStop(1, 'rgba(15,15,45,.45)'); x.fillStyle = dg; x.fillRect(0, 0, w, h);
+    const hx = 100 - cam; x.fillStyle = 'rgba(255,214,120,' + (.75 + .15 * Math.sin(t * 2)).toFixed(2) + ')'; x.fillRect(hx - 12, gY - 70, 24, 18);
+    x.fillStyle = 'rgba(255,214,120,.18)'; oval(x, hx, gY - 60, 46, 30); x.fill();
+  }
 }
 function drawLoginScene(c, t) {
   const x = c.x, w = c.w, h = c.h;
@@ -2354,7 +2546,7 @@ function drawSea(c, t) {
       if (r1 < .035 * lvw) { const fa = .25 + .35 * Math.max(0, Math.sin(t * 2 + r2 * 12)); x.fillStyle = 'rgba(255,255,255,' + fa.toFixed(3) + ')'; oval(x, px + 3, py + 2, 3 + lvw, 1.6); x.fill(); }
     }
   }
-  if (lvw >= 2) { for (let i = 0; i < 4; i++) { const sx = ((i * 330 + t * 14) % (w + 300)) - 150, sy = ((i * 210 + t * 6) % (h + 200)) - 100; x.fillStyle = 'rgba(0,10,25,' + (.05 * lvw).toFixed(2) + ')'; oval(x, sx, sy, 140, 70, .4); x.fill(); } }
+  if (lvw >= 2) { for (let i = 0; i < 9; i++) { const wx0 = (i * 433 + t * 9) % 2000 - 100, wy0 = (i * 977) % 2700; const sx = wx0 - cx, sy = wy0 - cy; if (sx < -200 || sx > w + 200 || sy < -120 || sy > h + 120) continue; x.fillStyle = 'rgba(0,10,25,' + (.03 * lvw).toFixed(2) + ')'; oval(x, sx, sy, 150, 70, .4); x.fill(); } }
   if (750 - cx < w) {
     x.strokeStyle = 'rgba(160,210,255,.16)'; x.lineWidth = 2;
     for (let yy = -40; yy < h + 40; yy += 70) for (let xx = Math.max(750, cx) - cx + 30; xx < w; xx += 90) { const oy = yy - ((t * 18) % 70); x.beginPath(); x.moveTo(xx - 8, oy + 8); x.lineTo(xx, oy); x.lineTo(xx + 8, oy + 8); x.stroke(); }
@@ -2402,8 +2594,10 @@ function drawSea(c, t) {
   }
   drawBoatTop(x, b.x, b.y, b.a, t);
   const arrowTo = (tx, ty, col) => { const d = Math.hypot(tx - b.x, ty - b.y); if (d < 250) return; const a = Math.atan2(ty - b.y, tx - b.x); x.save(); x.translate(b.x + Math.cos(a) * 48, b.y + Math.sin(a) * 48); x.rotate(a); x.fillStyle = col; x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(12, 0); x.lineTo(-6, -8); x.lineTo(-2, 0); x.lineTo(-6, 8); x.closePath(); x.fill(); x.stroke(); x.restore(); };
-  if (T.time > T.limit - 45 && !tutOn()) arrowTo(SEA.port.x, SEA.port.y, '#ffd36b');
-  else if (T.tut === 5) arrowTo(SEA.port.x, SEA.port.y, '#ffd36b');
+  const inH = b.x < SEA.port.x + 100 && Math.abs(b.y - SEA.port.y) < 90, hx = inH ? SEA.port.x : SEA.port.x + 150, hy = inH ? SEA.port.y : SEA.port.y - 15;
+  if (T.time > T.limit - 45 && !tutOn()) arrowTo(hx, hy, '#ffd36b');
+  else if (T.tut === 5) arrowTo(hx, hy, '#ffd36b');
+  if (T.crew.captain && T.qTarget && !T.qTarget.done && T.ents.indexOf(T.qTarget) >= 0 && !(T.time > T.limit - 45)) arrowTo(T.qTarget.x, T.qTarget.y, '#7ee08f');
   if (T.line && T.line.ready) arrowTo(T.line.x, T.line.y, '#ff9a3c');
   T.floats.forEach(f => { x.globalAlpha = clamp(f.life / 1.2, 0, 1); x.font = 'bold 15px sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(f.t, f.x, f.y); x.fillStyle = f.c; x.fillText(f.t, f.x, f.y); x.globalAlpha = 1; });
   x.restore();
@@ -2451,8 +2645,18 @@ function fishShape(x, id, px, py, ang, L, a) {
 function fishLabel(x, e, L, t) {
   if (!T || dist(T.boat, e) > 320) return;
   const k = lv(G.xpK);
-  if (!(k >= 5 || (k >= 3 && G.dex[e.id]))) return;
-  const nm = SP[e.id].name.replace(/（.*）/, '');
+  let nm;
+  if (!(k >= 5 || (k >= 3 && G.dex[e.id]))) {
+    if (dist(T.boat, e) > 240) return;
+    const big = SP[e.id].lenMax >= 150;
+    const v = e.kind === 'school' ? '魚群' : (e.kind === 'flyers' ? '飛躍的小魚' : (big ? '大型魚影' : '魚影'));
+    x.font = 'bold 12px sans-serif'; x.textAlign = 'center';
+    const w0 = x.measureText(v).width + 10, y0 = e.y - L * .5 - 16;
+    x.fillStyle = 'rgba(8,24,40,.6)'; rrect(x, e.x - w0 / 2, y0 - 12, w0, 17, 6); x.fill();
+    x.fillStyle = '#fff'; x.fillText(v, e.x, y0 + 1);
+    return;
+  }
+  nm = SP[e.id].name.replace(/（.*）/, '');
   x.font = 'bold 12px sans-serif'; x.textAlign = 'center';
   const w = x.measureText('可能是' + nm).width + 10, yy = e.y - L * .5 - 16;
   x.fillStyle = 'rgba(255,248,225,.9)'; rrect(x, e.x - w / 2, yy - 12, w, 17, 6); x.fill();
@@ -2498,6 +2702,14 @@ function drawEnt(x, e, t, vis) {
       x.strokeStyle = '#1e3f66'; x.lineWidth = 2; x.beginPath(); x.moveTo(L * .45, 0); x.lineTo(L * .8, 0); x.stroke();
       x.restore();
       x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1.5; oval(x, e.x, e.y, L * .55 + Math.sin(t * 5) * 3, L * .22); x.stroke();
+      const ph = (t * 1.3) % 1; x.strokeStyle = 'rgba(255,255,255,' + (.6 * (1 - ph)).toFixed(2) + ')'; x.lineWidth = 2; oval(x, e.x, e.y, L * (.5 + ph * .9), L * (.2 + ph * .4)); x.stroke();
+      for (let i = 0; i < 5; i++) { const a = t * 6 + i * 1.3; x.fillStyle = 'rgba(255,255,255,.85)'; oval(x, e.x + Math.cos(a) * L * .35, e.y + Math.sin(a * 1.7) * L * .15 - Math.abs(Math.sin(a)) * 6, 2.2, 1.6); x.fill(); }
+      {
+        const yy = e.y - L * .55 - 42, k = clamp((e.surfT || 0) / (e.surfMax || 5), 0, 1);
+        x.fillStyle = '#e74c3c'; rrect(x, e.x - 44, yy - 13, 88, 20, 8); x.fill();
+        x.fillStyle = '#fff'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText('❗ 浮上來了', e.x - 6, yy + 2);
+        x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(e.x + 34, yy - 3, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); x.stroke();
+      }
     }
     if (e.birds) drawBirds(x, e.x, e.y, t, G.health < 40 ? 2 : 4);
     return;
