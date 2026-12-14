@@ -75,6 +75,10 @@ textarea{min-height:160px}
 .afx.crit{color:#ffd76a}.afx.hit{color:#7ee08f}.afx.miss{color:#d0d6dc}
 .afx.go{animation:afx .9s ease-out forwards}
 @keyframes afx{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.12)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-18px)}}
+.bitew{position:relative;height:110px;border-radius:12px;background:linear-gradient(#5aa2cf 0 46%,#1c5d8c 46% 100%);margin:8px 0;overflow:hidden}
+.bitel{position:absolute;left:50%;top:0;height:50px;width:1px;background:rgba(255,255,255,.7)}
+.bob{position:absolute;left:calc(50% - 9px);top:38px;width:18px;height:34px;transition:none}
+.bob i{display:block;width:18px;height:34px;border-radius:9px;background:linear-gradient(#e94e3c 0 50%,#fff 50% 100%);box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .aimBar .mk{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;box-shadow:0 0 6px #fff}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .card{background:#fff;border-radius:10px;padding:5px;text-align:center;cursor:pointer;font-size:13px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.3)}
@@ -257,6 +261,11 @@ body.onehand #bL,body.onehand #bR{display:none}body.onehand .ctrl{grid-template-
       <div class="hint" id="fHint"></div>
       <button class="holdBtn" id="holdBtn">按住收線</button>
       <button class="btn green" id="gaffBtn" style="display:none">起魚！<span class="sub">用魚鉤把魚鉤上船</span></button>
+    </div>
+    <div class="overlay" id="biteUI">
+      <p id="biteTitle">盯著浮標。小魚偷咬時只會輕輕一點；整個沉下去，才是吃餌了！</p>
+      <div class="bitew"><div class="bitel"></div><div class="bob" id="bob"><i></i></div></div>
+      <button class="btn green" id="biteBtn">拉竿！</button>
     </div>
     <div class="overlay" id="aimUI">
       <div class="fmsg" id="aMsg"></div>
@@ -1310,7 +1319,7 @@ function updateSea(dt) {
   if (S.lastH == null) S.lastH = G.health;
   if (G.health !== S.lastH) { const d = Math.round((G.health - S.lastH) * 10) / 10; if (d) T.floats.push({ t: (d > 0 ? '+' : '') + d + ' 海洋健康', c: d > 0 ? '#7ee08f' : '#ff8a7a', x: T.boat.x, y: T.boat.y - 30, life: 2.4 }); S.lastH = G.health; $('seaHealth').style.width = clamp(G.health, 0, 100) + '%'; }
   T.floats.forEach(f => { f.life -= dt; f.y -= 18 * dt; }); T.floats = T.floats.filter(f => f.life > 0);
-  const side = !!(T.fight || T.aim || $('seaOverlay').classList.contains('on')); if (S.msgSide !== side) { S.msgSide = side; $('seaMsgs').classList.toggle('side', side); }
+  const side = !!(T.fight || T.aim || T.bite || $('seaOverlay').classList.contains('on')); if (S.msgSide !== side) { S.msgSide = side; $('seaMsgs').classList.toggle('side', side); }
   const cv = T.pause ? 'hidden' : 'visible'; if (S.coachV !== cv) { S.coachV = cv; $('seaCoach').style.visibility = cv; }
   const b = T.boat, lvw = WX[T.wx].lv;
   T.ents.forEach(e => { e.age += dt; });
@@ -1318,6 +1327,7 @@ function updateSea(dt) {
   T.wake = T.wake.filter(w => w.life > 0);
   if (T.fight) { fightStep(dt); }
   if (T.aim) { aimStep(dt); }
+  if (T.bite) { biteStep(dt); }
   if (T.pause || T.ended) { b.vx *= .9; b.vy *= .9; return; }
   if (!tutOn()) T.time += dt;
   $('seaTime').style.width = clamp(100 - T.time / T.limit * 100, 0, 100) + '%';
@@ -1391,6 +1401,7 @@ function updateSea(dt) {
       }
       if (T.nf && !e.flee && e.kind !== 'eel' && e.kind !== 'jelly' && e.spd > 0) { const d0 = dist(b, e); if (d0 < 650 && d0 > 70 && Math.hypot(b.vx, b.vy) < 45) { const a = Math.atan2(b.y - e.y, b.x - e.x); e.vx = Math.cos(a) * e.spd * .7; e.vy = Math.sin(a) * e.spd * .7; } }
       if (e.hunt && !T.huntTold && dist(b, e) < 380) { T.huntTold = true; if (T.crew.captain) say('老船長', '看！飛魚在逃命，後面一定跟著鬼頭刀。'); else seaLog('飛魚一群群躍出水面，像在逃命……後面好像有大魚在追。', 'hl'); }
+      if (e.birds && !T.birdTold && T.crew.captain && !T.tut && dist(b, e) < 460 && dist(b, e) > 160) { T.birdTold = true; say('老船長', dirWord(e.x - b.x, e.y - b.y) + '邊那群海鳥一直往下衝，底下有魚。'); }
       if (e.kind === 'billfish' && e.surf && !T.surfTold && dist(b, e) < 650) { T.surfTold = true; seaLog('旗魚浮上來了！看到尾鰭露出海面，趕快靠過去出鏢。', 'hl'); }
       if (e.kind === 'billfish') { e.surfT -= dt; if (e.surfT <= 0) { e.surf = !e.surf && Math.random() < [0, .2, .28, .5, .6, .6][lvw]; e.surfT = e.surf ? rnd(4, 7) : rnd(3, 7); e.surfMax = e.surfT; } }
     }
@@ -1577,7 +1588,13 @@ async function fishMeet(s, e) {
   if (m === 'hand') G.inv.live--;
   const p = (.1 + .6 * Math.min(1, s.methodW[m] || 0) + .15 * easy() + (e.hunt ? .15 : 0)) * (e.wary ? .6 : 1);
   seaLog(m === 'troll' ? '你在船尾放出假餌，繞著那片水域拖行。' : '你把活餌掛上魚鉤，慢慢放下釣線。');
-  if (!(tutOn() && e.tut) && Math.random() > p) {
+  const want = (tutOn() && e.tut) || Math.random() <= p;
+  if (m === 'hand' && !(tutOn() && e.tut)) {
+    const br = await biteRT(want);
+    if (br === 'early') { seaLog('你拉得太早，只有小魚在偷咬。大魚被驚動，游走了。', 'hl'); tipOnce('be', '浮標輕輕點一下，是小魚在偷咬；整個沉下去，才是大魚吃餌。等它沉下去再拉竿。'); e.wary = true; e.cd = 3; return; }
+    if (br === 'late') { seaLog('浮標沉下去好一會兒你才拉，餌已經被吃掉了。', 'hl'); tipOnce('bl', '浮標整個沉下去時，要馬上拉竿。'); e.cd = 3; return; }
+    if (br === 'gone') { seaLog('浮標動了幾下又停了。牠沒咬餌，游走了。', 'hl'); tipOnce('nb', '牠沒有咬餌。打開圖鑑看看這種魚的「真實資料」，換個釣法試試。'); return; }
+  } else if (!want) {
     seaLog('牠沒咬餌，游走了。', 'hl');
     if (!G.dex[e.id] && !G.reveal[e.id]) tipOnce('nb', '牠沒有咬餌。也許牠不愛這種釣法。多找老船長和水手聊聊，他們會告訴你這些魚怎麼抓。');
     else tipOnce('nb', '牠沒有咬餌。打開圖鑑看看這種魚的「真實資料」，換個釣法試試。');
@@ -1753,12 +1770,41 @@ function aimStep(dt) {
   A.pos = .03 + .94 * tri;
   $('aimMk').style.left = 'calc(' + (A.pos * 100) + '% - 2px)';
 }
-function aimFx(r) {
+function aimFx(r, txt) {
   let el = $('aimFx');
   if (!el) { el = document.createElement('div'); el.id = 'aimFx'; $('s-sea').appendChild(el); }
-  el.textContent = r === 'crit' ? 'PERFECT' : r === 'hit' ? 'GOOD' : 'MISS';
+  el.textContent = txt || (r === 'crit' ? 'PERFECT' : r === 'hit' ? 'GOOD' : 'MISS');
   el.className = 'afx ' + r;
   void el.offsetWidth; el.classList.add('go');
+}
+function biteRT(real) {
+  return new Promise(ok => {
+    const ev = [], n = ri(1, 3);
+    let at = rnd(1, 2);
+    for (let i = 0; i < n; i++) { ev.push({ at: at, k: 'nib', d: .35 }); at += rnd(.9, 1.8); }
+    if (real) ev.push({ at: at, k: 'bite', d: clamp(.85 + lv(G.xpS) * .05, .85, 1.3) });
+    T.bite = { t: 0, ev: ev, end: at + (real ? 1.4 : .6), real: real, done: ok };
+    $('bob').style.transform = 'translateY(0)';
+    $('biteUI').classList.add('on');
+  });
+}
+function biteNow(B) { return B.ev.find(x => B.t >= x.at && B.t < x.at + x.d); }
+function biteStep(dt) {
+  const B = T.bite; if (!B) return;
+  B.t += dt;
+  const cur = biteNow(B);
+  let y = Math.sin(B.t * 3) * 2;
+  if (cur) { const p = (B.t - cur.at) / cur.d; y += cur.k === 'bite' ? 34 * Math.min(1, p * 4) : 7 * Math.sin(p * Math.PI); }
+  $('bob').style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+  if (B.t > B.end) biteEnd(B.real ? 'late' : 'gone');
+}
+function biteFire() { const B = T && T.bite; if (!B) return; const cur = biteNow(B); biteEnd(cur && cur.k === 'bite' ? 'hook' : 'early'); }
+function biteEnd(r) {
+  const B = T.bite; if (!B) return;
+  T.bite = null; S.fightEndT = performance.now();
+  $('biteUI').classList.remove('on');
+  if (r === 'hook') aimFx('crit', '上鉤了！'); else if (r === 'early') aimFx('miss', '太早了'); else if (r === 'late') aimFx('miss', '太慢了');
+  B.done(r);
 }
 function aimFire() {
   const A = T && T.aim; if (!A) return;
@@ -2058,6 +2104,7 @@ function setupControls() {
   hb.addEventListener('contextmenu', e => e.preventDefault());
   $('gaffBtn').onclick = gaff;
   $('aimBtn').onclick = aimFire;
+  $('biteBtn').onclick = biteFire;
   const cv = $('cvSea');
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => { if (!T || T.pause) return; const p = pos(e); S.joy = { ox: p.x, oy: p.y, x: p.x, y: p.y, dx: 0, dy: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -2082,7 +2129,7 @@ function setupControls() {
   window.addEventListener('keydown', e => {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (map[e.key]) { S.keys[map[e.key]] = true; e.preventDefault(); }
-    if (e.key === ' ') { e.preventDefault(); if (T && T.fight) { S.holding = true; $('holdBtn').classList.add('on'); } else if (T && T.aim) aimFire(); }
+    if (e.key === ' ') { e.preventDefault(); if (T && T.fight) { S.holding = true; $('holdBtn').classList.add('on'); } else if (T && T.aim) aimFire(); else if (T && T.bite) biteFire(); }
     if (e.key === 'Enter' && $('s-port').classList.contains('on') && !$('mdl').classList.contains('on')) portAct();
   });
   window.addEventListener('keyup', e => {
