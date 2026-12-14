@@ -631,6 +631,7 @@ function portAct() {
   if (sp.id === 'boat') openSail();
 }
 function goPort() {
+  if (!S.spPre) { S.spPre = true; Object.keys(SP).forEach(id => spr('spt_' + id)); }
   if (G && G.look && G.look.sex) avSrc('player');
   ensureForecast();
   refreshOffers();
@@ -1905,9 +1906,7 @@ function catchFx(s, fi, isNew) {
   d.className = 'catchFx' + (isNew ? ' new' : '');
   d.innerHTML = '<b class="big">釣到了！</b><canvas width="150" height="78"></canvas><div class="nm">' + esc(s.name) + '</div><div class="sm">' + fi.len + ' 公分・約 ' + fi.wt + ' 公斤</div>' + (isNew ? '<div class="tagNew">圖鑑新增！</div>' : '');
   st.appendChild(d);
-  const cv = d.querySelector('canvas'), x = cv.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 78); g.addColorStop(0, '#1f6fa3'); g.addColorStop(1, '#0d4a78'); x.fillStyle = g; x.fillRect(0, 0, 150, 78);
-  try { drawSpecies(x, s, 75, 40, 3.6, false, 0); } catch (err) {}
+  try { drawThumb(d.querySelector('canvas'), s, false); } catch (err) {}
   setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 2700);
 }
 async function landed(s, fi, method) {
@@ -2173,7 +2172,7 @@ function openMarket(msg) {
   if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b> 請到造船廠（船況 ' + Math.round(G.boat) + '）</div></div>';
   h += '</div>';
   $('shoreBody').innerHTML = h;
-  $('shoreBody').querySelectorAll('canvas[data-sp]').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, false, 0); });
+  $('shoreBody').querySelectorAll('canvas[data-sp]').forEach(cv => drawThumb(cv, SP[cv.dataset.sp], false));
 }
 function sellOrder(id) { return G.hold.map((h, i) => [h, i]).filter(x => x[0].id === id).sort((a, b) => b[0].age - a[0].age).map(x => x[1]); }
 function estSell(id, n) {
@@ -2663,7 +2662,7 @@ function openBag() {
   const heard = [];
   if (heard.length) h += heard.length ? heard.map(b => '<button class="btn white" onclick="showTale(\'' + b.id + '\')">' + esc(b.title) + '<span class="sub">' + WHO[tellerOf(b.id)] + (G.books[b.id] ? '' : '・還沒說完') + '</span></button>').join('') : '<p class="muted">還沒有聽過。多找他們聊天吧。</p>';
   $('bagBody').innerHTML = h;
-  $('bagBody').querySelectorAll('canvas[data-sp]').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, false, 0); });
+  $('bagBody').querySelectorAll('canvas[data-sp]').forEach(cv => drawThumb(cv, SP[cv.dataset.sp], false));
 }
 
 /* ---------- 圖鑑 ---------- */
@@ -2694,7 +2693,7 @@ function openDex() {
     const got = !!G.dex[s.id];
     return '<div class="card ' + (got ? '' : 'lock') + '" onclick="openCard(\'' + s.id + '\')"><canvas width="96" height="60" data-sp="' + s.id + '" data-lock="' + (got ? 0 : 1) + '"></canvas><div class="no">No.' + s.id + '</div>' + (got ? esc(s.name) : (G.reveal[s.id] ? '？？？・有筆記' : '？？？')) + '</div>';
   }).join('');
-  $('dexGrid').querySelectorAll('canvas').forEach(cv => { const x = cv.getContext('2d'); x.fillStyle = '#173a5c'; x.fillRect(0, 0, 96, 60); drawSpecies(x, SP[cv.dataset.sp], 48, 30, 2.6, cv.dataset.lock === '1', 0); });
+  $('dexGrid').querySelectorAll('canvas').forEach(cv => drawThumb(cv, SP[cv.dataset.sp], cv.dataset.lock === '1'));
 }
 function seasonStrip(s) {
   return '<div class="small" style="margin-top:6px"><b>牠出現的月份</b>　<span class="lg m2"></span>盛產　<span class="lg m1"></span>偶爾有　<span class="lg"></span>很少見</div><div class="months">' + s.seasonArr.map((v, i) => '<div class="m' + v + (G && G.month === i + 1 ? ' now' : '') + '">' + (i + 1) + '月</div>').join('') + '</div>';
@@ -3454,6 +3453,29 @@ function drawBoatTop(x, bx, by, a, t) {
 }
 
 /* 圖鑑插圖（側視） */
+function drawSpImg(x, s, cx, cy, w, h, lock) {
+  if (!s) return false;
+  const im = spr('spt_' + s.id);
+  if (!im) return false;
+  const k = Math.min(w / im.width, h / im.height), dw = im.width * k, dh = im.height * k;
+  if (!lock) { x.drawImage(im, cx - dw / 2, cy - dh / 2, dw, dh); return true; }
+  const oc = document.createElement('canvas'); oc.width = Math.ceil(dw); oc.height = Math.ceil(dh);
+  const o = oc.getContext('2d'); o.drawImage(im, 0, 0, dw, dh); o.globalCompositeOperation = 'source-in'; o.fillStyle = '#0c2236'; o.fillRect(0, 0, dw, dh);
+  x.drawImage(oc, cx - dw / 2, cy - dh / 2);
+  return true;
+}
+function drawThumb(cv, s, lock, bg) {
+  if (!cv || !s) return;
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const paint = () => {
+    x.clearRect(0, 0, W, H);
+    if (bg) bg(x, W, H); else { x.fillStyle = lock ? '#173a5c' : '#fbf6ec'; x.fillRect(0, 0, W, H); }
+    if (!drawSpImg(x, s, W / 2, H / 2, W * .92, H * .9, lock)) drawSpecies(x, s, W / 2, H / 2, W / 37, lock, 0);
+  };
+  paint();
+  const im = PBG['spt_' + s.id];
+  if (im && !im.ok && !im.bad) im.addEventListener('load', paint);
+}
 function drawSpecies(x, s, cx, cy, k, lock, t) {
   if (!s) return;
   k = k || 1;
@@ -3566,7 +3588,7 @@ function drawShore(kind) {
     for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#fff' : '#2f78b0'; x.fillRect(i * w / 9, 0, w / 9 + 1, 20); }
     x.fillStyle = '#9b7a52'; x.fillRect(20, 80, w - 40, 40);
     const ids = ['03', '05', '01', '06', '09', '04'];
-    ids.forEach((id, i) => { if (SP[id]) drawSpecies(x, SP[id], 50 + i * (w - 80) / 5, 72, 1.6, false, 0); });
+    ids.forEach((id, i) => { if (SP[id] && !drawSpImg(x, SP[id], 50 + i * (w - 80) / 5, 72, (w - 80) / 5 * .95, 44, false)) drawSpecies(x, SP[id], 50 + i * (w - 80) / 5, 72, 1.6, false, 0); });
   }
 }
 
