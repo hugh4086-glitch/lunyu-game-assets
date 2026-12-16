@@ -1084,7 +1084,7 @@ function openYard(msg) {
   show('s-shore'); drawShore('yard'); $('s-shore').querySelector('.topbar').style.display = '';
   const need = 100 - Math.round(G.boat);
   let h = walletBar() + (msg ? '<div class="panel"><p style="color:#2e7d4a"><b>' + msg + '</b></p></div>' : '');
-  h += '<div class="panel"><h3>修船</h3>' + (need > 0 ? '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>船況 ' + Math.round(G.boat) + '</b><div class="small muted">修到 100，每 1 點 ' + money(REPAIR) + '。船況低於 25 就出不了海。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>' : '<p class="small">船況 100，不用修。</p>') + '</div>';
+  h += '<div class="panel"><h3>修船</h3>' + (need > 0 ? '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>船況 ' + Math.round(G.boat) + '</b><div class="small muted">修到 100，每 1 點 ' + money(REPAIR) + '。船況低於 50 會漏油，出海時海洋健康會慢慢下降；低於 25 就出不了海。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="repairBoat()">' + money(need * REPAIR) + '</button></div>' : '<p class="small">船況 100，不用修。</p>') + '</div>';
   h += '<div class="panel"><h3>造船廠</h3><p class="small">升級和建設都是永久的。</p>';
   [['boat', '船隻升級'], ['port', '港口建設'], ['eco', '友善海洋']].forEach(g => {
     h += '<h3 style="margin-top:10px">' + g[1] + '</h3>';
@@ -1247,6 +1247,8 @@ function questFishSpawn() {
   const e = T.qTarget;
   if (e && T.crew.captain) say('老船長', '我看' + dirWord(e.x - T.boat.x, e.y - T.boat.y) + '邊那片海，可能有' + esc(SP[e.id].name.replace(/（.*）/, '')) + '。照綠色箭頭開過去。');
 }
+function kuroV(x) { return x < 750 ? 0 : 20 + 28 * clamp((x - 750) / 250, 0, 1); }
+function leaking() { return G.boat < 50 && T && !T.tut; }
 function okWater(x, y, margin) { return x > coastX(y) + (margin || 60) && x < SEA.W - 40 && y > 40 && y < SEA.H - 40; }
 async function startSea(o) {
   o = o || {};
@@ -1258,7 +1260,7 @@ async function startSea(o) {
   T = {
     wx: wx, crew: cr, time: 0, limit: 150, pause: false, ended: false,
     boat: { x: SEA.port.x + 165, y: SEA.port.y - 30, vx: 0, vy: -20, a: -Math.PI / 2 },
-    nf: !!o.night, ents: [], wake: [], logs: [], newCards: [], floats: [], tutGot: 0, tips: {}, tip: '', tut: o.tut ? 1 : 0, line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
+    nf: !!o.night, ents: [], wake: [], logs: [], newCards: [], floats: [], tutGot: 0, oil: [], oilT: 0, kuro: false, tips: {}, tip: '', tut: o.tut ? 1 : 0, line: null, landed: [], harmed: false, fight: null, aim: null, spawnT: 0, msg: ''
   };
   S.lastH = G.health; $('seaHealth').style.width = clamp(G.health, 0, 100) + '%';
   S.talkQ = []; S.talkOn = false; clearTimeout(S.talkT); $('seaTalk').classList.remove('on'); $('seaStage').classList.remove('talking');
@@ -1279,6 +1281,10 @@ async function startSea(o) {
     G.boat = clamp(G.boat - crewDmg(d), 0, 100);
     seaLog('一陣大浪打上甲板，船身受損。', 'bad');
     if (cr.sailor) S.afterStart = '水手';
+  }
+  if (leaking()) {
+    seaLog('船況只剩 ' + Math.round(G.boat) + '，引擎開始漏油了。油汙會讓海洋健康慢慢下降；船修到 50 以上就不會漏。', 'bad');
+    if (cr.captain && !G.oilTalk) { G.oilTalk = true; say('老船長', '你看船尾那片亮晶晶的，是油。省修船的錢，代價是海在付。'); }
   }
   if (S.afterStart) { S.afterStart = null; say('水手', '我壓住了纜繩！有我在，船損減半。'); }
   if (cr.captain) G.aff.captain = Math.min(100, G.aff.captain + 3);
@@ -1338,7 +1344,18 @@ function updateSea(dt) {
   b.vy += (inp.y * maxV - b.vy) * Math.min(1, dt * 2.2);
   let dx = b.vx, dy = b.vy;
   if (lvw >= 3) { dx -= 7 * (lvw - 2); dy += 7 * (lvw - 2); }
-  if (b.x > 750) dy -= 14;
+  const kv = kuroV(b.x); dy -= kv;
+  if (kv > 30 && !T.kuro) {
+    T.kuro = true;
+    seaLog('你開進黑潮了！海水變成深藍色，一股強流把船往北推。逆流回港會比較慢。', 'hl');
+    if (T.crew.captain && !G.kuroTalk) { G.kuroTalk = true; say('老船長', '這就是黑潮，最快一秒流一公尺多。旗魚、鬼頭刀、鰹都順著這條流來，討海人就在流裡找魚。回航要留時間，逆流很吃力。'); }
+  }
+  if (leaking()) {
+    T.oilT += dt;
+    if (Math.random() < dt * 3) T.oil.push({ x: b.x - Math.cos(b.a) * 20, y: b.y - Math.sin(b.a) * 20, r: rnd(8, 14), life: 9, s: Math.random() * 6 });
+    if (T.oilT >= 40) { T.oilT = 0; G.health = clamp(G.health - .5, 0, 100); G.ach = G.ach || {}; G.ach.oil = (G.ach.oil || 0) + 1; }
+  }
+  T.oil.forEach(o => { o.life -= dt; o.r += dt * 2.5; o.y -= kuroV(o.x) * dt * .6; }); T.oil = T.oil.filter(o => o.life > 0);
   b.x += dx * dt; b.y += dy * dt;
   const cx = coastX(b.y) + 28;
   T.bumpCd = Math.max(0, (T.bumpCd || 0) - dt);
@@ -2169,7 +2186,7 @@ function openMarket(msg) {
   });
   const need = 100 - Math.round(G.boat);
   if (G.money < 1000 && !G.eve) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>打零工</b><div class="small muted">幫魚販卸貨、整理漁網一整天，賺 NT$400。會花掉一天。</div></div><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="oddJob(this)">去打工</button></div>';
-  if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b> 請到造船廠（船況 ' + Math.round(G.boat) + '）</div></div>';
+  if (need > 0) h += '<div class="bagItem" style="cursor:default"><div style="flex:1"><b>修船</b> 請到造船廠（船況 ' + Math.round(G.boat) + (G.boat < 50 ? '，正在漏油' : '') + '）</div></div>';
   h += '</div>';
   $('shoreBody').innerHTML = h;
   $('shoreBody').querySelectorAll('canvas[data-sp]').forEach(cv => drawThumb(cv, SP[cv.dataset.sp], false));
@@ -3188,8 +3205,8 @@ function drawSea(c, t) {
   }
   if (lvw >= 2) { for (let i = 0; i < 9; i++) { const wx0 = (i * 433 + t * 9) % 2000 - 100, wy0 = (i * 977) % 2700; const sx = wx0 - cx, sy = wy0 - cy; if (sx < -200 || sx > w + 200 || sy < -120 || sy > h + 120) continue; x.fillStyle = 'rgba(0,10,25,' + (.03 * lvw).toFixed(2) + ')'; oval(x, sx, sy, 150, 70, .4); x.fill(); } }
   if (750 - cx < w) {
-    x.strokeStyle = 'rgba(160,210,255,.16)'; x.lineWidth = 2;
-    for (let yy = -40; yy < h + 40; yy += 70) for (let xx = Math.max(750, cx) - cx + 30; xx < w; xx += 90) { const oy = yy - ((t * 18) % 70); x.beginPath(); x.moveTo(xx - 8, oy + 8); x.lineTo(xx, oy); x.lineTo(xx + 8, oy + 8); x.stroke(); }
+    x.lineWidth = 2;
+    for (let yy = -40; yy < h + 40; yy += 70) for (let xx = Math.max(750, cx) - cx + 30; xx < w; xx += 90) { const oy = yy - ((t * 40) % 70); x.strokeStyle = 'rgba(160,210,255,' + (.1 + .2 * kuroV(xx + cx) / 48).toFixed(3) + ')'; x.beginPath(); x.moveTo(xx - 8, oy + 8); x.lineTo(xx, oy); x.lineTo(xx + 8, oy + 8); x.stroke(); }
   }
   x.save(); x.translate(-cx, -cy);
   x.beginPath(); x.moveTo(-10, cy - 20);
@@ -3209,6 +3226,7 @@ function drawSea(c, t) {
   x.fillStyle = '#fff'; oval(x, P.x + 110, P.y - 70, 7, 7); x.fill(); x.fillStyle = '#c0392b'; oval(x, P.x + 110, P.y - 70, 4, 4); x.fill();
   x.fillStyle = '#8a6a46'; x.fillRect(coastX(P.y) - 4, P.y - 12, 60, 18);
   x.fillStyle = 'rgba(255,255,255,.85)'; x.font = 'bold 14px sans-serif'; x.textAlign = 'center'; x.fillText('港口', P.x - 20, P.y - 26);
+  T.oil.forEach(o => { const a = Math.min(1, o.life / 3) * .55, gr = x.createRadialGradient(o.x, o.y, 1, o.x, o.y, o.r); gr.addColorStop(0, 'rgba(40,30,50,' + a.toFixed(3) + ')'); gr.addColorStop(.55, 'hsla(' + Math.round((o.s * 60 + t * 40) % 360) + ',70%,60%,' + (a * .6).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(40,30,50,0)'); x.fillStyle = gr; oval(x, o.x, o.y, o.r * 1.4, o.r); x.fill(); });
   T.wake.forEach(wk => { x.strokeStyle = 'rgba(255,255,255,' + (wk.life / 1.6 * .5).toFixed(3) + ')'; x.lineWidth = 1.5; oval(x, wk.x, wk.y, wk.r, wk.r * .6); x.stroke(); });
   const vis = { calm: .5, cloudy: .45, rain: .3, monsoon: .38, coldfront: .28, typhoon: .2 }[T.wx] + (G.up && G.up.sonar ? .2 : 0);
   T.ents.forEach(e => { if (e.x > cx - 80 && e.x < cx + w + 80 && e.y > cy - 80 && e.y < cy + h + 80) drawEnt(x, e, t, vis); });

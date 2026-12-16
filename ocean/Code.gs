@@ -73,30 +73,47 @@ function doGet(e) {
 }
 
 function getHtml_(name) {
-  const cache = CacheService.getScriptCache();
-  const meta = cache.get('html_' + name + '_n');
-  if (meta) {
-    const keys = [];
-    for (let i = 0; i < Number(meta); i++) keys.push('html_' + name + '_' + i);
-    const got = cache.getAll(keys);
-    if (keys.every(k => got[k] != null)) return keys.map(k => got[k]).join('');
-  }
+  const hit = cacheGetBig_('html_' + name);
+  if (hit != null) return hit;
   const html = UrlFetchApp.fetch(CFG.RAW + name + '.html?t=' + Date.now(), { muteHttpExceptions: true });
   if (html.getResponseCode() !== 200) throw new Error('抓不到網頁（' + html.getResponseCode() + '），請稍後再試。');
   const text = html.getContentText('UTF-8').split('@@BRANCH@@').join(BRANCH);
-  const size = 90000, parts = {};
-  let n = 0;
-  for (let i = 0; i < text.length; i += size) { parts['html_' + name + '_' + n] = text.slice(i, i + size); n++; }
-  parts['html_' + name + '_n'] = String(n);
-  try { cache.putAll(parts, CFG.HTML_TTL); } catch (err) {}
+  cachePutBig_('html_' + name, text, CFG.HTML_TTL);
   return text;
+}
+
+/* 大字串分片快取：CacheService 每個值上限 100 KB（位元組），中文一字 3 bytes，
+   所以每片 25000 字元（最多約 75 KB）；寫入失敗不影響遊戲，只是下次重抓。 */
+const CACHE_PART = 25000;
+
+function cacheGetBig_(key) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const n = Number(cache.get(key + '_n'));
+    if (!n) return null;
+    const keys = [];
+    for (let i = 0; i < n; i++) keys.push(key + '_' + i);
+    const got = cache.getAll(keys);
+    if (!keys.every(k => got[k] != null)) return null;
+    return keys.map(k => got[k]).join('');
+  } catch (err) { return null; }
+}
+
+function cachePutBig_(key, text, ttl) {
+  try {
+    const parts = {};
+    let n = 0;
+    for (let i = 0; i < text.length; i += CACHE_PART) { parts[key + '_' + n] = text.slice(i, i + CACHE_PART); n++; }
+    parts[key + '_n'] = String(n);
+    CacheService.getScriptCache().putAll(parts, ttl);
+  } catch (err) {}
 }
 
 /** 更新 GitHub 上的網頁後，若想立刻生效，執行這個函式清除快取。 */
 function clearCache() {
   const cache = CacheService.getScriptCache();
-  const keys = ['content'];
-  ['Index', 'Teacher'].forEach(n => { for (let i = 0; i < 20; i++) keys.push('html_' + n + '_' + i); keys.push('html_' + n + '_n'); });
+  const keys = [];
+  ['html_Index', 'html_Teacher', 'content'].forEach(k => { for (let i = 0; i < 40; i++) keys.push(k + '_' + i); keys.push(k + '_n'); });
   cache.removeAll(keys);
 }
 
@@ -278,9 +295,8 @@ function resolveAuth_(a, allowCreate) {
 /* ========== 內容（魚種、台詞、書籍） ========== */
 
 function getContent() {
-  const cache = CacheService.getScriptCache();
-  const hit = cache.get('content');
-  if (hit) return JSON.parse(hit);
+  const hit = cacheGetBig_('content');
+  if (hit != null) { try { return JSON.parse(hit); } catch (err) {} }
   const c = {
     species: readTable_(SH.SP, SP_COLS),
     lines: readTable_(SH.LINE, LINE_COLS),
@@ -293,8 +309,7 @@ function getContent() {
     if (!SpreadsheetApp.getActive().getSheetByName(name)) return;
     c.story[k] = readTable_(name, STORY[k][1]).map(o => { const x = {}; STORY_SEND[k].forEach(f => { if (o[f] !== '') x[f] = o[f]; }); return x; });
   });
-  const s = JSON.stringify(c);
-  if (s.length < 95000) cache.put('content', s, CFG.CONTENT_TTL);
+  cachePutBig_('content', JSON.stringify(c), CFG.CONTENT_TTL);
   return c;
 }
 
