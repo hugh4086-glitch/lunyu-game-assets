@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>劉姥姥進大觀園　連線測試</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f7f3ea;color:#2a211b;font:18px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:640px;margin:auto;padding:18px 18px 48px}
+.by{text-align:right;font-size:14px;color:#6b5d50}
+h1{font-size:27px;line-height:1.35;margin:10px 0 6px}
+label{display:block;font-weight:700;margin:18px 0 6px}
+input,select,textarea,button{font:inherit;width:100%;min-height:48px;padding:9px 13px;border:1.5px solid #8b7a68;border-radius:6px;background:#fff;color:inherit}
+textarea{height:104px;font-size:15px}
+button{margin-top:18px;border:0;background:#96303a;color:#fff;font-weight:700;cursor:pointer}
+button:disabled{background:#776b61;cursor:default}
+button.b2{background:#fff;color:#96303a;box-shadow:inset 0 0 0 1.5px #96303a}
+:focus-visible{outline:3px solid #2c6e8f;outline-offset:2px}
+ol{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid #cdbfa9}
+li{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid #cdbfa9}
+li span{white-space:nowrap}li b{font-weight:400;text-align:right;overflow-wrap:anywhere}
+.ok b{color:#1f6240;font-weight:700}.bad b{color:#a3202b;font-weight:700}
+#sum{margin:20px 0 0;padding:14px 16px;background:#fff;border-left:6px solid #1f6240;white-space:pre-line}
+#sum.bad{border-color:#a3202b}
+canvas{display:block;width:100%;height:190px;margin-top:20px;border-radius:6px;background:#d9cdb8}
+small{color:#6b5d50}
+</style></head><body><main>
+<div class="by">陽明高中國文科 江和育</div>
+<h1>連線測試</h1>
+<section id="conf" hidden>
+<p>請貼上 Apps Script 部署後的網址，產生給測試的人用的連結。</p>
+<label for="url">網頁應用程式網址</label><input id="url" type="url" autocomplete="off" placeholder="結尾是 /exec">
+<button id="make">產生測試連結</button><p id="err" role="alert"></p>
+<div id="made" hidden><label for="link">測試連結</label><textarea id="link" readonly></textarea><button id="copyLink">複製連結</button><button id="open" class="b2">在這裡開始測試</button></div>
+</section>
+<section id="test" hidden>
+<p>大約 15 秒。只記錄網路和裝置種類，不用填姓名。</p>
+<label for="net">你現在用的網路</label>
+<select id="net"><option value="">請選擇</option><option>學校 Wi-Fi</option><option>學校有線網路</option><option>手機行動網路</option><option>家裡網路</option></select>
+<button id="run" disabled>開始測試</button>
+<canvas id="c" hidden aria-label="3D 測試畫面"></canvas>
+<ol id="list" hidden></ol><p id="sum" role="status" hidden></p>
+<button id="copy" class="b2" hidden>複製結果</button>
+<p><small>設計者 © Hugh.J</small></p>
+</section>
+</main>
+<script>
+(function(){
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
+const idOf=u=>{const m=String(u).trim().match(/^https:\/\/script\.google\.com\/(?:a\/(?:macros\/)?[\w.-]+\/)?(?:macros\/)?s\/([\w-]{20,200})\/exec$/);return m?m[1]:'';};
+const id=/^[\w-]{20,200}$/.test(q.get('id')||'')?q.get('id'):'',API='https://script.google.com/macros/s/'+id+'/exec';
+const copy=(t,b)=>{const done=()=>{const o=b.textContent;b.textContent='已複製';setTimeout(()=>{b.textContent=o;},1600);};
+  const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();if(ok)done();else b.textContent='無法複製，請長按文字選取';};
+  if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(t).then(done,old);else old();};
+if(!id){$('conf').hidden=false;$('make').onclick=()=>{const k=idOf($('url').value);$('err').textContent=k?'':'網址不對。應該以 https://script.google.com/ 開頭，以 /exec 結尾。';$('made').hidden=!k;if(k)$('link').value=location.origin+location.pathname+'?id='+k;};
+  $('copyLink').onclick=()=>copy($('link').value,$('copyLink'));$('open').onclick=()=>{location.href=$('link').value;};return;}
+$('test').hidden=false;$('net').onchange=()=>{$('run').disabled=!$('net').value;};
+const ua=navigator.userAgent,line=/\bLine\//i.test(ua);
+const os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPhone／iPad':/Android/.test(ua)?'Android':/CrOS/.test(ua)?'Chromebook':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'其他';
+const br=line?'LINE':/Edg\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'三星瀏覽器':/CriOS|Chrome\//.test(ua)?'Chrome':/Firefox|FxiOS/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'其他';
+const full=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+const row=(n,v,s)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');a.textContent=n;b.textContent=v;li.append(a,b);li.className=s||'';$('list').appendChild(li);return(v2,s2)=>{b.textContent=v2;li.className=s2||'';};};
+const sec=t=>((performance.now()-t)/1000);
+async function call(body,path){const ab=new AbortController(),t=setTimeout(()=>ab.abort(),30000);
+  try{const r=await fetch(API+(path||''),body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ab.signal}:{signal:ab.signal,cache:'no-store'});
+    if(!r.ok)throw new Error('伺服器回應 '+r.status);const s=await r.text();let j;try{j=JSON.parse(s);}catch(e){throw new Error('後端沒有開放給「任何人」');}if(!j.ok)throw new Error(j.message||'後端發生錯誤');return j;}
+  catch(e){if(e.name==='AbortError')throw new Error('等超過 30 秒');if(e instanceof TypeError)throw new Error('連不上，可能被網路擋住，或後端沒有開放給「任何人」');throw e;}finally{clearTimeout(t);}}
+const LIB='https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js';
+function script(src){return new Promise((ok,no)=>{const s=document.createElement('script'),t=setTimeout(()=>no(new Error('等超過 30 秒')),30000);s.src=src;s.onload=()=>{clearTimeout(t);ok();};s.onerror=()=>{clearTimeout(t);no(new Error('下載不到，可能被網路擋住'));};document.head.appendChild(s);});}
+let R=null;
+function fps(){return new Promise((ok,no)=>{const c=$('c');c.hidden=false;const w=c.clientWidth,h=c.clientHeight;
+  try{if(!R)R=new THREE.WebGLRenderer({canvas:c,antialias:true});}catch(e){c.hidden=true;return no(new Error('這個瀏覽器不能顯示 3D'));}
+  R.setPixelRatio(Math.min(1.75,devicePixelRatio||1));R.setSize(w,h,false);R.shadowMap.enabled=true;const S=new THREE.Scene();S.background=new THREE.Color(0xd9cdb8);const C=new THREE.PerspectiveCamera(50,w/h,.1,60);C.position.set(0,4,12);C.lookAt(0,0,0);
+  S.add(new THREE.HemisphereLight(0xffffff,0x887766,.7));const L=new THREE.DirectionalLight(0xffffff,.9);L.position.set(5,9,6);L.castShadow=true;L.shadow.mapSize.set(1024,1024);S.add(L);
+  const G=new THREE.Group(),g=new THREE.TorusKnotGeometry(.55,.2,110,18);for(let i=0;i<30;i++){const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:[0x96303a,0x2f6b52,0xc89a4a][i%3],roughness:.4,metalness:.3}));m.position.set((i%10-4.5)*1.5,0,(Math.floor(i/10)-1)*2);m.castShadow=m.receiveShadow=true;G.add(m);}S.add(G);
+  let n=0,t0=0,t1=performance.now()+9000;(function f(t){if(!t0&&t>0)t0=t+500;if(t0&&t>t0)n++;G.children.forEach((m,i)=>{m.rotation.y=t/900+i;});R.render(S,C);if((t0&&t-t0>3000)||performance.now()>t1){ok(t0&&t>t0?Math.round(n/((t-t0)/1000)):0);}else requestAnimationFrame(f);})(0);});}
+let busy=false;
+$('run').onclick=async()=>{if(busy)return;busy=true;$('run').disabled=$('net').disabled=true;$('run').textContent='測試中…';$('list').textContent='';$('list').hidden=false;$('sum').hidden=$('copy').hidden=true;
+  const bad=[],d={net:$('net').value,device:os+'　'+br,line:line?'是':'否',full:full?'可以':'不行'},out=[];
+  row('裝置',d.device);row('全螢幕',d.full);
+  const step=async(name,fn)=>{const set=row(name,'測試中…');try{const v=await fn();set(v,'ok');out.push(name+'：'+v);return true;}catch(e){set(e.message,'bad');out.push(name+'：失敗，'+e.message);bad.push(name);return false;}};
+  const got=await step('下載 3D 程式',async()=>{const t=performance.now();await script(LIB+'?t='+Date.now());d.down=sec(t);return d.down.toFixed(1)+' 秒';});
+  if(got)await step('3D 畫面',async()=>{d.fps=await fps();if(d.fps<20)throw new Error('每秒 '+d.fps+' 個，會卡');return '每秒 '+d.fps+' 個';});
+  const word='一兩銀子，也沒聽見個響聲兒就沒了！'+Math.floor(Math.random()*9000+1000);let code='',s1,s2;
+  if(await step('存檔',async()=>{const t=performance.now();const r=await call(Object.assign({action:'save',text:word},d));code=r.code;s1=sec(t);return s1.toFixed(1)+' 秒';})){
+    const read=await step('讀回來',async()=>{const t=performance.now();const r=await call(null,'?action=load&code='+encodeURIComponent(code));s2=sec(t);if(r.text!==word)throw new Error('讀回來的文字不一樣');return s2.toFixed(1)+' 秒，文字相同';});
+    if(read)await call({action:'report',code:code,saveSec:s1,loadSec:s2}).catch(()=>{});}
+  $('sum').className=bad.length?'bad':'';$('sum').textContent=bad.length?'有問題：'+bad.join('、')+'\n請按「複製結果」，把內容傳給老師。':'全部通過，可以關掉這一頁。'+(code?'\n接續碼：'+code:'');$('sum').hidden=false;$('copy').hidden=false;
+  $('copy').onclick=()=>copy(['網路：'+d.net,'裝置：'+d.device,'全螢幕：'+d.full].concat(out).join('\n'),$('copy'));
+  busy=false;$('run').disabled=$('net').disabled=false;$('run').textContent='再測一次';$('sum').scrollIntoView({block:'nearest'});};
+})();
+</script></body></html>
